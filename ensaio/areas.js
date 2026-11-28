@@ -7,17 +7,19 @@ var AREAS = [
   {id: "col", n: "🏠 Início", func: 1, p: [["col", "Início"], ["fsc", "Formação"], ["seg", "Segurança"], ["per", "Perfil"], ["far", "Fardamento"]]},   // Área do Colaborador (26/11/2026, «sim» do dono): só contas de colaborador (func), app/colaborador.js
   // reorganização de 10/11/2026 (dono, «avança com tudo»): campo b = bloco do menu (Dia a dia · Controlo · Gestão). Terceiro campo de cada página: g = subgrupo, adm = só administrador.
   {id: "ini", n: "🏠 Painel", b: "Dia a dia", adm: 1, p: [["ini", "Painel de Gestão"], ["avi", "OCTAN AI"]]},
-  {id: "cx", n: "💶 Caixa", adm: 1, p: [["reg", "Registo diário"], ["sai", "Saídas de caixa"], ["cdv", "Clientes a dever"], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Por colaborador", {g: "Mês"}], ["his", "Histórico"]]},   // «Mês dia a dia» e «Por colaborador» vieram de Resultados (auditoria de 28/11/2026, «siga» do dono): são diferenças de caixa, não resultados   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js,
+  {id: "cx", n: "💶 Caixa", adm: 1, p: [["reg", "Registo diário"], ["sai", "Saídas de caixa", {g: "Saídas e dívidas"}], ["cdv", "Clientes a dever", {g: "Saídas e dívidas"}], ["div", "Acordos de dívida", {g: "Saídas e dívidas"}], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Por colaborador", {g: "Mês"}], ["his", "Histórico"]]},   // «Mês dia a dia» e «Por colaborador» vieram de Resultados e «Acordos de dívida» de Equipa (auditoria de 28/11/2026, «siga» do dono)   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js
   {id: "cmb", n: "⛽ Combustível", adm: 1, p: [["comb", "Entradas de combustível"], ["pre", "Preços ENSE", {g: "ENSE"}], ["ense", "Reporte mensal ENSE", {g: "ENSE"}], ["red", "Redução Repsol", {g: "Preços"}]]},   // «Redução Repsol» 16/11/2026: app/reducao.js
-  {id: "avr", n: "🛠️ Avarias", p: [["avn", "Comunicar avaria"], ["avg", "Gestão de avarias"]]},   // 25/11/2026, aprovado pelo dono: app/avarias.js (todos os perfis)
   {id: "stk", n: "📦 Stock", p: [["contar", "Contar"], ["art", "Artigos"], ["fal", "Em falta"], ["ler", "Ler código"], ["stock", "Stock atual", {nfunc: 1}], ["inv", "Inventário"], ["mov", "Movimentos"]]},
-  {id: "cpr", n: "🛒 Compras", adm: 1, p: [["enc", "Por aprovar"], ["nova", "Nova encomenda"], ["comh", "Encomendas feitas"], ["sug", "Sugeridas pelos funcionários"], ["ent", "Entrada de mercadoria", {g: "Receções"}], ["dig", "Digitalizar fatura", {g: "Receções"}], ["fad", "Faturas da Adelaide", {g: "Receções"}]]},
-  {id: "cnf", n: "🏦 Conferências", b: "Controlo", adm: 1, p: [["rep", "Repsol e Multibanco"], ["tms", "Fecho mensal TMS"], ["ban", "Banco"], ["liv", "Livro de movimentos"]]},
-  {id: "frn", n: "🧾 Fornecedores", adm: 1, p: [["forn", "Por fornecedor"], ["dsp", "Despesas"]]},
-  {id: "res", n: "💰 Resultados", adm: 1, p: [["cdm", "Conta do mês", {g: "O mês"}], ["luc", "Lucro (margens)", {g: "O mês"}], ["ven", "Vendas e margens", {g: "Vendas"}], ["va", "Relatório de vendas", {g: "Vendas"}], ["maq", "Máquina de tabaco", {g: "Vendas"}], ["cmp", "Comparar estações", {g: "Análise"}]]},
-  {id: "fra", n: "🔎 Fraude", adm: 1, p: [["fra", "Desvios por colaborador"]]},   // 12/11/2026, aprovado pelo dono: app/fraude.js
-  {id: "dcs", n: "📋 Documentos", adm: 1, p: [["car", "Carregar documentos"], ["doc", "Documentos e procura"], ["kms", "Mapa de kms do gerente"]]},
-  {id: "eqp", n: "👥 Equipa", b: "Gestão", p: [["hor", "Horário"], ["eq", "Equipa e acessos", {adm: 1}], ["div", "Acordos de dívida", {adm: 1}], ["pto", "Ponto Digital"], ["ptg", "Gestão de Picagens", {adm: 1}], ["ptf", "Fecho do mês", {adm: 1}], ["fdm", "Fardamento", {adm: 1}], ["fsa", "Formação", {adm: 1}], ["sga", "Segurança", {adm: 1}]]},   // «Acordos de dívida» 16/11/2026: app/dividas.js
+  {id: "cpr", n: "🛒 Compras", adm: 1, p: [["enc", "Por aprovar"], ["nova", "Nova encomenda"], ["comh", "Encomendas feitas"], ["sug", "Sugeridas pelos funcionários"], ["ent", "Entrada de mercadoria", {g: "Receções"}], ["dig", "Digitalizar fatura", {g: "Receções"}], ["fad", "Faturas da Adelaide", {g: "Receções"}], ["forn", "Por fornecedor", {g: "Fornecedores"}]]},   // «Por fornecedor» veio da área Fornecedores (28/11/2026)
+  {id: "avr", n: "🛠️ Avarias", p: [["avn", "Comunicar avaria"], ["avg", "Gestão de avarias"]]},   // 25/11/2026, aprovado pelo dono: app/avarias.js (todos os perfis)
+  /* Controlo e resultados (Fase 2 da auditoria de 28/11/2026, «sim» do dono): junta as antigas áreas Conferências, Fornecedores (Despesas),
+     Resultados, Fraude e Documentos. As páginas são as mesmas, com os mesmos endereços; só mudaram de sítio. */
+  {id: "ctl", n: "💰 Controlo e resultados", b: "Controlo", adm: 1, p: [["rep", "Repsol e Multibanco", {g: "Conferências"}], ["tms", "Fecho mensal TMS", {g: "Conferências"}], ["ban", "Banco", {g: "Conferências"}], ["liv", "Livro de movimentos", {g: "Conferências"}],
+    ["cdm", "Conta do mês", {g: "Resultados"}], ["luc", "Lucro (margens)", {g: "Resultados"}], ["dsp", "Despesas", {g: "Resultados"}],
+    ["ven", "Vendas e margens", {g: "Vendas"}], ["va", "Relatório de vendas", {g: "Vendas"}], ["maq", "Máquina de tabaco", {g: "Vendas"}], ["cmp", "Comparar estações", {g: "Vendas"}],
+    ["fra", "Fraude", {g: "Análise"}],
+    ["car", "Carregar documentos", {g: "Contabilidade"}], ["doc", "Documentos e procura", {g: "Contabilidade"}], ["kms", "Mapa de kms do gerente", {g: "Contabilidade"}]]},   // Fraude: só administrador, como desde 12/11/2026
+  {id: "eqp", n: "👥 Equipa", b: "Gestão", p: [["hor", "Horário"], ["eq", "Equipa e acessos", {adm: 1}], ["pto", "Ponto Digital"], ["ptg", "Gestão de Picagens", {adm: 1}], ["ptf", "Fecho do mês", {adm: 1}], ["fdm", "Fardamento", {adm: 1}], ["fsa", "Formação", {adm: 1}], ["sga", "Segurança", {adm: 1}]]},
   {id: "def", n: "⚙️ Definições", adm: 1, p: [["mrg", "Margens e custos"], ["prod", "Produtos e códigos"], ["cfg", "Configuração do stock"]]}
 ];
 /* páginas do módulo de stock: separador e cartões (pelo título, ou "#id" do cartão) a mostrar ou esconder.
@@ -38,13 +40,13 @@ var VISTA_DA = {avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven:
    Testes: node app/testes/menu.js (cada página aparece a quem deve e só a quem deve). */
 var MENU = {
   /* ícone de cada área (letra do conjunto ICONES de beta/beta.js) */
-  icones: {col: "n", avr: "w", ini: "p", cx: "t", cmb: "g", stk: "c", cpr: "h", cnf: "f", frn: "k", res: "d", fra: "b", dcs: "o", eqp: "u", def: "a"},
+  icones: {col: "n", avr: "w", ini: "p", cx: "t", cmb: "g", stk: "c", cpr: "h", ctl: "d", eqp: "u", def: "a"},
   /* páginas que no menu são uma só, com separadores em cima */
-  grupos: [{n: "Receções", p: ["ent", "dig", "fad"]}, {n: "Vendas", p: ["ven", "va", "maq"]}],
+  grupos: [{n: "Receções", p: ["ent", "dig", "fad"]}, {n: "Vendas", p: ["ven", "va", "maq", "cmp"]}, {n: "Resultado do mês", p: ["cdm", "luc"]}],
   /* barra do telemóvel do colaborador (Área do Colaborador, 26/11/2026): páginas, não áreas; [página, nome, ícone, área que a acende] */
   barraCol: [["col", "Início", "n"], ["pto", "Ponto", "q"], ["hor", "Horário", "y"], ["art", "Stock", "c", "stk"], ["per", "Perfil", "e"]],
   /* barra do telemóvel dos outros perfis: áreas; as restantes ficam em «Mais» */
-  barraTel: function () { return window.GESTOR ? ["cx", "res", "cnf"] : ADMIN ? ["ini", "cx", "dcs", "cpr"] : ["col", "stk", "avr", "eqp"]; }
+  barraTel: function () { return window.GESTOR ? ["cx", "ctl", "avr"] : ADMIN ? ["ini", "cx", "avr", "eqp"] : ["col", "stk", "avr", "eqp"]; }   // administrador: Avarias e Equipa à mão no telemóvel (Fase 2, 28/11/2026)
 };
 var PAGINA = "ini";
 /* confirmação: na beta é uma janela da app; na versão atual continua a do navegador */
@@ -336,7 +338,7 @@ $("#bCarregar").onclick = function () { $("#fCarregar").click(); };
 $("#fCarregar").onchange = function () { var fs = Array.from(this.files || []); this.value = ""; if (fs.length) carregarFicheiros(fs); };
 
 /* ---------------- telemóvel: barra de áreas em baixo, "Mais" para as restantes ---------------- */
-var AREAS_TEL = ["ini", "cx", "dcs", "cpr"];   // barra do telemóvel; a do funcionário acerta-se em montarMenu
+var AREAS_TEL = ["ini", "cx", "avr", "eqp"];   // barra do telemóvel; a do funcionário acerta-se em montarMenu
 function abrirMais() {
   var el = $("#maisMenu"); el.hidden = !el.hidden; if (el.hidden) return;
   el.innerHTML = "<div class='mm'>" + areasVisiveis().filter(function (a) { return AREAS_TEL.indexOf(a.id) < 0; }).map(function (a) { return "<button data-a='" + a.id + "'>" + a.n + "</button>"; }).join("") + "</div>";
