@@ -133,9 +133,10 @@ var PONTO = (function () {
   /* Horas previstas do mês, como no Horário (horario_regras.js, meta): 8 h por dia útil (seg. a sex.) que não é feriado,
    * menos os dias úteis de férias (F), baixa (B) e falta justificada (FJ). Os feriados aqui são os do Horário: nacionais + Carnaval.
    * cods = {"AAAA-MM-DD": código do horário} do colaborador nesse mês. Devolve minutos. */
-  function feriadosHorario(ano) { var f = feriados(ano, null), p = pascoa(ano); f[new Date(p - 47 * 864e5).toISOString().slice(0, 10)] = "Carnaval"; return f; }
-  function previstasMes(mes, cods) {
-    var a = +mes.slice(0, 4), m = +mes.slice(5, 7), n = new Date(Date.UTC(a, m, 0)).getUTCDate(), fer = feriadosHorario(a), dias = 0;
+  /* est: com a estação, junta o feriado municipal (dono, 28/11/2026: o 11/11 em Penafiel não é dia de férias nem conta nas previstas) */
+  function feriadosHorario(ano, est) { var f = feriados(ano, est || null), p = pascoa(ano); f[new Date(p - 47 * 864e5).toISOString().slice(0, 10)] = "Carnaval"; return f; }
+  function previstasMes(mes, cods, est) {
+    var a = +mes.slice(0, 4), m = +mes.slice(5, 7), n = new Date(Date.UTC(a, m, 0)).getUTCDate(), fer = feriadosHorario(a, est), dias = 0;
     for (var d = 1; d <= n; d++) {
       var iso = mes + "-" + String(d).padStart(2, "0"), w = new Date(Date.UTC(a, m - 1, d)).getUTCDay();
       if (w > 0 && w < 6 && !fer[iso] && !{F: 1, B: 1, FJ: 1}[(cods || {})[iso]]) dias++;
@@ -143,8 +144,8 @@ var PONTO = (function () {
     return dias * 480;
   }
   /* Dias úteis de férias gozadas no mês (dono, 27/11/2026): F em dia útil que não é feriado; MDF (½ dia de férias) conta 0,5 */
-  function feriasUteis(mes, cods) {
-    var a = +mes.slice(0, 4), fer = feriadosHorario(a), t = 0;
+  function feriasUteis(mes, cods, est) {
+    var a = +mes.slice(0, 4), fer = feriadosHorario(a, est), t = 0;
     Object.keys(cods || {}).forEach(function (iso) {
       if (iso.slice(0, 7) !== mes) return;
       var w = new Date(iso + "T12:00:00Z").getUTCDay();
