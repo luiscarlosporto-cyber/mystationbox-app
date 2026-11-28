@@ -578,3 +578,12 @@ body:not(.b-duas) main{box-shadow:inset 5px 0 0 var(--est)}
 .pnSec>summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 .pnSec[open]>summary{margin-bottom:10px}
 @media (max-width:640px){.pnDia{grid-template-columns:44px 1fr 1fr}}
+
+/* Fechar o mês (Fase 3 da auditoria, 28/11/2026) */
+.fcmGr{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.fcmL{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--bd);padding:10px 14px;min-height:44px;font:inherit;font-size:14px;color:var(--fg);cursor:pointer}
+.fcmL:first-of-type{border-top:0}.fcmL:hover{background:var(--soft)}.fcmL .tag{flex:none;max-width:60%;text-align:right}
+/* Definições → Regras por módulo (28/11/2026) */
+.rgrGr{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.rgrL{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--bd);border-radius:12px;background:var(--card);padding:14px 16px;min-height:72px;font:inherit;color:var(--fg);cursor:pointer}
+.rgrL:hover{border-color:var(--azul)}.rgrL .mut{color:var(--mut);font-size:13px}

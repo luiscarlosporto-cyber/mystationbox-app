@@ -14,13 +14,13 @@ var AREAS = [
   {id: "avr", n: "🛠️ Avarias", p: [["avn", "Comunicar avaria"], ["avg", "Gestão de avarias"]]},   // 25/11/2026, aprovado pelo dono: app/avarias.js (todos os perfis)
   /* Controlo e resultados (Fase 2 da auditoria de 28/11/2026, «sim» do dono): junta as antigas áreas Conferências, Fornecedores (Despesas),
      Resultados, Fraude e Documentos. As páginas são as mesmas, com os mesmos endereços; só mudaram de sítio. */
-  {id: "ctl", n: "💰 Controlo e resultados", b: "Controlo", adm: 1, p: [["rep", "Repsol e Multibanco", {g: "Conferências"}], ["tms", "Fecho mensal TMS", {g: "Conferências"}], ["ban", "Banco", {g: "Conferências"}], ["liv", "Livro de movimentos", {g: "Conferências"}],
+  {id: "ctl", n: "💰 Controlo e resultados", b: "Controlo", adm: 1, p: [["fcm", "Fechar o mês"], ["rep", "Repsol e Multibanco", {g: "Conferências"}], ["tms", "Fecho mensal TMS", {g: "Conferências"}], ["ban", "Banco", {g: "Conferências"}], ["liv", "Livro de movimentos", {g: "Conferências"}],
     ["cdm", "Conta do mês", {g: "Resultados"}], ["luc", "Lucro (margens)", {g: "Resultados"}], ["dsp", "Despesas", {g: "Resultados"}],
     ["ven", "Vendas e margens", {g: "Vendas"}], ["va", "Relatório de vendas", {g: "Vendas"}], ["maq", "Máquina de tabaco", {g: "Vendas"}], ["cmp", "Comparar estações", {g: "Vendas"}],
     ["fra", "Fraude", {g: "Análise"}],
     ["car", "Carregar documentos", {g: "Contabilidade"}], ["doc", "Documentos e procura", {g: "Contabilidade"}], ["kms", "Mapa de kms do gerente", {g: "Contabilidade"}]]},   // Fraude: só administrador, como desde 12/11/2026
   {id: "eqp", n: "👥 Equipa", b: "Gestão", p: [["hor", "Horário"], ["eq", "Equipa e acessos", {adm: 1}], ["pto", "Ponto Digital"], ["ptg", "Gestão de Picagens", {adm: 1}], ["ptf", "Fecho do mês", {adm: 1}], ["fdm", "Fardamento", {adm: 1}], ["fsa", "Formação", {adm: 1}], ["sga", "Segurança", {adm: 1}]]},
-  {id: "def", n: "⚙️ Definições", adm: 1, p: [["mrg", "Margens e custos"], ["prod", "Produtos e códigos"], ["cfg", "Configuração do stock"]]}
+  {id: "def", n: "⚙️ Definições", adm: 1, p: [["rgr", "Regras por módulo"], ["mrg", "Margens e custos"], ["prod", "Produtos e códigos"], ["cfg", "Configuração do stock"]]}
 ];
 /* páginas do módulo de stock: separador e cartões (pelo título, ou "#id" do cartão) a mostrar ou esconder.
    O cartão da encomenda muda de título ("Encomenda LOGISTA · Penafiel · por validar"), por isso vai pelo id. */
@@ -34,7 +34,7 @@ var NEXP = {
   prod: {tab: "settings", only: ["Gestão de produtos"]},
   cfg: {tab: "settings", only: ["Configuração da base de dados central", "Importante"]}
 };
-var VISTA_DA = {avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", seg: "seg", sga: "seg", red: "red", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
+var VISTA_DA = {avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", seg: "seg", sga: "seg", red: "red", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
 /* Tudo o que define o menu está neste ficheiro (auditoria de 28/11/2026, «siga» do dono): AREAS (áreas e páginas), VISTA_DA,
    NEXP, GESTOR_PAGINAS e MENU (ícones, páginas com separadores, barras do telemóvel). beta/beta.js e beta/paginas.js só desenham.
    Testes: node app/testes/menu.js (cada página aparece a quem deve e só a quem deve). */
@@ -114,6 +114,8 @@ window.depoisVista = function (v) {
   if (v === "ban") carregarBanco();
   if (v === "liv") carregarNucleo();
   if (v === "fra") carregarFraude();
+  if (v === "fcm") carregarFecho();
+  if (v === "rgr") carregarRegras();   // Definições → Regras por módulo (28/11/2026): app/definicoes.js   // Fechar o mês (Fase 3 da auditoria, 28/11/2026): app/fecho_mes.js
   if (v === "div") carregarDividas();
   if (v === "red") carregarReducao();
   if (v === "fad") carregarFad();
