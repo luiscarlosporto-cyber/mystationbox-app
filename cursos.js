@@ -57,7 +57,7 @@ function fsLigarBlocos(box) {
           await pg.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise; alvo.appendChild(cv);
         }
         bt.remove();
-      } catch (e) { bt.disabled = false; bt.textContent = "Ver o documento"; alert(e.message || "Não foi possível abrir o documento."); }
+      } catch (e) { bt.disabled = false; bt.textContent = "Ver o documento"; msbErro(e.message || "Não foi possível abrir o documento."); }
     };
   });
   box.querySelectorAll("[data-img]").forEach(async function (im) {
@@ -201,7 +201,7 @@ function fscTesteHtml() {
 }
 function fscLigarTeste() {
   var box = $("#fscCorpo");
-  $("#fscVoltar").onclick = function () { if (confirm("Sair do teste? As respostas não ficam guardadas, mas o teste continua aberto com as mesmas perguntas.")) { fscParar(); carregarFsc(); } };
+  $("#fscVoltar").onclick = async function () { if (await msbConfirma("Sair do teste? As respostas não ficam guardadas, mas o teste continua aberto com as mesmas perguntas.", "Sair do teste")) { fscParar(); carregarFsc(); } };
   box.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () {
     var id = b.dataset.q, o = +b.dataset.o, q = FSC.teste.perguntas.find(function (x) { return String(x.id) === id; }), r = FSC.resp[id] || [];
     if (q.tipo === "multipla") r = r.indexOf(o) >= 0 ? r.filter(function (x) { return x !== o; }) : r.concat([o]); else r = [o];
@@ -210,7 +210,7 @@ function fscLigarTeste() {
   }; });
   $("#fscEntregar").onclick = async function () {
     var P = FSC.teste.perguntas, falta = P.filter(function (q) { return !(FSC.resp[q.id] || []).length; }).length, bt = this;
-    if (falta && !confirm("Faltam " + falta + " pergunta(s) por responder. Entregar mesmo assim?")) return;
+    if (falta && !(await msbConfirma("Faltam " + falta + " pergunta(s) por responder. Entregar mesmo assim?", "Entregar"))) return;
     bt.disabled = true; bt.textContent = "A corrigir…";
     try { FSC.res = await fsRpc("msb_curso_teste_submeter", {p_tentativa: FSC.teste.tentativa, p_respostas: FSC.resp}); fscDesenhar(); window.scrollTo(0, 0); }
     catch (e) { bt.disabled = false; bt.textContent = "Entregar o teste"; fsMsg("#fscMsg", "❌ " + e.message, true); }
@@ -243,7 +243,7 @@ function fscLigarRes() {
   var c = $("#fscCert"); if (c) c.onclick = async function () {
     c.disabled = true;
     try { var D = await fsRpc("msb_fs_meu"); FSC.d = D; var r = (D.registos || []).find(function (x) { return x.id === FSC.res.registo_id; }); if (r) await fsCertificado(r, D.nome); }
-    catch (e) { alert(e.message); }
+    catch (e) { msbErro(e.message); }
     c.disabled = false;
   };
 }

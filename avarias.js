@@ -272,7 +272,7 @@ async function avAbrirNumero(est, numero, ano) {
     if (r.error) throw r.error;
     if (!r.data) { if (window.MSB_NAV) MSB_NAV.confirma("A avaria " + AVARIAS.numeroTxt(est, numero, ano) + " não existe ou não é de uma estação a que tenha acesso.", "OK"); return; }
     avAbrirFicha(r.data.id);
-  } catch (e) { alert(falhouAv(e)); }
+  } catch (e) { msbErro(falhouAv(e)); }
 }
 async function avAbrirFicha(id) {
   var d = $("#avFicha");
@@ -476,7 +476,7 @@ function avEscreverEmail(a, P, fotos, urls, eq) {
   var p1 = dl.querySelectorAll(".avDlg-corpo")[0], p2 = dl.querySelector("#emPasso2");
   dl.querySelector("#emRever").onclick = function () {
     var para = dl.querySelector("#emPara").value.trim();
-    if (!para) { alert("Escreva o email do prestador."); return; }
+    if (!para) { msbErro("Escreva o email do prestador."); return; }
     var nF = dl.querySelectorAll(".emFoto input:checked").length;
     dl.querySelector("#emPrevia").innerHTML = avEmailPrevia(a, eq, nF, de, para, dl.querySelector("#emCc").value.trim(), dl.querySelector("#emAss").value.trim(), dl.querySelector("#emCorpo").value);
     p1.hidden = true; p2.hidden = false; dl.querySelector(".avDlg-cab b").textContent = "Rever email · " + avNum(a); p2.scrollIntoView ? p2.scrollIntoView() : 0;

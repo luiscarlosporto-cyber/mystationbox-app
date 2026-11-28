@@ -177,7 +177,7 @@ async function partilharReciboDiv(pid, botao, partilhar) {
 }
 async function anularPagDiv(pid) {
   var p = pagDiv(pid), n = DIVIDAS.numeroRecibo(p.recibo_ano, p.recibo_seq);
-  var motivo = prompt("Anular o recibo " + n + " (" + eurDiv(p.valor_c).replace(/ /g, " ") + "). O pagamento deixa de contar mas fica no histórico.\n\nMotivo:");
+  var motivo = await msbPergunta("Anular o recibo " + n + " (" + eurDiv(p.valor_c).replace(/ /g, " ") + "). O pagamento deixa de contar mas fica no histórico.\n\nMotivo:", "", "Anular recibo");
   if (motivo == null) return; motivo = motivo.trim(); if (motivo.length < 3) return msgDiv(p.divida_id, "<span class='bad'>✖ Para anular é preciso escrever o motivo.</span>");
   var r = await sb.from("msb_dividas_pagamentos").update({anulado_motivo: motivo, anulado_em: new Date().toISOString()}).eq("id", pid).select().single();
   if (r.error) return msgDiv(p.divida_id, "<span class='bad'>✖ " + esc(falhouDiv(r.error)) + "</span>");

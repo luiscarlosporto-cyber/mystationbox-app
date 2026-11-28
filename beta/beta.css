@@ -305,7 +305,7 @@ table.hor .l small{display:block;font-weight:400;font-size:10.5px;color:var(--mu
   #bNovoM button{padding:13px 12px}
   #bPesq{padding:0}#bPesq>div{border-radius:0;height:100%;max-height:none;width:100%;border:0}
   #bBarra{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;top:auto;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
-  #bBarra button{all:unset;display:grid;justify-items:center;gap:2px;padding:7px 0 8px;font:500 11px var(--f-body);color:var(--mut);cursor:pointer}
+  #bBarra button{all:unset;position:relative;display:grid;justify-items:center;gap:2px;padding:7px 0 8px;font:500 11px var(--f-body);color:var(--mut);cursor:pointer}
   #bBarra .ic{width:21px;height:21px}#bBarra button.on{color:var(--azul);font-weight:600}
   main .wrap{padding:12px 12px 92px}
   .btn,a.btn{min-height:44px}.mini{min-height:36px}
@@ -587,3 +587,9 @@ body:not(.b-duas) main{box-shadow:inset 5px 0 0 var(--est)}
 .rgrGr{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
 .rgrL{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--bd);border-radius:12px;background:var(--card);padding:14px 16px;min-height:72px;font:inherit;color:var(--fg);cursor:pointer}
 .rgrL:hover{border-color:var(--azul)}.rgrL .mut{color:var(--mut);font-size:13px}
+/* Telemóvel (Fase 3 da auditoria, 28/11/2026): nas tabelas largas a primeira coluna fica fixa ao deslizar para o lado,
+   para se saber sempre de que linha é cada número. */
+@media (max-width:760px){
+  .sc table th:first-child,.sc table td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--bd)}
+}
+#bConf p{white-space:pre-line}

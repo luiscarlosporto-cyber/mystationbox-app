@@ -104,16 +104,16 @@ async function extAdmin() {
 function extMesAtual() { return extHoje().slice(0, 7); }
 async function extRevisto(id, depois) {
   var e = EXT.lista.find(function (x) { return x.id === id; }); if (!e) return;
-  var m = prompt((e.localizacao || "Extintor") + "\nMês e ano da revisão na etiqueta nova (por exemplo " + extMesAtual().slice(5) + "/" + extMesAtual().slice(0, 4) + "):", extMesAtual().slice(5) + "/" + extMesAtual().slice(0, 4));
+  var m = await msbPergunta((e.localizacao || "Extintor") + "\nMês e ano da revisão na etiqueta nova (por exemplo " + extMesAtual().slice(5) + "/" + extMesAtual().slice(0, 4) + "):", extMesAtual().slice(5) + "/" + extMesAtual().slice(0, 4), "Guardar");
   if (!m) return;
   var x = /^\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})\s*$/.exec(m);
-  if (!x || +x[1] < 1 || +x[1] > 12) { alert("Escreva o mês e o ano assim: 11/2026"); return; }
+  if (!x || +x[1] < 1 || +x[1] > 12) { msbErro("Escreva o mês e o ano assim: 11/2026"); return; }
   var mes = x[2] + "-" + (x[1].length < 2 ? "0" : "") + x[1];
-  if (mes > extMesAtual()) { alert("O mês da revisão não pode ser no futuro."); return; }
+  if (mes > extMesAtual()) { msbErro("O mês da revisão não pode ser no futuro."); return; }
   try {
     await fsRpc("msb_sst_ext_revisto", {p_id: id, p_mes: FS_REGRAS.revisaoDoMes(mes)});
     await (depois || extAdmin)(); fsMsg("#extMsg", "✔ Revisto. Válido até " + FS_REGRAS.mesAno(FS_REGRAS.validadeDoMes(mes)) + ".");
-  } catch (err) { alert("❌ " + err.message); }
+  } catch (err) { msbErro("❌ " + err.message); }
 }
 
 function extFormulario(id) {
@@ -143,7 +143,7 @@ function extFormulario(id) {
   $("#extFoto").onchange = function () { var f = this.files && this.files[0]; $("#extFotoTxt").textContent = f ? "✔ " + f.name : ""; };
   $("#extGravar").onclick = function () { extGravar(e, this); };
   if (e) $("#extRetirar").onclick = async function () {
-    if (!confirm("Retirar este extintor de " + (e.localizacao || "") + "? Deixa de aparecer e de dar avisos; o registo fica guardado.")) return;
+    if (!(await msbConfirma("Retirar este extintor de " + (e.localizacao || "") + "? Deixa de aparecer e de dar avisos; o registo fica guardado.", "Retirar"))) return;
     try { await fsRpc("msb_sst_equip_guardar", {p: {id: e.id, ativo: false}}); await extAdmin(); fsMsg("#extMsg", "✔ Retirado."); } catch (err) { fsMsg("#extMsgF", "❌ " + err.message, true); }
   };
 }
