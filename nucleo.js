@@ -20,7 +20,7 @@ async function carregarNucleo() {
   try {
     var c = await sb.from("msb_categorias").select("*"); if (c.error) throw c.error;
     NUC.cats = {}; (c.data || []).forEach(function (x) { NUC.cats[x.codigo] = x; });
-    var m = await sb.from("msb_movimentos").select("*").eq("estacao", EST).eq("mes", NUC.mes).order("dia").order("id").limit(10000); if (m.error) throw m.error;
+    var m = await lerTudo(function () { return sb.from("msb_movimentos").select("*").eq("estacao", EST).eq("mes", NUC.mes); }, ["dia", "id"]); if (m.error) throw m.error;
     var p = await sb.from("msb_periodos").select("*").eq("estacao", EST).eq("mes", NUC.mes).maybeSingle(); if (p.error) throw p.error;
     NUC.movs = m.data || []; NUC.per = p.data;
     NUC.conf = [];

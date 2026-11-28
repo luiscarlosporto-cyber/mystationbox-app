@@ -335,7 +335,7 @@
     var ES = X.P.filter(function (l) { return l.escala && !l.espelho; });
     var AC = X.AC;
     if (!AC) {
-      var h = await sb.from("msb_horario_dias").select("colaborador_id,codigo").eq("estacao", EST).gte("dia", addMes(X.M, -6) + "-01").lt("dia", X.M + "-01").in("codigo", ["M", "T", "MT"]).limit(3000);
+      var h = await lerTudo(function () { return sb.from("msb_horario_dias").select("colaborador_id,codigo").eq("estacao", EST).gte("dia", addMes(X.M, -6) + "-01").lt("dia", X.M + "-01").in("codigo", ["M", "T", "MT"]); }, ["estacao", "dia", "colaborador_id"]);
       if (h.error) throw h.error;
       AC = {}; h.data.forEach(function (x) { var a = AC[x.colaborador_id] = AC[x.colaborador_id] || {M: 0, T: 0}; if (x.codigo !== "T") a.M++; if (x.codigo !== "M") a.T++; });
       X.AC = AC;
@@ -566,7 +566,7 @@
     try {
       var ini = addDia(M + "-01", -14), fim = addMes(M, 1) + "-01";
       var R = await Promise.all([
-        sb.from("msb_horario_dias_equipa").select("dia,colaborador_id,codigo,fixo").eq("estacao", est).gte("dia", ini).lt("dia", fim).limit(2000),   // vista: os funcionários veem AU (ausente) em vez de baixa e faltas (RGPD, 20/11/2026)
+        lerTudo(function () { return sb.from("msb_horario_dias_equipa").select("dia,colaborador_id,codigo,fixo").eq("estacao", est).gte("dia", ini).lt("dia", fim); }, ["estacao", "dia", "colaborador_id"]),   // vista: os funcionários veem AU (ausente) em vez de baixa e faltas (RGPD, 20/11/2026)
         sb.from("msb_colab_lojas").select("colaborador_id,codigo,ordem,nome_picaponto,escala,espelho,desde,ate").eq("estacao", est).order("ordem"),
         sb.from("msb_colaboradores").select("id,curto,nome,ativo"),
         sb.from("msb_horario_meses").select("estado,sem_mt,aprovado_em,enviado_em,atualizado_em").eq("estacao", est).eq("mes", M).maybeSingle(),

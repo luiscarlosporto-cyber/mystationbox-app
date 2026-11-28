@@ -199,11 +199,11 @@
         q(sb.from("msb_tms").select("estacao,mes").eq("mes", M)),
         q(sb.from("msb_vendas_mes").select("estacao,mes,ate").eq("mes", M)),
         q(sb.from("msb_folha_fecho").select("estacao,mes,ate").eq("mes", M)),
-        q(sb.from("msb_extratos").select("estacao,dia").gte("dia", ini).lt("dia", fim).order("dia", {ascending: false}).limit(5000)),
+        q(lerTudo(function () { return sb.from("msb_extratos").select("estacao,dia").gte("dia", ini).lt("dia", fim); }, ["id"])),
         q(sb.from("msb_vendas_artigos").select("estacao,de,ate").lt("de", fim).gte("ate", ini)),
-        q(sb.from("msb_transferencias").select("estacao,dia").gte("dia", ini).lt("dia", fim).limit(5000)),
-        q(sb.from("msb_docs").select("estacao,emissao").gte("emissao", ini).lt("emissao", fim).limit(5000)),
-        q(sb.from("msb_comb_entradas").select("estacao,dia").gte("dia", ini).lt("dia", fim).limit(5000))
+        q(lerTudo(function () { return sb.from("msb_transferencias").select("estacao,dia").gte("dia", ini).lt("dia", fim); }, ["estacao", "chave"])),
+        q(lerTudo(function () { return sb.from("msb_docs").select("estacao,emissao").gte("emissao", ini).lt("emissao", fim); }, ["estacao", "chave"])),
+        q(lerTudo(function () { return sb.from("msb_comb_entradas").select("estacao,dia").gte("dia", ini).lt("dia", fim); }, ["id"]))
       ]);
       if (!v.atual()) return;
       var de = function (i, e) { return R[i].filter(function (x) { return x.estacao === e; }); };
