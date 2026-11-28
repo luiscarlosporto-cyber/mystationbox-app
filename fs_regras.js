@@ -150,6 +150,31 @@
     return 0;
   }
 
+  /* extintores (28/11/2026, decisão do dono): revistos uma vez por ano por empresa externa; a etiqueta tem mês e ano.
+     Guarda-se a revisão no dia 1 desse mês e a validade no último dia do mesmo mês do ano seguinte (msb_sst_validade_mes).
+     Uma data está «a_vencer» a N dias ou menos (no próprio dia ainda é válida) e «expirado» a partir do dia seguinte
+     (iguais a msb_sst_estado_data / msb_sst_marco_ext). */
+  function estadoData(data, hoje, aviso) {
+    if (!data) return "sem_data";
+    var n = dias(hoje, data);
+    if (n < 0) return "expirado";
+    return n <= (aviso == null ? 30 : Number(aviso)) ? "a_vencer" : "em_dia";
+  }
+  function mesValido(m) { if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ""))) throw new Error("Mês inválido: " + m); }
+  function revisaoDoMes(m) { mesValido(m); return m + "-01"; }
+  function validadeDoMes(m) {
+    mesValido(m);
+    var a = +m.slice(0, 4) + 1, mm = +m.slice(5, 7), ult = new Date(Date.UTC(a, mm, 0)).getUTCDate();
+    return a + "-" + m.slice(5, 7) + "-" + (ult < 10 ? "0" : "") + ult;
+  }
+  function mesAno(d) { return d ? String(d).slice(5, 7) + "/" + String(d).slice(0, 4) : "—"; }
+  function estadoExtintor(e, hoje) { return estadoData(e.proxima_manutencao, hoje, e.aviso_dias); }
+  function marcoExtintor(data, hoje, aviso) {
+    var s = estadoData(data, hoje, aviso);
+    return s === "expirado" ? "0" : s === "a_vencer" ? "a" : null;
+  }
+  var ESTADOS_EXTINTOR = {em_dia: "✅ Em dia", a_vencer: "⚠️ A terminar", expirado: "❌ Fora da validade", sem_data: "ℹ️ Sem data"};
+
   /* medicina do trabalho: só estes resultados; a ficha (opcional) só em PDF, na pasta do colaborador */
   var RESULTADOS_APTIDAO = ["apto", "apto_condicionado", "inapto"];
   function fichaAptidaoValida(caminho) { return /^aptidao\/\d+\/[^/]+\.pdf$/i.test(String(caminho || "")); }
@@ -169,6 +194,7 @@
     corrigir: corrigir, aprovado: aprovado, gerador: gerador, baralhar: baralhar, sortear: sortear, desbaralhar: desbaralhar,
     periodo: periodo, fimPeriodo: fimPeriodo, naoOk: naoOk, verificacaoValida: verificacaoValida, marcoAviso: marcoAviso,
     RESULTADOS_APTIDAO: RESULTADOS_APTIDAO, fichaAptidaoValida: fichaAptidaoValida, horasTxt: horasTxt,
+    estadoData: estadoData, revisaoDoMes: revisaoDoMes, validadeDoMes: validadeDoMes, mesAno: mesAno, estadoExtintor: estadoExtintor, marcoExtintor: marcoExtintor, ESTADOS_EXTINTOR: ESTADOS_EXTINTOR,
     ESTADOS_ATRIB: ESTADOS_ATRIB, CORES_MATRIZ: CORES_MATRIZ, ATRIB_ABERTA: ATRIB_ABERTA};
   if (typeof module !== "undefined" && module.exports) module.exports = API; else raiz.FS_REGRAS = API;
 })(typeof window !== "undefined" ? window : this);

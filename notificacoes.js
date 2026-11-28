@@ -121,6 +121,11 @@ async function notifAbrirLink(url, est) {
   if (m && !est) est = m[1];
   var nAv = window.AVARIAS ? AVARIAS.lerNumero(hs) : null;
   if (/^#(ponto|ptg|sug|fdm)\b/.test(hs) || nAv) await notifIrEst(est || (nAv && nAv.estacao));
+  if (/^#fs-ext/.test(hs) && window.ir) {   // extintores (28/11/2026): ecrã Segurança, para todos
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    if (est) await notifIrEst(est);
+    ir(ADMIN ? "sga" : "seg"); return true;
+  }
   if (/^#fs/.test(hs) && window.ir) {   // Formação & Segurança (28/11/2026): colaborador → Formação; administrador → gestão
     try { if (/#fs/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
     if (est) await notifIrEst(est);
