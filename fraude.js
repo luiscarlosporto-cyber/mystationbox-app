@@ -20,6 +20,15 @@ var FRA_CORES = ["#2F6FDE", "#D9570F", "#157F52", "#8E44AD", "#B8860B", "#C0392B
 var FRA_HOR_DESDE = "2026-07-01";   // horário selado usado nas contas a partir de julho (dono, 12/11/2026)
 var FRA_DEC = {explicado: "Explicado", observacao: "Em observação", acao: "Ação do dono"};
 
+/* Nome do CBOS com o apelido da equipa quando são diferentes (dono, 28/11/2026): «CARLOSMIGUEL» + «Carlos Cruz» → «Carlos Miguel (Cruz)».
+ * Se o nome da equipa já é o do CBOS, fica o da equipa. */
+function fraNomeCbos(cbos, nome) {
+  var sem = function (t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, ""); };
+  var p = String(nome).trim().split(/\s+/), pri = sem(p[0]);
+  if (sem(nome) === cbos || !pri || cbos.indexOf(pri) !== 0 || cbos.length === pri.length) return nome;
+  var resto = cbos.slice(pri.length), apel = p.slice(1).filter(function (w) { return resto.indexOf(sem(w)) < 0; });
+  return p[0] + " " + resto.charAt(0) + resto.slice(1).toLowerCase() + (apel.length ? " (" + apel.join(" ") + ")" : "");
+}
 function fraNome(c) { return FRA_NOMES[c] || c.charAt(0) + c.slice(1).toLowerCase(); }
 function fraEur(c) { return (c < 0 ? "−" : "") + String(Math.round(Math.abs(c) / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " €"; }
 function fraEurs(c) { var r = Math.round(c / 100); return (r > 0 ? "+" : r < 0 ? "−" : "") + fraEur(Math.abs(c)); }
@@ -85,7 +94,7 @@ async function carregarFraude() {
       r[5].data.forEach(function (c) { if (c.nome_cbos) { cb[c.id] = c.nome_cbos; (partilha[c.nome_cbos] = partilha[c.nome_cbos] || []).push(c.nome); } });
       FRA_NOMES = {};
       r[5].data.slice().sort(function (a, b) { return (b.ativo ? 1 : 0) - (a.ativo ? 1 : 0) || a.id - b.id; })
-        .forEach(function (c) { if (c.nome_cbos && c.nome && !FRA_NOMES[c.nome_cbos]) FRA_NOMES[c.nome_cbos] = c.nome; });
+        .forEach(function (c) { if (c.nome_cbos && c.nome && !FRA_NOMES[c.nome_cbos]) FRA_NOMES[c.nome_cbos] = fraNomeCbos(c.nome_cbos, c.nome); });
       var hor = r[3].data.filter(function (h) { return cb[h.colaborador_id]; }).map(function (h) { return {col: cb[h.colaborador_id], est: h.estacao, dia: h.dia, codigo: h.codigo}; });
       var reais = {}; r[4].data.forEach(function (m) { reais[m.estacao + "|" + m.mes] = 1; });
       /* Dia a dia (21/11/2026): as linhas desta estação por dia; os dias com vendas das duas estações entram no Horário × vendas */
