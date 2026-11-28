@@ -118,7 +118,7 @@
     $("#bAreas").innerHTML = areasVisiveis().map(function (x) {
       var on = x.id === a.id, h = bl(x) + "<button data-a='" + x.id + "' title='" + nomeArea(x) + "'" + (on ? " class='on' aria-current='true'" : "") + ">" + ic(MENU.icones[x.id]) + "<span class='tx'>" + nomeArea(x) + "</span>" + seloH(x) + "</button>";
       if (on && ps.length > 1) h += "<div class='sub'>" + itens.map(function (p) {
-        var g = (p[2] && p[2].g) || "", t = g && g !== gr && !grupoDe(p[0]) ? "<b>" + g + "</b>" : ""; if (!grupoDe(p[0])) gr = g || gr;
+        var g = (p[2] && p[2].g) || "", G = grupoDe(p[0]), t = g && g !== gr && !(G && G.n === g) ? "<b>" + g + "</b>" : ""; gr = g || gr;   // o título do subgrupo só se repete o nome da página com separadores
         return t + "<button data-p='" + p[0] + "'" + (emFoco(p) ? " class='on' aria-current='page'" : "") + ">" + rotulo(p) + "</button>";
       }).join("") + "</div>";
       return h;
