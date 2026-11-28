@@ -204,7 +204,7 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
 .pto-cp{display:grid;gap:3px;font-size:13px;color:var(--mut)}.pto-cp input{font-size:16px;padding:8px;border:1px solid var(--bd);border-radius:8px;color:var(--fg)}
 #ptoHoras input{font-size:15px;padding:5px;border:1px solid var(--bd);border-radius:6px}
 </style>
-<link rel="stylesheet" href="beta/beta.css?v=d986d0d1">
+<link rel="stylesheet" href="beta/beta.css?v=6a8ea3d7">
 </head>
 <body>
 <div style="position:sticky;top:0;z-index:99999;background:#B00020;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:6px 10px;text-align:center">ENSAIO · dados reais: o que gravar aqui fica gravado · <a href="../" style="color:#fff;text-decoration:underline">voltar à app</a></div>
@@ -299,6 +299,8 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
   <!-- DESEMPENHO: LIVRO DE MOVIMENTOS (NÚCLEO FINANCEIRO) -->
   <div id="v-liv" class="v" hidden><div id="nucCorpo" style="display:grid;gap:12px"></div></div>
   <!-- CONTROLO: FRAUDE (VENDAS POR COLABORADOR) -->
+  <div id="v-fcm" class="v" hidden><div id="fcmCorpo"></div></div>
+  <div id="v-rgr" class="v" hidden><div id="rgrCorpo"></div></div>
   <div id="v-fra" class="v" hidden><div id="fraCorpo" style="display:grid;gap:14px"></div></div>
   <!-- GESTÃO: ACORDOS DE DÍVIDA (só administrador) -->
   <div id="v-div" class="v" hidden><div id="divCorpo" style="display:grid;gap:14px"></div></div>
@@ -644,6 +646,9 @@ entrar().catch(function(e){$("#vLogin").hidden=false;$("#lErro").textContent=fal
 <script src="avarias_regras.js"></script>
 <script src="avarias.js"></script>
 <script src="notificacoes.js"></script>
+<script src="fecho_mes_regras.js"></script>
+<script src="fecho_mes.js"></script>
+<script src="definicoes.js"></script>
 <script src="beta/beta.js?v=89e209f9"></script>
 <script src="beta/painel_regras.js?v=4cd6f274"></script>
 <script src="beta/painel.js?v=99e4b016"></script>
