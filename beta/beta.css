@@ -593,3 +593,12 @@ body:not(.b-duas) main{box-shadow:inset 5px 0 0 var(--est)}
   .sc table th:first-child,.sc table td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--bd)}
 }
 #bConf p{white-space:pre-line}
+
+/* Opção D (28/11/2026, «publica» do dono): nas páginas da estação aberta, a cor da ação principal, das ligações e do menu é a da estação
+   (Santo Tirso azul-marinho, Penafiel violeta). Nas páginas com as duas estações (Painel, Comparar, Carregar, Documentos, Por fornecedor)
+   fica o azul da marca. Os avisos (verde, laranja, vermelho) e o Turno 1 laranja não mudam. Não depende só da cor: a etiqueta ST / PN fica no topo. */
+body:not(.b-duas){--laranja:var(--est);--laranja-cl:var(--est);--azul:var(--est);--lar2:var(--est-t);--azul2:var(--est-t)}
+body:not(.b-duas) .btn.p,body:not(.b-duas) #bNovo{background:var(--est);border-color:var(--est)}
+body:not(.b-duas) #bAreas button.on{background:var(--est);color:#fff}
+body:not(.b-duas) #bTopo{box-shadow:inset 0 -4px 0 var(--est)}
+@media (prefers-color-scheme:dark){body:not(.b-duas){--azul:#B9C8F0;--azul2:#232B45}}
