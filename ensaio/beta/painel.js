@@ -12,7 +12,7 @@
     ["sol", "Solred", 0, function (D) { return forma(D, ["SOLRED", "SOLRED OFFLINE"]); }, "eur"],
     ["num", "Numerário", 0, function (D) { return forma(D, ["NUMERARIO"]); }, "eur"],
     ["tur", "Mês em curso · vendas", 0, function (D) { return D.mes.length ? D.mes.reduce(function (s, r) { return s + r.vendas_c; }, 0) : null; }, "eur"],
-    ["dif", "Mês em curso · diferença", 0, function (D) { return D.mes.length ? D.mes.reduce(function (s, r) { return s + (dif(r) || 0); }, 0) : null; }, "dif"],
+    ["dif", "Mês em curso · diferença de caixa", 1, function (D) { return D.mes.length ? D.mes.reduce(function (s, r) { return s + (dif(r) || 0); }, 0) : null; }, "dif"],
     ["ont", "Ontem · vendas", 0, function (D) { var v = D.mes.concat(D.ant).filter(function (r) { return r.dia === hojeISO(-1); }); return v.length ? v.reduce(function (s, r) { return s + r.vendas_c; }, 0) : null; }, "eur"]
   ];
   var RITMO = {vend: 1, lit: 1, comb: 1, loja: 1};   // somam dia a dia: dá para comparar o valor por dia com o mês anterior
@@ -28,6 +28,10 @@
   function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* vale só nesta sessão */ } }
   function indAtivos() {
     var s = ler("msb_ind"), base = IND.filter(function (x) { return x[2]; }).map(function (x) { return x[0]; });
+    /* auditoria de 28/11/2026 (sim do dono): a diferença de caixa passa a vir ligada. Quem já tinha escolhido os indicadores
+       recebe-a uma vez, em segundo lugar; se depois a desligar, fica desligada (msb_ind_dif marca que já foi acrescentada). */
+    if (s && s.length && s.indexOf("dif") < 0 && !ler("msb_ind_dif")) { s.splice(Math.min(1, s.length), 0, "dif"); gravar("msb_ind", s); }
+    if (!ler("msb_ind_dif")) gravar("msb_ind_dif", 1);
     return s && s.length ? s.filter(function (k) { return IND.some(function (x) { return x[0] === k; }); }) : base;
   }
   function tag(t, tom) { return "<span class='tag t-" + tom + "'>" + esc(t) + "</span>"; }
@@ -36,7 +40,7 @@
   async function dados() {
     var hoje = hojeISO(0), mes = hoje.slice(0, 7), ant = addMes(mes, -1), f = [], guarda = function (nome, p) { return ler2(p).catch(function (e) { f.push(nome); console.warn(nome, e); return null; }); };
     var R = await Promise.all([
-      guarda("turnos", sb.from("msb_turnos").select("estacao,dia,turno,vendas_c,mb_c,solred_c,pres_c,num_c,forn_c,chq_c,cred_c,dever_c,pagou_c").gte("dia", ant + "-01").not("vendas_c", "is", null)),
+      guarda("turnos", sb.from("msb_turnos").select("estacao,dia,turno,vendas_c,mb_c,solred_c,pres_c,num_c,forn_c,chq_c,cred_c,dever_c,pagou_c,selado_em").gte("dia", ant + "-01").not("vendas_c", "is", null)),
       guarda("folha de fecho", sb.from("msb_folha_fecho").select("estacao,mes,dados").order("mes", {ascending: false}).limit(8)),
       guarda("saídas", sb.from("msb_saidas").select("estacao,valor_c").is("recebido", null)),
       guarda("encomendas", sb.from("orders").select("id,company_id,lines,created_at").eq("status", "pendente")),
@@ -54,9 +58,21 @@
       guarda("dívidas", (window.dividasEmAtraso ? dividasEmAtraso() : Promise.resolve([])).then(function (x) { return {data: x}; })),
       // Sinal de vida do OCTAN AI (20/11/2026). Sem a tabela ainda criada fica null, sem aviso de leitura falhada.
       ler2(sb.from("msb_octan_sinal").select("estacao,sinal_em,cbos_ok,cbos_desde,cbos_detalhe")).catch(function () { return null; }),
-      ler2(sb.from("msb_avisos").select("criado").eq("tipo", "compras").order("criado", {ascending: false}).limit(1)).catch(function () { return null; })
+      ler2(sb.from("msb_avisos").select("criado").eq("tipo", "compras").order("criado", {ascending: false}).limit(1)).catch(function () { return null; }),
+      // pendências de outros módulos (auditoria de 28/11/2026): o que antes só estava no sino ou na página de cada módulo
+      guarda("avarias", sb.from("msb_avarias").select("estacao,numero,ano,titulo,prioridade,estado").neq("estado", "concluida")),
+      guarda("ocorrências do ponto", sb.from("msb_ponto_ocorrencias").select("estacao,estado,dia").in("estado", ["aberta", "justificada"])),
+      guarda("listas em falta", sb.from("msb_faltas_listas").select("estacao,estado").eq("estado", "enviada")),
+      guarda("despesas", sb.from("msb_despesas").select("estacao,estado").in("estado", ["por_confirmar", "por_preencher"])),
+      guarda("faturas", sb.from("msb_faturas_fornecedor").select("estacao,estado").in("estado", ["por_ler", "por_confirmar", "com_diferencas"])),
+      // equipa de hoje (horário + Ponto Digital)
+      guarda("horário de hoje", sb.from("msb_horario_dias").select("estacao,colaborador_id,codigo").eq("dia", hoje)),
+      guarda("horas dos turnos", sb.from("msb_ponto_horas").select("estacao,codigo,parte,inicio,fim")),
+      guarda("picagens de hoje", sb.from("msb_ponto_registos").select("estacao,colaborador_id,tipo,hora,estado,anulado_por").eq("dia", hoje).eq("teste", false)),
+      guarda("colaboradores", sb.from("msb_colaboradores").select("id,nome,curto"))
     ]);
-    return {cur: (R[11] || []).concat(R[12] || []), hoje: hoje, mes: mes, ant: ant, tur: R[0], fol: R[1], sai: R[2], enc: R[3], pre: R[4], tms: R[5], vm: R[6], va: R[7], ped: R[8], doc: R[9], avi: R[10], err: R[13], cop: R[14], div: R[15], sin: R[16], cmp: R[17], falhas: f};
+    return {cur: (R[11] || []).concat(R[12] || []), hoje: hoje, mes: mes, ant: ant, tur: R[0], fol: R[1], sai: R[2], enc: R[3], pre: R[4], tms: R[5], vm: R[6], va: R[7], ped: R[8], doc: R[9], avi: R[10], err: R[13], cop: R[14], div: R[15], sin: R[16], cmp: R[17],
+      pend: {av: R[18], oc: R[19], fl: R[20], dsp: R[21], fat: R[22]}, eq: {dias: R[23], horas: R[24], regs: R[25], colabs: R[26]}, falhas: f};
   }
 
   function pedidosMes(m) { return sb.from("msb_pedidos").select("id,estacao,estado,de,ate,linhas,dias,familias").eq("pasta", "PAINEL").gte("de", m + "-01").lt("de", addMes(m, 1) + "-01").order("id", {ascending: false}).limit(6); }
@@ -125,6 +141,10 @@
     (X.ped || []).forEach(function (p) { L.push({o: 3, t: "Vendas pedidas prontas", s: loja(p.estacao) + " · " + dmy(p.de) + " a " + dmy(p.ate), e: p.estacao, p: "avi", b: "Ver", arq: "p" + p.id}); });
     var S = {}; (X.sai || []).forEach(function (s) { var a = S[s.estacao] = S[s.estacao] || {n: 0, v: 0}; a.n++; a.v += s.valor_c || 0; });
     Object.keys(S).forEach(function (e) { L.push({o: 3, t: S[e].n === 1 ? "Saída de caixa por entregar" : S[e].n + " saídas de caixa por entregar", s: loja(e) + " · " + eur(S[e].v), e: e, p: "sai", b: "Ver"}); });
+    if (X.pend) PN.pendencias(X.pend, X.hoje, loja).forEach(function (x) { L.push(x); });   // avarias, ponto, faturas, despesas, listas em falta
+    /* diferenças de caixa de ontem e de hoje abaixo de −0,50 € (a regra da Caixa) */
+    ESTS.forEach(function (e) { PN.caixaDias(X.tur, e.id, [hojeISO(-1), X.hoje], dif).forEach(function (d) { d.turnos.forEach(function (t) {
+      if (t && t.falta) L.push({o: 0.5, t: "Diferença de caixa de " + fmt(t.dif_c) + " €", s: loja(e.id) + " · Turno " + t.turno.slice(1) + " de " + (d.dia === X.hoje ? "hoje" : "ontem"), e: e.id, p: "reg", b: "Ver", dia: d.dia}); }); }); });
     return L.filter(function (x) { return LOJA_V === "todas" || !x.e || x.e === LOJA_V; }).sort(function (a, b) { return a.o - b.o; });
   }
 
@@ -159,7 +179,7 @@
   function icone(k) { var c = ICO[k]; return c ? "<span class='pnIco' aria-hidden='true' style='background:linear-gradient(135deg," + c[0] + ")'><svg viewBox='0 0 24 24'>" + c[1] + "</svg></span>" : ""; }
   function cartoes(X) {
     var M = MES_V || X.mes, A = addMes(M, -1), d = diasVistos(X, M), d0 = PN.diasMes(A), lista = indAtivos();
-    return "<div class='pnKs'>" + lista.map(function (k, i) {
+    return "<div class='pnKs' style='--k:" + Math.max(5, lista.length + 1) + "'>" + lista.map(function (k, i) {
       var I = IND.find(function (x) { return x[0] === k; }), v = soma(X, I, M), rit = RITMO[k] ? PN.ritmo(v, d, soma(X, I, A), d0) : null, sub = "";
       if (rit != null) sub = "<span class='pn" + (rit >= 0 ? "Sobe" : "Desce") + "'>" + (rit >= 0 ? "▲ " : "▼ ") + num(Math.abs(rit), 1) + " %</span> por dia face a " + nomeMes(A);
       if (i === 0 && k === "vend" && v != null) sub += M === X.mes && d < PN.diasMes(M) ? " · a este ritmo, cerca de " + eur0(v / d * PN.diasMes(M)) + " no fim do mês" : (sub ? " · " : "") + eur0(v / d) + " por dia";
@@ -330,12 +350,40 @@
         return "<span class='rot'>" + l[0] + "</span>" + lojasVer().map(function (e) { var r = l[1](e); return r ? "<button data-e='" + e.id + "' data-p='" + r[2] + "'>" + tag(r[0], r[1]) + "</button>" : "<b class='sem'>—</b>"; }).join("");
       }).join("") + "</div></section>";
   }
+  /* Zona 1 do Painel (layout aprovado a 28/11/2026): «Precisa de ti agora», à largura toda, a mais urgente primeiro.
+     Mostra 6 linhas; «Ver todas» abre o resto. Junta o antigo «Por decidir» com as pendências dos outros módulos. */
+  var DEC_MAX = 6, DEC_TODAS = false;
   function pintarDecidir(X) {
-    var L = porDecidir(X);
+    var L = porDecidir(X), V = DEC_TODAS ? L : L.slice(0, DEC_MAX);
     var arq = L.filter(function (x) { return x.arq; }).map(function (x) { return x.arq; });
-    return "<section class='bl pnC4 pnDec'><h3>Por decidir <span class='nr'>" + L.length + "</span>" + (arq.length > 1 ? "<button class='btn pnArqT' data-arq='" + arq.join(",") + "'>Arquivar tudo (" + arq.length + ")</button>" : "") + "</h3>" + (L.length ? L.map(function (x, i) {
-      return "<div class='fila'><div>" + esc(x.t) + "<small>" + esc(x.s) + "</small></div><span class='pnBt'>" + (x.arq ? "<button class='btn' data-arq='" + x.arq + "' aria-label='" + esc("Arquivar: " + x.t) + "'>Arquivar</button>" : "") + "<button class='btn' data-e='" + (x.e || "") + "' data-p='" + x.p + "' aria-label='" + esc(x.b + ": " + x.t) + "'>" + x.b + "</button></span></div>";
-    }).join("") : "<p class='vz'>Nada à espera da tua decisão.</p>") + "</section>";
+    var urg = L.filter(function (x) { return x.o <= 1; }).length;
+    return "<section class='bl pnC12 pnDec'><h3>Precisa de ti agora <span class='nr" + (urg ? " urg" : "") + "'>" + L.length + "</span>" + (arq.length > 1 ? "<button class='btn pnArqT' data-arq='" + arq.join(",") + "'>Arquivar tudo (" + arq.length + ")</button>" : "") + "</h3>" + (L.length ? V.map(function (x) {
+      return "<div class='fila" + (x.o <= 1 ? " urg" : "") + "'><div>" + (x.o === 0 ? "<b class='pnUrg'>Crítico</b> " : "") + esc(x.t) + "<small>" + esc(x.s) + "</small></div><span class='pnBt'>" + (x.arq ? "<button class='btn' data-arq='" + x.arq + "' aria-label='" + esc("Arquivar: " + x.t) + "'>Arquivar</button>" : "") + "<button class='btn' data-e='" + (x.e || "") + "' data-p='" + x.p + "'" + (x.dia ? " data-dia='" + x.dia + "'" : "") + " aria-label='" + esc(x.b + ": " + x.t) + "'>" + x.b + "</button></span></div>";
+    }).join("") + (L.length > DEC_MAX ? "<button class='mini pnDecMais' id='pnDecMais'>" + (DEC_TODAS ? "Mostrar só as " + DEC_MAX + " primeiras" : "Ver todas (" + L.length + ")") + "</button>" : "") : "<p class='vz'>✔ Nada à espera da tua decisão.</p>") + "</section>";
+  }
+  /* Zona 3 (nova): Hoje, por estação — os turnos de ontem e de hoje na Caixa e a equipa do dia (horário + Ponto Digital) */
+  function horaPt(h) { return new Date(h).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon"}); }
+  function minAgora() { var t = new Date().toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Lisbon"}); return +t.slice(0, 2) * 60 + +t.slice(3, 5); }
+  function zonaHoje(X) {
+    var ontem = hojeISO(-1);
+    return "<div class='pnHoje'>" + lojasVer().map(function (e) {
+      var i = MSB_NAV.estInfo(e.id), C = PN.caixaDias(X.tur, e.id, [ontem, X.hoje], dif);
+      var cx = C.map(function (d) {
+        return "<div class='pnDia'><span class='rot'>" + (d.dia === X.hoje ? "Hoje" : "Ontem") + "</span>" + d.turnos.map(function (t, k) {
+          var nome = "T" + (k + 1);
+          if (!t) return "<button class='pnTur' data-e='" + e.id + "' data-p='reg' data-dia='" + d.dia + "' aria-label='" + esc(nome + " de " + (d.dia === X.hoje ? "hoje" : "ontem") + ": por registar") + "'><b>" + nome + "</b><span class='mut'>Por registar</span></button>";
+          var tom = t.dif_c == null ? "az" : t.falta ? "at" : "ok";
+          return "<button class='pnTur' data-e='" + e.id + "' data-p='reg' data-dia='" + d.dia + "'><b>" + nome + "</b><span>" + eur0(t.vendas_c) + "</span>" + tag(t.dif_c == null ? "Sem fecho" : (t.falta ? "⚠ " : "✔ ") + sinal(t.dif_c) + " €", tom) + (t.selado ? "<small>Selado</small>" : "") + "</button>";
+        }).join("") + "</div>";
+      }).join("");
+      var EQ = X.eq && X.eq.dias && X.eq.horas ? PN.equipaDia(X.eq.dias, X.eq.horas, X.eq.regs || [], X.eq.colabs || [], e.id, minAgora(), horaPt) : null;
+      var eq = EQ == null ? "<p class='vz'>Não consegui ler o horário de hoje.</p>" : EQ.length ? EQ.map(function (p) {
+        return "<div class='pnPes'><span><b>" + esc(p.nome) + "</b>" + (p.turno ? "<small>" + esc(p.turno) + " · " + esc(p.horas) + "</small>" : "") + "</span>" + (p.tom ? tag(p.txt, p.tom) : "<span class='mut'>" + esc(p.txt) + "</span>") + "</div>";
+      }).join("") : "<p class='vz'>Ninguém no horário de hoje.</p>";
+      return "<section class='pnEst pnHj' style='--ec:" + i.c + "'><header><b>" + i.s + "</b>" + esc(i.n) + "</header>" +
+        "<div class='pnHjB'><h4>Caixa</h4>" + cx + "</div><div class='pnHjB'><h4>Equipa de hoje</h4>" + eq + "<button class='mini' data-e='" + e.id + "' data-p='ptg'>Ver picagens</button></div>" +
+        "<button class='btn' data-e='" + e.id + "' data-p='reg'>Entrar na Caixa de " + esc(i.n) + " ›</button></section>";
+    }).join("") + "</div>";
   }
   async function arquivar(X, chaves) {   // avisos e vendas pedidas ficam no Arquivo da página OCTAN AI
     var u = await sb.auth.getUser(), quem = (u.data && u.data.user && u.data.user.email) || "", agora = new Date().toISOString();
@@ -382,6 +430,7 @@
   }
   /* Entrada (dono, 10/11/2026): um cartão por estação, lado a lado, com a cor e a sigla dela; «Entrar» abre a Caixa dessa estação.
      Valores do mês em curso, com IVA; sem valor mostra «—», nunca um número aproximado. */
+  /* sem uso desde 28/11/2026: os cartões de entrada por estação passaram para a zona «Hoje» (zonaHoje); fica para se poder voltar atrás */
   function entrada(X) {
     if (ESTS.length < 2 || !MSB_NAV.estInfo) return "";
     var guarda = LOJA_V; LOJA_V = "todas"; var Ld = porDecidir(X); LOJA_V = guarda;
@@ -405,10 +454,16 @@
     var box = $("#iniCorpo");
     if (LOJA_V !== "todas" && !ESTS.some(function (e) { return e.id === LOJA_V; })) LOJA_V = "todas";
     var falta = ESTS.some(function (e) { var D = dadosLoja(X, e); return !D.c && !D.f; }), M = MES_V || X.mes;
-    box.innerHTML = (X.falhas.length ? "<div class='aviso'><p>Não consegui ler: " + esc(X.falhas.join(", ")) + ". O que está em baixo pode estar incompleto.</p></div>" : "") + entrada(X) + topo(X) + faixaEnse(X) + cartoes(X) +
-      "<div class='pnGrade'>" + grafico(X) + pintarDecidir(X) + barras(X) + recebido_(X) + porFechar(X) + tabelaFam(X) + "</div>" +
+    /* ordem por prioridade (layout aprovado a 28/11/2026): 1 o que precisa de ti agora · 2 indicadores do mês · 3 hoje (caixa e equipa)
+       · 4 acompanhamento · 5 secundário, fechado. Os cartões de entrada por estação (10/11/2026) passaram para a zona 3, com o mesmo botão. */
+    box.innerHTML = (X.falhas.length ? "<div class='aviso'><p>Não consegui ler: " + esc(X.falhas.join(", ")) + ". O que está em baixo pode estar incompleto.</p></div>" : "") + topo(X) +
+      "<div class='pnGrade'>" + pintarDecidir(X) + "</div>" + faixaEnse(X) + cartoes(X) +
+      "<h2 class='pnZona'>Hoje</h2>" + zonaHoje(X) +
+      "<h2 class='pnZona'>Acompanhamento</h2><div class='pnGrade'>" + grafico(X) + recebido_(X) + tabelaFam(X).replace("bl pnC12", "bl pnC8") + barras(X) + "</div>" +
+      "<details class='pnSec'><summary>Por fechar e preços ENSE</summary><div class='pnGrade'>" + porFechar(X).replace("bl pnC4", "bl pnC12") + "</div></details>" +
       "<p class='rod'>" + (falta ? "A ler no CBOS pelo OCTAN AI: os valores aparecem daqui a uns minutos, com o PC ligado." : M === X.mes ? "Vendas com IVA, lidas no CBOS pelo OCTAN AI, até ontem. O ritmo por dia e a estimativa do mês são contas simples, não são valores do CBOS." : "Vendas com IVA, do mês inteiro.") + "</p>";
-    box.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { irLoja(b.dataset.e, b.dataset.p); }; });
+    box.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { if (b.dataset.dia && window.irDia) irDia(b.dataset.dia); irLoja(b.dataset.e, b.dataset.p); }; });
+    if ($("#pnDecMais")) $("#pnDecMais").onclick = function () { DEC_TODAS = !DEC_TODAS; desenhar(X); };
     box.querySelectorAll("[data-arq]").forEach(function (b) { b.onclick = function () { b.disabled = true; arquivar(X, b.dataset.arq.split(",")); }; });
     box.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function () { LOJA_V = b.dataset.ver; desenhar(X); }; });
     box.querySelectorAll("[data-arqe]").forEach(function (b) { b.onclick = function () {

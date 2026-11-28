@@ -64,10 +64,10 @@ async function carregarPtf() {
       // pré-preenchido pelo horário; o que o administrador escreveu (não vazio) substitui o calculado
       var ex = D.extra[cid] || {}, cods = {};
       ptgDias(de, ate).forEach(function (dia) { if (hor[dia + "|" + cid]) cods[dia] = hor[dia + "|" + cid]; });
-      var r = PONTO.resumoFecho(dias, null, D.fer, PONTO.previstasMes(mes, cods));
+      var r = PONTO.resumoFecho(dias, null, D.fer, PONTO.previstasMes(mes, cods, est));
       var auto = {normais: r.normais, feriado: r.feriado, extra: r.extra};
       var f = {normais: ex.normais_min != null ? ex.normais_min : auto.normais, feriado: ex.feriado_min != null ? ex.feriado_min : auto.feriado, extra: ex.extra_min != null ? ex.extra_min : auto.extra};
-      D.linhas.push({cid: +cid, nome: c.nome || c.curto || "?", dias: dias, nota: ex.nota || "", r: r, auto: auto, f: f, total: f.normais + f.feriado + f.extra, ferias: PONTO.feriasUteis(mes, cods),
+      D.linhas.push({cid: +cid, nome: c.nome || c.curto || "?", dias: dias, nota: ex.nota || "", r: r, auto: auto, f: f, total: f.normais + f.feriado + f.extra, ferias: PONTO.feriasUteis(mes, cods, est),
         mudou: {normais: ex.normais_min != null, feriado: ex.feriado_min != null, extra: ex.extra_min != null}});
     });
     D.linhas.sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt"); });
@@ -223,7 +223,7 @@ async function ptfPdf() {
    "Horas em feriado: as trabalhadas em feriados obrigatórios e no feriado municipal da estação (pagamento diferente).",
    "Pré-preenchidas pelo horário: extra = horas fora de feriado acima das previstas do mês (8 h por dia útil, menos férias e baixas); normais = o resto. A administração pode corrigir cada valor.",
    "Feriados do mês: " + (porFer.length ? porFer.join(" · ") : "nenhum") + ".",
-   "Total = normais + feriado + extra. Férias gozadas: dias úteis marcados com F no horário, sem feriados (½ dia de férias = 0,5). Faltas por baixa: dias marcados com B no horário."].forEach(function (l) {
+   "Total = normais + feriado + extra. Férias gozadas: dias úteis marcados com F no horário, sem feriados nem o feriado municipal (½ dia de férias = 0,5). Faltas por baixa: dias marcados com B no horário."].forEach(function (l) {
     var pal = l.split(" "), lin = "";   // quebra as linhas longas
     pal.forEach(function (w) { if (F.widthOfTextAtSize(safe(lin + " " + w), 8.5) > x1 - x0 && lin) { txt(lin, x0, 8.5, F, cinz); y -= 12; lin = w; } else lin = lin ? lin + " " + w : w; });
     if (lin) { txt(lin, x0, 8.5, F, cinz); y -= 12; }

@@ -79,18 +79,21 @@ function notifAviso(x) {
 /* ---------- painel ---------- */
 function notifAlternar() {
   var p = document.getElementById("notifPainel"); if (p) return p.remove();
-  p = document.createElement("div"); p.id = "notifPainel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Notificações");
+  NOTIF.verLidas = false; p = document.createElement("div"); p.id = "notifPainel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Notificações");
   document.body.appendChild(p); notifDesenhar(); notifCarregar().then(function () { if (document.getElementById("notifPainel")) notifDesenhar(); });
 }
 function notifDesenhar() {
   var p = document.getElementById("notifPainel"); if (!p) return;
-  var L = NOTIF.lista;
-  p.innerHTML = "<div class='np-cab'><b>Notificações</b>" + (NOTIF.porLer ? "<button class='lk' id='npTodas'>Marcar todas como lidas</button>" : "") + "<button class='np-x' aria-label='Fechar'>✕</button></div>" +
+  /* as lidas saem da lista e ficam guardadas em «Ver lidas» (dono, 28/11/2026) */
+  var L = NOTIF.lista.filter(function (x) { return NOTIF.verLidas ? x.lida_em : !x.lida_em; }), nLidas = NOTIF.lista.filter(function (x) { return x.lida_em; }).length;
+  p.innerHTML = "<div class='np-cab'><b>" + (NOTIF.verLidas ? "Notificações lidas" : "Notificações") + "</b>" + (NOTIF.porLer && !NOTIF.verLidas ? "<button class='lk' id='npTodas'>Marcar todas como lidas</button>" : "") + "<button class='np-x' aria-label='Fechar'>✕</button></div>" +
     "<div class='np-lista'>" + (L.length ? L.map(function (x) {
       return "<button class='np-item" + (x.lida_em ? "" : " nova") + (x.tipo === "critica" ? " crit" : "") + "' data-id='" + x.id + "'><b>" + notifEsc(x.titulo) + "</b><span>" + notifEsc(x.corpo) + "</span><small>" + (x.estacao && (window.ESTS || []).length > 1 ? notifEsc(notifEstNome(x.estacao)) + " · " : "") + notifEsc(notifQuando(x.criado_em)) + (x.lida_em ? "" : " · por ler") + "</small></button>";
-    }).join("") : "<p class='mut np-vazio'>Sem notificações.</p>") + "</div>" +
+    }).join("") : "<p class='mut np-vazio'>" + (NOTIF.verLidas ? "Sem notificações lidas." : "Está tudo lido. ✅") + "</p>") + "</div>" +
+    (nLidas || NOTIF.verLidas ? "<div class='np-pe' style='padding-bottom:0'><button class='btn' id='npLidas'>" + (NOTIF.verLidas ? "← Voltar às por ler" : "Ver lidas (" + nLidas + ")") + "</button></div>" : "") +
     "<div class='np-pe'><button class='btn' id='npPrefs'>⚙️ Preferências e notificações no telemóvel</button></div>";
   p.querySelector(".np-x").onclick = function () { p.remove(); };
+  var vl = document.getElementById("npLidas"); if (vl) vl.onclick = function () { NOTIF.verLidas = !NOTIF.verLidas; notifDesenhar(); };
   var t = document.getElementById("npTodas"); if (t) t.onclick = async function () { await notifLidas(null); notifDesenhar(); };
   document.getElementById("npPrefs").onclick = function () { p.remove(); notifPreferencias(); };
   p.querySelectorAll(".np-item").forEach(function (b) { b.onclick = function () { var x = NOTIF.lista.find(function (y) { return y.id === +b.dataset.id; }); p.remove(); notifClicar(x); }; });

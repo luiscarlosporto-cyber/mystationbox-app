@@ -25,12 +25,8 @@
     n: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     u: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/>'
   };
-  /* páginas que no menu são uma só, com separadores em cima */
-  var GRUPOS = [{n: "Receções", p: ["ent", "dig", "fad"]}, {n: "Vendas", p: ["ven", "va", "maq"]}];
-  function grupoDe(pg) { return GRUPOS.find(function (g) { return g.p.indexOf(pg) >= 0; }); }
-  /* barra do telemóvel do colaborador (Área do Colaborador, 26/11/2026): páginas, não áreas. Stock fica aceso em qualquer página do Stock. */
-  var BARRA_COL = [["col", "Início", "n"], ["pto", "Ponto", "q"], ["hor", "Horário", "y"], ["art", "Stock", "c", "stk"], ["per", "Perfil", "e"]];
-  var IC_AREA = {col: "n", avr: "w", ini: "p", cx: "t", cmb: "g", stk: "c", cpr: "h", cnf: "f", frn: "k", res: "d", fra: "b", dcs: "o", eqp: "u", def: "a"};
+  /* o menu (áreas, ícones, grupos, barras) está todo em areas.js (MENU); aqui só se desenha */
+  function grupoDe(pg) { return MENU.grupos.find(function (g) { return g.p.indexOf(pg) >= 0; }); }
   /* título de cada bloco do menu (Dia a dia · Controlo · Gestão), quando a área seguinte muda de bloco; o funcionário, com 2 áreas, não os vê */
   function blocoDe(x) { var b = ""; for (var i = 0; i < AREAS.length; i++) { if (AREAS[i].b) b = AREAS[i].b; if (AREAS[i] === x) return b; } return b; }
   function blocos(L) { var ant = ""; return function (x) { var b = blocoDe(x); if (!ADMIN || b === ant) return ""; ant = b; return "<b class='bBloco'>" + b + "</b>"; }; }
@@ -120,7 +116,7 @@
     function rotulo(p) { var g = grupoDe(p[0]); return g ? g.n : p[1]; }
     var bl = blocos();
     $("#bAreas").innerHTML = areasVisiveis().map(function (x) {
-      var on = x.id === a.id, h = bl(x) + "<button data-a='" + x.id + "' title='" + nomeArea(x) + "'" + (on ? " class='on' aria-current='true'" : "") + ">" + ic(IC_AREA[x.id]) + "<span class='tx'>" + nomeArea(x) + "</span>" + seloH(x) + "</button>";
+      var on = x.id === a.id, h = bl(x) + "<button data-a='" + x.id + "' title='" + nomeArea(x) + "'" + (on ? " class='on' aria-current='true'" : "") + ">" + ic(MENU.icones[x.id]) + "<span class='tx'>" + nomeArea(x) + "</span>" + seloH(x) + "</button>";
       if (on && ps.length > 1) h += "<div class='sub'>" + itens.map(function (p) {
         var g = (p[2] && p[2].g) || "", t = g && g !== gr && !grupoDe(p[0]) ? "<b>" + g + "</b>" : ""; if (!grupoDe(p[0])) gr = g || gr;
         return t + "<button data-p='" + p[0] + "'" + (emFoco(p) ? " class='on' aria-current='page'" : "") + ">" + rotulo(p) + "</button>";
@@ -135,8 +131,8 @@
     var on = chips.querySelector(".on"); if (on) chips.scrollLeft = Math.max(0, on.offsetLeft - 40);
     var vis = areasVisiveis(), noTel = vis.filter(function (x) { return AREAS_TEL.indexOf(x.id) >= 0; });
     var fora = AREAS_TEL.indexOf(a.id) < 0;
-    if (soColab()) $("#bBarra").innerHTML = BARRA_COL.map(function (x) { var on = x[0] === pg || (x[3] && x[3] === a.id); return "<button data-p='" + x[0] + "'" + (on ? " class='on' aria-current='page'" : "") + ">" + ic(x[2]) + x[1] + "</button>"; }).join("");
-    else $("#bBarra").innerHTML = noTel.map(function (x) { return "<button data-a='" + x.id + "'" + (x.id === a.id ? " class='on'" : "") + ">" + ic(IC_AREA[x.id]) + (x.c || nomeArea(x)) + seloH(x) + "</button>"; }).join("") +
+    if (soColab()) $("#bBarra").innerHTML = MENU.barraCol.map(function (x) { var on = x[0] === pg || (x[3] && x[3] === a.id); return "<button data-p='" + x[0] + "'" + (on ? " class='on' aria-current='page'" : "") + ">" + ic(x[2]) + x[1] + "</button>"; }).join("");
+    else $("#bBarra").innerHTML = noTel.map(function (x) { return "<button data-a='" + x.id + "'" + (x.id === a.id ? " class='on'" : "") + ">" + ic(MENU.icones[x.id]) + (x.c || nomeArea(x)) + seloH(x) + "</button>"; }).join("") +
       "<button data-a='mais'" + (fora ? " class='on'" : "") + ">" + ic("x") + "Mais</button>";
     document.title = (DUAS.indexOf(pg) < 0 ? estInfo(EST).s + " · " : "") + (atual ? atual[1] + " · " : "") + "mystationbox";
   }
@@ -227,7 +223,7 @@
     if ($("#bMais")) return fecharTudo();
     fecharTudo();
     var el = document.createElement("div"), blM = blocos(); el.id = "bMais";
-    el.innerHTML = "<div>" + areasVisiveis().filter(function (a) { return AREAS_TEL.indexOf(a.id) < 0; }).map(function (a) { return blM(a) + "<button data-a='" + a.id + "'>" + ic(IC_AREA[a.id]) + nomeArea(a) + "</button>"; }).join("") +
+    el.innerHTML = "<div>" + areasVisiveis().filter(function (a) { return AREAS_TEL.indexOf(a.id) < 0; }).map(function (a) { return blM(a) + "<button data-a='" + a.id + "'>" + ic(MENU.icones[a.id]) + nomeArea(a) + "</button>"; }).join("") +
       "<button data-x='sair'>" + ic("s") + "Sair</button></div>";
     el.onclick = function (e) {
       var b = e.target.closest("button"); fecharTudo(); if (!b) return;
