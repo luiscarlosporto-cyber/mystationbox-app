@@ -2,7 +2,7 @@
  * Só para contas de colaborador (nem administrador nem gestor de estação). Início: saudação, turno de hoje com o estado do
  * ponto, ações rápidas «Falta isto» e «Avaria» e o estado de cada módulo. Perfil: nome, estação, notificações, aviso de
  * privacidade, versão da app e sair. Não grava nada: só lê e leva às páginas que já existem (Ponto, Horário, Stock,
- * Em falta, Avarias). A barra de baixo do telemóvel está em beta/beta.js (BARRA_COL). */
+ * Em falta, Avarias). A barra de baixo do telemóvel está em areas.js (MENU.barraCol). */
 "use strict";
 var COL = {pedido: 0};
 var COL_IC = {hor: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>', art: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',

@@ -233,14 +233,7 @@
   var ABRIR = {cmp: function () { comparar(); }, doc: function () { documentos(); }, forn: function () { fornecedores(); }, car: function () { carregarDocs(); }, hor: function () { MSB_NAV.horario(); }};
   MSB_NAV.seccoes = seccoes;
   MSB_NAV.paginas = function () {
-    var area = function (id) { return AREAS.find(function (a) { return a.id === id; }); };
-    var R = area("res"), i = R.p.findIndex(function (p) { return p[0] === "fun"; });
-    R.p.splice(i, 0, ["cmp", "Comparar estações", {g: "Análise"}]);
-    area("dcs").p.unshift(["doc", "Documentos e procura"]);
-    area("dcs").p.unshift(["car", "Carregar documentos"]);
-    area("eqp").p.unshift(["hor", "Horário"]);
-    area("frn").p.unshift(["forn", "Por fornecedor"]);
-    VISTA_DA.cmp = "cmp"; VISTA_DA.doc = "doc"; VISTA_DA.hor = "hor"; VISTA_DA.forn = "forn"; VISTA_DA.car = "car";
+    /* as páginas cmp, doc, car, hor e forn estão em AREAS (areas.js); aqui só se criam as vistas delas */
     var w = $("main .wrap");
     ["cmp", "doc", "hor", "forn", "car"].forEach(function (k) { var v = document.createElement("div"); v.id = "v-" + k; v.className = "v"; v.hidden = true; w.appendChild(v); });
     new MutationObserver(agendar).observe($("main"), {childList: true, subtree: true});

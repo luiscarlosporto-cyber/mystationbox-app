@@ -96,6 +96,62 @@
     if (compras && agora - Date.parse(compras) > OCTAN_CORRIDA_HORAS * 3600000) return {tipo: "compras", desde: compras};
     return null;
   }
-  var PN = {octan: octan, copiaAtrasada: copiaAtrasada, ense: ense, avisoAprovado: avisoAprovado, totaisFam: totaisFam, serieFam: serieFam, diasMes: diasMes, ultimoDia: ultimoDia, serie: serie, aLer: aLer, pedir: pedir, escala: escala, ritmo: ritmo, formas: formas};
+  /* Pendências de outros módulos no «Por decidir» (auditoria de 28/11/2026, «siga» do dono): o Painel passa a mostrar também
+     o que antes só estava no sino ou na página de cada módulo. Cada fonte é a lista já lida da base de dados (null = não se conseguiu ler:
+     não se inventa nada). o = ordem (0 primeiro). Avarias críticas e urgentes uma a uma; o resto junta-se por estação. */
+  var AV = typeof AVARIAS !== "undefined" ? AVARIAS : typeof require === "function" ? require("../avarias_regras.js") : null;
+  function avariaNumero(a) { return AV ? AV.numeroTxt(a.estacao, a.numero, a.ano) : String(a.numero); }
+  function pendencias(F, hoje, loja) {
+    var L = [], conta = function (lista, filtro) { var n = {}; (lista || []).filter(filtro).forEach(function (x) { n[x.estacao] = (n[x.estacao] || 0) + 1; }); return n; };
+    var junta = function (lista, filtro, o, um, varios, p) {
+      var n = conta(lista, filtro); Object.keys(n).sort().forEach(function (e) { L.push({o: o, t: n[e] + " " + (n[e] === 1 ? um : varios), s: loja(e), e: e, p: p, b: "Ver"}); });
+    };
+    (F.av || []).filter(function (a) { return a.estado !== "concluida" && (a.prioridade === "critica" || a.prioridade === "alta"); }).forEach(function (a) {
+      L.push({o: a.prioridade === "critica" ? 0 : 1, t: "Avaria " + (a.prioridade === "critica" ? "crítica" : "urgente") + ": " + a.titulo, s: loja(a.estacao) + " · " + avariaNumero(a), e: a.estacao, p: "avg", b: "Ver"});
+    });
+    junta(F.av, function (a) { return a.estado !== "concluida" && a.prioridade !== "critica" && a.prioridade !== "alta"; }, 3, "avaria aberta", "avarias abertas", "avg");
+    junta(F.oc, function (x) { return x.estado === "justificada"; }, 1, "ocorrência do ponto por validar", "ocorrências do ponto por validar", "ptg");
+    junta(F.oc, function (x) { return x.estado === "aberta" && x.dia < hoje; }, 3, "ocorrência do ponto sem justificação", "ocorrências do ponto sem justificação", "ptg");
+    junta(F.fat, function (x) { return x.estado === "com_diferencas"; }, 1, "fatura com diferenças", "faturas com diferenças", "fad");
+    junta(F.fat, function (x) { return x.estado === "por_ler" || x.estado === "por_confirmar"; }, 2, "fatura por conferir", "faturas por conferir", "fad");
+    junta(F.dsp, function (x) { return x.estado === "por_confirmar"; }, 2, "despesa por confirmar", "despesas por confirmar", "dsp");
+    junta(F.dsp, function (x) { return x.estado === "por_preencher"; }, 3, "despesa por preencher", "despesas por preencher", "dsp");
+    junta(F.fl, function (x) { return x.estado === "enviada"; }, 2, "lista em falta por ver", "listas em falta por ver", "sug");
+    return L;
+  }
+  /* Zona «Hoje» do Painel (layout aprovado a 28/11/2026). Caixas: os dois turnos de cada dia pedido; null = turno sem registo.
+     falta = diferença abaixo de −0,50 €, a mesma regra da Caixa (cls em index.html). dif vem de index.html (inclui clientes a dever). */
+  var FALTA_C = -50;
+  function caixaDias(tur, est, dias, dif) {
+    return dias.map(function (d) {
+      return {dia: d, turnos: ["t1", "t2"].map(function (t) {
+        var r = (tur || []).find(function (x) { return x.estacao === est && x.dia === d && x.turno === t; }); if (!r) return null;
+        var df = dif(r); return {turno: t, vendas_c: r.vendas_c, dif_c: df, selado: !!r.selado_em, falta: df != null && df < FALTA_C};
+      })};
+    });
+  }
+  /* Equipa do dia: quem está no horário com um turno com horas (folgas, férias e baixas ficam fora) e o que o Ponto Digital diz.
+     Só contam picagens aceites e não anuladas. «Ainda não picou» só 10 minutos depois da hora de entrar. agora = minutos desde a meia-noite;
+     hh = função que dá «HH:MM» (hora de Portugal) de uma hora gravada. */
+  var TOLERANCIA_MIN = 10;
+  function equipaDia(dias, horas, regs, colabs, est, agora, hh) {
+    var hm = function (t) { return String(t).slice(0, 5); }, min = function (t) { return +t.slice(0, 2) * 60 + +t.slice(3, 5); };
+    var nome = function (id) { var c = (colabs || []).find(function (x) { return x.id === id; }); return c ? c.curto || c.nome : "Colaborador " + id; };
+    var pic = function (id) { return (regs || []).filter(function (r) { return r.estacao === est && r.colaborador_id === id && r.estado === "aceite" && !r.anulado_por; }).sort(function (a, b) { return a.hora < b.hora ? -1 : 1; }); };
+    var vistos = {}, L = [];
+    (dias || []).filter(function (d) { return d.estacao === est; }).forEach(function (d) {
+      var P = (horas || []).filter(function (h) { return h.estacao === est && h.codigo === d.codigo; }).sort(function (a, b) { return a.parte - b.parte; }); if (!P.length) return;
+      vistos[d.colaborador_id] = 1;
+      var R = pic(d.colaborador_id), u = R[R.length - 1], ini = hm(P[0].inicio), x;
+      if (u) x = u.tipo === "saida" ? {tom: "ok", txt: "Saiu às " + hh(u.hora)} : {tom: "ok", txt: "Entrou às " + hh(u.hora)};
+      else x = agora >= min(ini) + TOLERANCIA_MIN ? {tom: "at", txt: "Ainda não picou"} : {tom: "", txt: "Entra às " + ini};
+      L.push({k: min(ini), nome: nome(d.colaborador_id), turno: d.codigo, horas: P.map(function (h) { return hm(h.inicio) + "–" + hm(h.fim); }).join(" · "), tom: x.tom, txt: x.txt});
+    });
+    L.sort(function (a, b) { return a.k - b.k; });
+    var fora = {}; (regs || []).forEach(function (r) { if (r.estacao === est && r.colaborador_id && !vistos[r.colaborador_id] && !fora[r.colaborador_id] && pic(r.colaborador_id).length) fora[r.colaborador_id] = pic(r.colaborador_id)[0]; });
+    Object.keys(fora).forEach(function (id) { L.push({k: 9999, nome: nome(+id), turno: "", horas: "", tom: "az", txt: "Picou sem estar no horário · " + (fora[id].tipo === "saida" ? "saída" : "entrada") + " às " + hh(fora[id].hora)}); });
+    return L.map(function (x) { return {nome: x.nome, turno: x.turno, horas: x.horas, tom: x.tom, txt: x.txt}; });
+  }
+  var PN = {caixaDias: caixaDias, equipaDia: equipaDia, pendencias: pendencias, avariaNumero: avariaNumero, octan: octan, copiaAtrasada: copiaAtrasada, ense: ense, avisoAprovado: avisoAprovado, totaisFam: totaisFam, serieFam: serieFam, diasMes: diasMes, ultimoDia: ultimoDia, serie: serie, aLer: aLer, pedir: pedir, escala: escala, ritmo: ritmo, formas: formas};
   if (typeof module !== "undefined" && module.exports) module.exports = PN; else raiz.PN = PN;
 })(this);
