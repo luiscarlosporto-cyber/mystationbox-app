@@ -9,7 +9,7 @@
 "use strict";
 var CAIXA_CBOS = (function () {
   var PARTICULAS = {de: 1, da: 1, do: 1, das: 1, dos: 1, e: 1};
-  /* «CARINA SANTOS» → «Carina Santos», como os nomes já escritos na Caixa. */
+  /* «ANA DA SILVA» → «Ana da Silva», como os nomes já escritos na Caixa. */
   function nome(s) {
     return String(s || "").trim().toLowerCase().split(/\s+/).filter(Boolean).map(function (p, i) {
       return i && PARTICULAS[p] ? p : p.charAt(0).toUpperCase() + p.slice(1);

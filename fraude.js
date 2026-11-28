@@ -7,8 +7,9 @@
  * Regras em app/fraude_regras.js (FRAUDE). Um desvio é um indício, nunca uma conclusão: decide o dono. */
 "use strict";
 var FRA = {est: null, dados: null, jan: "q", i: null, catEv: "TABACO", catDif: "TABACO", nota: null, ev: "i"};
-var FRA_NOMES = {CARLOSMAGALHAES: "Carlos Magalhães", CARLOSMIGUEL: "Carlos Miguel", JOSESOUSA: "José Sousa", RICARDOMARTINS: "Ricardo Martins",
-  CARINASANTOS: "Carina Santos", SILVIABAPTISTA: "Sílvia Baptista", INESAZEVEDO: "Inês Azevedo"};
+/* Nomes a mostrar por utilizador do CBOS: vêm de msb_colaboradores (nome_cbos → nome), nunca escritos aqui, porque este ficheiro
+ * é publicado (28/11/2026). Se o mesmo utilizador do CBOS servir a vários colaboradores, fica o ativo de menor id. */
+var FRA_NOMES = {};
 var FRA_FAM = {LOJA_TOTAL: "Loja (sem combustível)", TABACO: "Tabaco", LOJA: "Família LOJA", CAFETARIA: "Cafetaria", COMBUSTIVEIS: "Combustíveis", GAS: "Gás",
   LUBRIFICANTES: "Lubrificantes", "PROMOCOES REPSOL": "Promoções Repsol", "ADBLUE EMBALADO": "AdBlue", LAVAGEM: "Lavagem", IMPRENSA: "Imprensa", JOGO: "Jogo"};
 var FRA_MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -70,7 +71,7 @@ async function carregarFraude() {
         sb.from("msb_fraude_registos").select("*").eq("estacao", EST).order("em").limit(5000),
         lerTudo(function () { return sb.from("msb_horario_dias").select("estacao,dia,colaborador_id,codigo").gte("dia", FRA_HOR_DESDE).in("codigo", ["M", "T", "MT"]); }, ["estacao", "dia", "colaborador_id"]),
         sb.from("msb_horario_meses").select("estacao,mes,estado").eq("estado", "real"),
-        sb.from("msb_colaboradores").select("id,nome,nome_cbos"),
+        sb.from("msb_colaboradores").select("id,nome,nome_cbos,ativo"),
         lerTudo(function () { return sb.from("msb_vendas_colaborador_dia").select("id,estacao,dia,colaborador,familia,qtd_c,valor_c"); }, ["id"])]);
       r.forEach(function (x) { if (x.error) throw x.error; });
       var p = {};
@@ -82,6 +83,9 @@ async function carregarFraude() {
         if (x.estacao === EST) (p[x.periodo] = p[x.periodo] || {dias: {}, l: []}).dias[x.colaborador] = x.dias; });
       var cb = {}, partilha = {};
       r[5].data.forEach(function (c) { if (c.nome_cbos) { cb[c.id] = c.nome_cbos; (partilha[c.nome_cbos] = partilha[c.nome_cbos] || []).push(c.nome); } });
+      FRA_NOMES = {};
+      r[5].data.slice().sort(function (a, b) { return (b.ativo ? 1 : 0) - (a.ativo ? 1 : 0) || a.id - b.id; })
+        .forEach(function (c) { if (c.nome_cbos && c.nome && !FRA_NOMES[c.nome_cbos]) FRA_NOMES[c.nome_cbos] = c.nome; });
       var hor = r[3].data.filter(function (h) { return cb[h.colaborador_id]; }).map(function (h) { return {col: cb[h.colaborador_id], est: h.estacao, dia: h.dia, codigo: h.codigo}; });
       var reais = {}; r[4].data.forEach(function (m) { reais[m.estacao + "|" + m.mes] = 1; });
       /* Dia a dia (21/11/2026): as linhas desta estação por dia; os dias com vendas das duas estações entram no Horário × vendas */
