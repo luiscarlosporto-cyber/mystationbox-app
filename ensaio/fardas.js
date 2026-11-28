@@ -100,7 +100,7 @@ function farLigar() {
   box.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () { var id = b.dataset.q; FAR.qtd[id] = Math.max(0, Math.min(5, (FAR.qtd[id] || 0) + Number(b.dataset.d))); FAR.aviso = null; farGuardaNota(); farDesenhar(); }; });
   box.querySelectorAll("[data-mot]").forEach(function (b) { b.onclick = function () { FAR.motivo = b.dataset.mot; farGuardaNota(); farDesenhar(); }; });
   box.querySelectorAll("[data-recebi]").forEach(function (b) { b.onclick = async function () {
-    b.disabled = true; try { FAR.d = await farRpc("msb_fardas_recebi", {p_id: +b.dataset.recebi}); farDesenhar(); } catch (e) { b.disabled = false; alert(e.message); } }; });
+    b.disabled = true; try { FAR.d = await farRpc("msb_fardas_recebi", {p_id: +b.dataset.recebi}); farDesenhar(); } catch (e) { b.disabled = false; msbErro(e.message); } }; });
   farSugestao();
   var g = $("#farGravar"); if (g) g.onclick = async function () {
     var t = {modelo: FAR.modelo}; FARDAS.PECAS.forEach(function (p) { t[p.id] = FAR.tam[p.id]; });
@@ -182,7 +182,7 @@ function fdmDesenhar() {
     (fech.length ? "<details class='card' style='padding:14px 18px'><summary style='cursor:pointer;font-weight:600'>Histórico · " + fech.length + "</summary><div style='display:grid;gap:8px;margin-top:10px'>" + fech.map(function (p) { return cart(p); }).join("") + "</div></details>" : "");
   box.querySelectorAll("[data-fd]").forEach(function (b) { b.onclick = async function () {
     var motivo = null;
-    if (b.dataset.fe === "recusado") { motivo = prompt("Motivo da recusa (o colaborador vai ver):"); if (motivo === null) return; if (!motivo.trim()) { alert("Escreva o motivo."); return; } }
+    if (b.dataset.fe === "recusado") { motivo = await msbPergunta("Motivo da recusa (o colaborador vai ver):", "", "Recusar"); if (motivo === null) return; if (!motivo.trim()) { msbErro("Escreva o motivo."); return; } }
     b.disabled = true;
     try { FAR.adm = await farRpc("msb_fardas_decidir", {p_id: +b.dataset.fd, p_estado: b.dataset.fe, p_motivo: motivo}); fdmDesenhar(); }
     catch (e) { b.disabled = false; farMsg("#fdmMsg", "❌ " + e.message, true); }

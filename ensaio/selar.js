@@ -25,7 +25,7 @@
 
   async function mudar(t) {
     var s = selado(t);
-    if (s && !confirm("Reabrir o " + (t === "t1" ? "Turno 1" : "Turno 2") + "? Fica outra vez editável.")) return;
+    if (s && !(await msbConfirma("Reabrir o " + (t === "t1" ? "Turno 1" : "Turno 2") + "? Fica outra vez editável.", "Reabrir"))) return;
     var linha = {estacao: EST, dia: DIA, turno: t, selado_em: s ? null : new Date().toISOString(), selado_por: s ? null : (PERFIL && PERFIL.id) || null};
     try {
       var r = await sb.from("msb_turnos").upsert(linha, {onConflict: "estacao,dia,turno"}).select().single(); if (r.error) throw r.error;

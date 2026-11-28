@@ -430,20 +430,6 @@
   }
   /* Entrada (dono, 10/11/2026): um cartão por estação, lado a lado, com a cor e a sigla dela; «Entrar» abre a Caixa dessa estação.
      Valores do mês em curso, com IVA; sem valor mostra «—», nunca um número aproximado. */
-  /* sem uso desde 28/11/2026: os cartões de entrada por estação passaram para a zona «Hoje» (zonaHoje); fica para se poder voltar atrás */
-  function entrada(X) {
-    if (ESTS.length < 2 || !MSB_NAV.estInfo) return "";
-    var guarda = LOJA_V; LOJA_V = "todas"; var Ld = porDecidir(X); LOJA_V = guarda;
-    var vOnt = IND.find(function (x) { return x[0] === "ont"; })[3], vMes = IND.find(function (x) { return x[0] === "vend"; })[3];
-    return "<div class='pnEsts'>" + ESTS.map(function (e) {
-      var i = MSB_NAV.estInfo(e.id), D = dadosLoja(X, e, X.mes), o = vOnt(D), m = vMes(D), n = Ld.filter(function (x) { return x.e === e.id; }).length;
-      return "<section class='pnEst' style='--ec:" + i.c + "'><header><b>" + i.s + "</b>" + esc(i.n) + (e.posto_repsol ? "<small>posto " + esc(e.posto_repsol) + "</small>" : "") + "</header>" +
-        "<div class='l'><small>Vendas de ontem, com IVA</small><strong>" + (o == null ? "—" : eur0(o)) + "</strong></div>" +
-        "<div class='l'><small>" + (D.c && D.c.ate ? "Mês até " + dmy(D.c.ate).slice(0, 5) : Maius(nomeMes(X.mes))) + ", com IVA</small><strong>" + (m == null ? "—" : eur0(m)) + "</strong></div>" +
-        "<div class='l dc'>" + (n ? "⚠ Por decidir: " + n : "✔ Nada por decidir") + "</div>" +
-        "<button class='btn' data-e='" + e.id + "' data-p='reg'>Entrar em " + esc(i.n) + " ›</button></section>";
-    }).join("") + "</div>";
-  }
   function topo(X) {
     var atual = !MES_V || MES_V === X.mes;
     return "<div class='pnTopo'>" + (ESTS.length > 1 ? "<div class='pnSeg' role='group' aria-label='Escolher estação'>" + [{id: "todas", n: "Todas"}].concat(ESTS.map(function (e) { return {id: e.id, n: nomeLoja(e)}; })).map(function (l) { return "<button data-ver='" + l.id + "' aria-pressed='" + (LOJA_V === l.id) + "' class='" + (LOJA_V === l.id ? "on" : "") + "'>" + esc(l.n) + "</button>"; }).join("") + "</div>" : "") +

@@ -46,13 +46,17 @@ var MENU = {
   /* barra do telemóvel do colaborador (Área do Colaborador, 26/11/2026): páginas, não áreas; [página, nome, ícone, área que a acende] */
   barraCol: [["col", "Início", "n"], ["pto", "Ponto", "q"], ["hor", "Horário", "y"], ["art", "Stock", "c", "stk"], ["per", "Perfil", "e"]],
   /* barra do telemóvel dos outros perfis: áreas; as restantes ficam em «Mais» */
-  barraTel: function () { return window.GESTOR ? ["cx", "ctl", "avr"] : ADMIN ? ["ini", "cx", "avr", "eqp"] : ["col", "stk", "avr", "eqp"]; }   // administrador: Avarias e Equipa à mão no telemóvel (Fase 2, 28/11/2026)
+  barraTel: function () { return window.GESTOR ? ["cx", "ctl"] : ADMIN ? ["ini", "cx", "avr", "eqp"] : ["col", "stk", "avr", "eqp"]; }   // administrador: Avarias e Equipa à mão no telemóvel (Fase 2, 28/11/2026)
 };
 var PAGINA = "ini";
 /* confirmação: na beta é uma janela da app; na versão atual continua a do navegador */
 function msbConfirma(t, acao) { return window.MSB_NAV ? MSB_NAV.confirma(t, acao) : Promise.resolve(confirm(t)); }
+/* Fase 3 da auditoria (28/11/2026): as janelas do navegador (alert, prompt) passam a ser as da app, iguais em todos os ecrãs.
+   msbPergunta devolve o texto escrito, ou null se cancelar; msbErro mostra o aviso vermelho que desaparece sozinho. */
+function msbPergunta(t, val, acao) { return window.MSB_NAV ? MSB_NAV.confirma(t, acao || "Confirmar", val == null ? "" : String(val)).then(function (v) { return v === false ? null : v; }) : Promise.resolve(prompt(t, val)); }
+function msbErro(t) { if (window.msbAviso) msbAviso(t, true); else alert(t); }
 /* Gestor de estação (dono, 19/11/2026): administrador externo de uma estação, só com estas páginas (msb_gestores; as regras de acesso estão na base de dados) */
-var GESTOR_PAGINAS = {reg: 1, sai: 1, cdv: 1, his: 1, ven: 1, va: 1, maq: 1, rep: 1, tms: 1, liv: 1, avn: 1, avg: 1};   // Avarias (25/11/2026): todas as contas   // Livro de movimentos: sim do dono, 19/11/2026 (sem fechar o mês)
+var GESTOR_PAGINAS = {reg: 1, sai: 1, cdv: 1, his: 1, ven: 1, va: 1, maq: 1};   // 28/11/2026, dono: o gestor de Penafiel (Manuel Rocha, sogro do dono) vê só Caixa e Vendas, «não precisa de mais nada» (antes também Conferências e Avarias)
 function paraGestor(x) { return !window.GESTOR || GESTOR_PAGINAS[x[0]]; }
 function soColab() { return !ADMIN && !window.GESTOR; }
 function areasVisiveis() { return AREAS.filter(function (a) { return (ADMIN || !a.adm) && (!a.func || soColab()) && a.p.some(paraGestor); }); }
@@ -65,21 +69,12 @@ function montarMenu() {
   if (!$("#equipa").parentElement.matches("#v-ges")) $("#v-ges").appendChild($("#equipa"));
   AREAS_TEL = MENU.barraTel();   // colaborador: Avarias na barra do telemóvel (25/11/2026); Início (26/11/2026). Na beta a barra do colaborador é BARRA_COL (beta.js)
   if (!ADMIN) AREAS.find(function (x) { return x.id === "eqp"; }).n = "👥 Horário e ponto";   // o funcionário tem o Horário e o Ponto Digital (25/11/2026) nesta área
-  if (window.MSB_NAV) { MSB_NAV.montar(); if (window.notifMontar) notifMontar(); ir(inicio()); if (ADMIN && window.tmsEmail) setTimeout(tmsEmail, 1500); if (window.pdocLink) pdocLink(); return; }   // navegação da beta; #doc=… abre um documento
-  var vis = areasVisiveis(), mais = vis.some(function (a) { return AREAS_TEL.indexOf(a.id) < 0; });
-  $("#areas").innerHTML = vis.map(function (a) { var i = a.n.indexOf(" "); return "<button data-a='" + a.id + "'" + (AREAS_TEL.indexOf(a.id) < 0 ? " class='extra'" : "") + "><i>" + a.n.slice(0, i) + "</i><span>" + (a.c ? "<em class='lg'>" + a.n.slice(i + 1) + "</em><em class='cu'>" + a.c + "</em>" : a.n.slice(i + 1)) + "</span></button>"; }).join("") +
-    (mais ? "<button data-a='mais' class='so-tel'><i>☰</i><span>Mais</span></button>" : "");
-  $$("#areas button").forEach(function (b) { b.onclick = function () { if (b.dataset.a === "mais") return abrirMais(); $("#maisMenu").hidden = true; var a = AREAS.find(function (x) { return x.id === b.dataset.a; }); ir(paginasDe(a)[0][0]); }; });
-  ir(inicio());
-  if (window.notifMontar) notifMontar();   // sino das notificações (avarias), em todas as contas
+  /* navegação: beta/beta.js (MSB_NAV). A navegação antiga (#areas, #subnav, «Mais») deixou de ser publicada a 07/11/2026 e foi retirada a 28/11/2026 (Fase 4 da auditoria; fica no ramo «antes-redesign») */
+  MSB_NAV.montar(); if (window.notifMontar) notifMontar(); ir(inicio()); if (ADMIN && window.tmsEmail) setTimeout(tmsEmail, 1500); if (window.pdocLink) pdocLink();
 }
 function marcar(pg) {
   PAGINA = pg; var a = areaDe(pg) || AREAS[0];
-  if (window.MSB_NAV) return MSB_NAV.marcar(pg, a);
-  $$("#areas button").forEach(function (b) { b.classList.toggle("on", b.dataset.a === a.id || (b.dataset.a === "mais" && AREAS_TEL.indexOf(a.id) < 0)); });
-  var ps = paginasDe(a), gr = "";
-  $("#subnav").innerHTML = ps.length > 1 ? ps.map(function (x) { var g = (x[2] && x[2].g) || "", t = g && g !== gr ? "<span class='subg'>" + g + "</span>" : ""; gr = g || gr; return t + "<button data-p='" + x[0] + "'" + (x[0] === pg ? " class='on'" : "") + ">" + x[1] + "</button>"; }).join("") : "";
-  $$("#subnav button").forEach(function (b) { b.onclick = function () { ir(b.dataset.p); }; });
+  MSB_NAV.marcar(pg, a);
 }
 /* ir para uma página (também chamado pelo módulo de stock, ex.: depois de criar uma encomenda) */
 function ir(pg) {
@@ -151,9 +146,9 @@ function prepararNexStock() {
   } catch (e) { /* sem armazenamento: o módulo pede o login lá dentro */ }
 }
 /* mensagens do módulo de stock (dentro do iframe ficavam escondidas atrás da barra de baixo) */
-window.msbAviso = function (t) {
+window.msbAviso = function (t, erro) {   // erro: true/false força a cor; sem ele, adivinha pelo texto (como antes)
   var e = $("#msbAviso"); if (!e) { e = document.createElement("div"); e.id = "msbAviso"; document.body.appendChild(e); }
-  var mau = /erro|não |falh|vazia|sem /i.test(t);
+  var mau = erro != null ? !!erro : /erro|não |falh|vazia|sem /i.test(t);
   e.className = mau ? "msgErr" : "msgOk"; e.textContent = (mau ? "⚠ " : "✓ ") + t;
   e.style.cssText = "position:fixed;left:12px;right:12px;top:12px;z-index:100;padding:12px 14px;border-radius:12px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)";
   clearTimeout(window.msbAviso.t); window.msbAviso.t = setTimeout(function () { e.remove(); }, mau ? 8000 : 4000);
@@ -210,42 +205,7 @@ function nexVis(pg) {
 
 /* ---------------- Início ---------------- */
 function hojeISO(n) { var d = new Date(); d.setDate(d.getDate() + (n || 0)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-function cartao(pg, titulo, grande, texto, tom) { return "<button class='c " + (tom || "") + "' data-p='" + pg + "'><h3>" + titulo + "</h3>" + (grande != null ? "<div class='g'>" + grande + "</div>" : "") + (texto ? "<p>" + texto + "</p>" : "") + "</button>"; }
-async function carregarInicio() {
-  if (ADMIN && window.MSB_NAV && MSB_NAV.painel) return MSB_NAV.painel();   // painel novo da beta
-  var box = $("#iniCorpo"); box.innerHTML = "<div class='mut'>A carregar…</div>";
-  try {
-    var hoje = hojeISO(0), mes = hoje.slice(0, 7), L = await linhasMes(mes), h = "";
-    var dHoje = L.filter(function (r) { return r.dia === hoje; }), dOntem = L.filter(function (r) { return r.dia === hojeISO(-1); });
-    var T = {v: 0, d: 0, n: 0}; L.forEach(function (r) { T.v += r.vendas_c || 0; var x = dif(r); if (x != null) { T.d += x; T.n++; } });
-    var dia = function (ls, nome) { var v = ls.reduce(function (s, r) { return s + (r.vendas_c || 0); }, 0), df = ls.reduce(function (s, r) { var x = dif(r); return s + (x || 0); }, 0);
-      return cartao("reg", nome, ls.length ? fmt(v) + "<small> €</small>" : "—", ls.length ? ls.length + " de 2 turnos registados · diferença " + sinal(df) + " €" : "Nenhum turno registado", ls.length === 2 ? cls(df) === "wn" ? "al" : "ok" : "al"); };
-    h += dia(dHoje, "Hoje · " + dmy(hoje).slice(0, 5)) + dia(dOntem, "Ontem · " + dmy(hojeISO(-1)).slice(0, 5));
-    h += cartao("mes", "Este mês · vendas", fmt(T.v) + "<small> €</small>", L.length + " turnos · diferença acumulada " + sinal(T.d) + " €", cls(T.d / Math.max(1, T.n)) === "wn" ? "al" : "");
-    var sai = await sb.from("msb_saidas").select("valor_c").eq("estacao", EST).is("recebido", null);
-    var ns = (sai.data || []).length, vs = (sai.data || []).reduce(function (s, x) { return s + (x.valor_c || 0); }, 0);
-    h += cartao("sai", "Saídas por entregar", ns ? fmt(vs) + "<small> €</small>" : "0", ns ? ns + " saída(s) de caixa ainda por entregar" : "Tudo entregue", ns ? "al" : "ok");
-    if (ADMIN) {
-      try { h = (await cartaoAvisos()) + h; } catch (e) { /* os avisos nunca impedem o Início de abrir */ }
-      aviSelo();
-      var dias = new Date().getDate() - 1, tem = {}; L.forEach(function (r) { if (r.dia < hoje) tem[r.dia + r.turno] = 1; });
-      var falta = 0; for (var i = 1; i <= dias; i++) { var k = mes + "-" + String(i).padStart(2, "0"); if (!tem[k + "t1"]) falta++; if (!tem[k + "t2"]) falta++; }
-      h += cartao("mes", "Turnos em falta este mês", String(falta), falta ? "Até ontem, sem registo" : "Todos registados até ontem", falta ? "al" : "ok");
-      var o = await sb.from("orders").select("id,lines").eq("company_id", EST).eq("status", "pendente");
-      var no = (o.data || []).length;
-      h += cartao("enc", "Encomendas por aprovar", String(no), no ? "Abrir para ver o PDF e aprovar" : "Nenhuma à espera", no ? "al" : "ok");
-      var ant = addMes(mes, -1), tm = await sb.from("msb_tms").select("chave").eq("estacao", EST).eq("mes", ant).limit(1);
-      var temTms = (tm.data || []).length > 0;
-      h += cartao("tms", "Fecho TMS de " + new Date(ant + "-15").toLocaleDateString("pt-PT", {month: "long"}), temTms ? "✔" : "—", temTms ? "Importado: ver a conferência" : "Ainda não carregado", temTms ? "ok" : "al");
-      var dc = await sb.from("msb_docs").select("emissao").eq("estacao", EST).order("emissao", {ascending: false}).limit(1);
-      var ult = dc.data && dc.data[0] && dc.data[0].emissao;
-      h += cartao("rep", "Último documento Repsol", ult ? dmy(ult).slice(0, 5) : "—", ult ? "Emitido a " + dmy(ult) : "Nenhum carregado", "");
-    }
-    h += cartao("contar", "Stock de tabaco", "📦", "Contar, ler códigos e ver o stock", "");
-    box.innerHTML = h;
-    $$("#iniCorpo [data-p]").forEach(function (b) { b.onclick = function () { ir(b.dataset.p); }; });
-  } catch (e) { box.innerHTML = "<div class='bad'>" + esc(falhou(e)) + "</div>"; }
-}
+async function carregarInicio() { if (window.MSB_NAV && MSB_NAV.painel) return MSB_NAV.painel(); }   // o Início antigo (cartões) foi retirado a 28/11/2026: o Painel é beta/painel.js
 
 /* ---------------- 📥 Carregar ficheiro (um só botão, Fase 3 da proposta) ----------------
  * Reconhece o ficheiro pelo conteúdo e entrega-o ao leitor que já existia, na página certa:
@@ -341,10 +301,5 @@ $("#fCarregar").onchange = function () { var fs = Array.from(this.files || []); 
 
 /* ---------------- telemóvel: barra de áreas em baixo, "Mais" para as restantes ---------------- */
 var AREAS_TEL = ["ini", "cx", "avr", "eqp"];   // barra do telemóvel; a do funcionário acerta-se em montarMenu
-function abrirMais() {
-  var el = $("#maisMenu"); el.hidden = !el.hidden; if (el.hidden) return;
-  el.innerHTML = "<div class='mm'>" + areasVisiveis().filter(function (a) { return AREAS_TEL.indexOf(a.id) < 0; }).map(function (a) { return "<button data-a='" + a.id + "'>" + a.n + "</button>"; }).join("") + "</div>";
-  $$("#maisMenu [data-a]").forEach(function (b) { b.onclick = function () { el.hidden = true; var a = AREAS.find(function (x) { return x.id === b.dataset.a; }); ir(a.p[0][0]); }; });
-}
 /* Este ficheiro é o último a carregar. Se o arranque (assíncrono) acabou antes dele, foi aqui que ficou o menu por montar. */
 if (window.APP_ARRANCOU) montarMenu();

@@ -212,7 +212,7 @@ async function notifPreferencias() {
       c.onchange = async function () {
         var linha = {tipo: c.dataset.t, app: corpo.querySelector("[data-t='" + c.dataset.t + "'][data-c='app']").checked, push: corpo.querySelector("[data-t='" + c.dataset.t + "'][data-c='push']").checked};
         var r = await sb.from("msb_notif_prefs").upsert(linha, {onConflict: "user_id,tipo"});
-        if (r.error) { c.checked = !c.checked; alert(falhou(r.error)); }
+        if (r.error) { c.checked = !c.checked; msbErro(falhou(r.error)); }
       };
     });
   }

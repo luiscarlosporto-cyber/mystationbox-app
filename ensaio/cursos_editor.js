@@ -76,8 +76,8 @@ function fsaLista() {
   box.querySelectorAll("[data-res]").forEach(function (b) { b.onclick = function () { fsaResultados(+b.dataset.res); }; });
   fsaDocsLigar();
   $("#fsaNovo").onclick = async function () {
-    var t = prompt("Título do novo curso:"); if (!t || t.trim().length < 3) return;
-    try { var c = await fsRpc("msb_curso_guardar", {p: {titulo: t.trim(), horas: 0.5, n_perguntas: 5}}); await carregarFsa(); fsaEditor(c.id); } catch (e) { alert(e.message); }
+    var t = await msbPergunta("Título do novo curso:", "", "Criar curso"); if (!t || t.trim().length < 3) return;
+    try { var c = await fsRpc("msb_curso_guardar", {p: {titulo: t.trim(), horas: 0.5, n_perguntas: 5}}); await carregarFsa(); fsaEditor(c.id); } catch (e) { msbErro(e.message); }
   };
 }
 /* documentos PDF das lições: lista dos que faltam no armazenamento e carregamento de vários de uma vez (pelo nome do ficheiro) */
@@ -111,8 +111,8 @@ function fsaDocsLigar() {
 }
 async function fsaPublicar(id, b) {
   var c = fsaCurso(id), refazer = false;
-  if (c.versao_publicada > 0) refazer = confirm("Publicar a versão nova de «" + c.titulo + "».\n\nQuem já fez a versão anterior deve fazer outra vez? (OK = sim, Cancelar = não)");
-  else if (!confirm("Publicar «" + c.titulo + "»? Depois de publicado, mudanças pedem uma versão nova.")) return;
+  if (c.versao_publicada > 0) refazer = await msbConfirma("Publicar a versão nova de «" + c.titulo + "».\n\nQuem já fez a versão anterior deve fazer outra vez? (Sim = fazem outra vez, Cancelar = não)", "Sim");
+  else if (!(await msbConfirma("Publicar «" + c.titulo + "»? Depois de publicado, mudanças pedem uma versão nova.", "Publicar"))) return;
   b.disabled = true;
   try { var r = await fsRpc("msb_curso_publicar", {p_curso: id, p_refazer: refazer}); await carregarFsa(); fsMsg("#fsaMsg", "✔ Publicado (versão " + r.versao + ")" + (r.reatribuidos ? " · reatribuído a " + r.reatribuidos : "") + "."); }
   catch (e) { b.disabled = false; fsMsg("#fsaMsg", "❌ " + e.message, true); }
@@ -142,8 +142,8 @@ async function fsaPrevia(id) {
 async function fsaEditor(id) {
   var box = $("#fsaCorpo"), c = fsaCurso(id);
   if (c && c.versao_publicada > 0 && c.versao_rascunho <= c.versao_publicada) {
-    if (!confirm("«" + c.titulo + "» está publicado. Para mudar, abre-se uma versão nova (rascunho); os colaboradores continuam com a atual até a publicar. Continuar?")) return;
-    try { await fsRpc("msb_curso_nova_versao", {p_curso: id}); } catch (e) { alert(e.message); return; }
+    if (!(await msbConfirma("«" + c.titulo + "» está publicado. Para mudar, abre-se uma versão nova (rascunho); os colaboradores continuam com a atual até a publicar. Continuar?", "Abrir versão nova"))) return;
+    try { await fsRpc("msb_curso_nova_versao", {p_curso: id}); } catch (e) { msbErro(e.message); return; }
   }
   box.innerHTML = "<section class='card'>A carregar…</section>";
   try { FSA.c = await fsRpc("msb_curso_previa", {p_curso: id}); } catch (e) { box.innerHTML = "<section class='card'>❌ " + esc(e.message) + "</section>"; return; }
@@ -202,15 +202,15 @@ function fsaEditorLigar() {
       (l.blocos || []).forEach(function (b) { if (b.tipo !== "texto" && b.tipo !== "pdf") bl.push(b); });
       if (!bl[0].linhas.length) bl.shift();
       try { await fsRpc("msb_curso_licao_guardar", {p: {id: l.id, curso_id: C.id, titulo: d.querySelector(".fsaLTit").value, blocos: bl}}); this.textContent = "✔ Guardada"; }
-      catch (e) { alert(e.message); }
+      catch (e) { msbErro(e.message); }
     };
     d.querySelector(".fsaLApag").onclick = async function () {
-      if (!confirm("Apagar a lição «" + l.titulo + "» deste rascunho?")) return;
-      try { await fsRpc("msb_curso_licao_apagar", {p_id: l.id}); fsaEditor(C.id); } catch (e) { alert(e.message); }
+      if (!(await msbConfirma("Apagar a lição «" + l.titulo + "» deste rascunho?", "Apagar lição"))) return;
+      try { await fsRpc("msb_curso_licao_apagar", {p_id: l.id}); fsaEditor(C.id); } catch (e) { msbErro(e.message); }
     };
   });
   $("#fsaNovaL").onclick = async function () {
-    try { await fsRpc("msb_curso_licao_guardar", {p: {curso_id: C.id, titulo: "Nova lição", blocos: []}}); fsaEditor(C.id); } catch (e) { alert(e.message); }
+    try { await fsRpc("msb_curso_licao_guardar", {p: {curso_id: C.id, titulo: "Nova lição", blocos: []}}); fsaEditor(C.id); } catch (e) { msbErro(e.message); }
   };
   box.querySelectorAll("[data-perg]").forEach(function (d, n) {
     d.querySelector(".fsaPMais").onclick = function () {

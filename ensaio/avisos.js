@@ -139,15 +139,6 @@ async function aviSelo() {
 setInterval(aviSelo, 300000);
 
 /* cartão do Início */
-async function cartaoAvisos() {
-  var L = await avisosRecentes(60), P = await precosPorAprovar();
-  if (P.length) return cartao("avi", "OCTAN AI · por aprovar", String(P.length), P.length === 1 ? "Preços de " + esc(aviLoja(P[0].estacao)) + " à espera da tua aprovação para a ENSE" : "Tabelas de preços à espera da tua aprovação para a ENSE", "al");
-  if (!L.length) return "";
-  var porLer = L.filter(function (a) { return !a.lido_em && a.nivel !== "info"; }), erro = porLer.some(function (a) { return a.nivel === "erro"; }), p = aviParado(L);
-  var mau = porLer.find(function (a) { return a.nivel === "erro"; }) || porLer[0];
-  var t = p ? "O OCTAN AI não corre desde " + aviDataHora(p.criado) : mau ? mau.titulo : "Sem nada por ver";
-  return cartao("avi", "OCTAN AI", String(porLer.length), esc(t), erro || p || porLer.length ? "al" : "ok");
-}
 async function carregarAvisos() {
   var box = $("#aviCorpo"); box.innerHTML = "<div class='mut'>A carregar…</div>";
   try {

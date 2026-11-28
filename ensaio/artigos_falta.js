@@ -105,7 +105,7 @@ function falAdicionar(o) {   // em fila, para que várias leituras seguidas da c
 function falTirar(id) { return falChamar("msb_faltas_tirar", {p_item: id}); }
 async function falReabrir(id) {   // lista enviada, ainda não vista: volta para cima, para juntar ou tirar artigos e reenviar
   var r = FAL.d && FAL.d.rascunho, n = r ? r.itens.length : 0;
-  if (n && !confirm("Os " + n + " artigos da lista por enviar passam para a lista que vai editar. Continuar?")) return;
+  if (n && !(await msbConfirma("Os " + n + " artigos da lista por enviar passam para a lista que vai editar. Continuar?", "Continuar"))) return;
   FAL.ultimo = "";
   if (await falChamar("msb_faltas_reabrir", {p_lista: id})) { var c = $("#falCorpo"); if (c) c.scrollIntoView({behavior: "smooth"}); }
 }
