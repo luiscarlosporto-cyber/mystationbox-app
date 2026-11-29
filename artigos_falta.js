@@ -19,21 +19,21 @@ function falDesenhar() {
   var box = $("#falCorpo"); if (!box) return;
   if (!FAL.d) { box.innerHTML = "<section class='card'><div class='bad'>" + esc(FAL.msg || "Sem dados.") + "</div></section>"; return; }
   var r = FAL.d.rascunho, it = r ? r.itens : [], n = it.length;
-  var h = "<section class='card' style='padding:14px 16px'><div style='display:flex;justify-content:space-between;align-items:center;gap:8px'><h2 style='margin:0'>🛒 " + (r && r.reaberta ? "A editar lista enviada" : n ? "Lista por enviar" : "Nova lista") + "</h2>" +
+  var h = "<section class='card' style='padding:14px 16px'><div style='display:flex;justify-content:space-between;align-items:center;gap:8px'><h2 class='m0'>🛒 " + (r && r.reaberta ? "A editar lista enviada" : n ? "Lista por enviar" : "Nova lista") + "</h2>" +
     "<span class='mut'>" + n + (n === 1 ? " artigo" : " artigos") + "</span></div>" +
     "<p class='mut' style='margin:6px 0 10px'>Junte todos os artigos que faltam: carregue na câmara e leia vários códigos seguidos (a câmara fica aberta), ou escreva o nome ou o código. No fim, carregue em «Rever e enviar». A lista fica guardada até a enviar.</p>" +
     "<div style='display:flex;gap:8px'><input id='falTxt' type='search' autocomplete='off' enterkeyhint='done' placeholder='Nome ou código do artigo' aria-label='Adicionar artigo à lista' style='flex:1;min-width:0;font-size:17px;min-height:48px'>" +
     "<button id='falCam' class='btn p' style='min-width:56px;min-height:48px' aria-label='Ler código de barras com a câmara'>📷</button></div>" +
     "<div id='falCamBox'></div>" + (FAL.ultimo ? "<div style='margin-top:8px;color:#0B6B3A;font-weight:600'>✔ Juntado: " + esc(FAL.ultimo) + "</div>" : "") + "<div id='falSug'></div>" +
-    (FAL.msg ? "<div class='bad' style='margin-top:8px'>" + esc(FAL.msg) + "</div>" : "") +
+    (FAL.msg ? "<div class='bad mt8'>" + esc(FAL.msg) + "</div>" : "") +
     (n ? "<div style='margin-top:12px;border:1px solid var(--bd);border-radius:12px;overflow:hidden'>" + it.map(falLinha).join("") + "</div>" +
       "<input id='falNota' maxlength='500' placeholder='Nota para a gerência (opcional)' aria-label='Nota para a gerência' style='margin-top:10px;width:100%;box-sizing:border-box;min-height:44px'>" +
       "<button id='falEnviar' class='btn p' style='margin-top:10px;width:100%;min-height:52px;font-size:17px'>Rever e enviar · " + n + (n === 1 ? " artigo" : " artigos") + "</button>"
       : "<div class='mut' style='margin-top:12px'>Ainda sem artigos.</div>") +
     "</section>";
   var env = FAL.d.enviadas || [];
-  h += "<section class='card' style='padding:14px 16px'><h2 style='margin:0 0 4px'>Listas enviadas</h2>" +
-    (env.length ? "<p class='mut' style='margin:0 0 8px'>Toque numa lista para ver os artigos. Enquanto a gerência não a vir, ainda a pode editar.</p>" : "") +
+  h += "<section class='card' style='padding:14px 16px'><h2 class='mb4'>Listas enviadas</h2>" +
+    (env.length ? "<p class='mut mb8'>Toque numa lista para ver os artigos. Enquanto a gerência não a vir, ainda a pode editar.</p>" : "") +
     (env.length ? env.map(function (l) {
     var vista = l.estado === "vista", it = l.itens || [];
     return "<details style='border-top:1px solid var(--bd);padding:4px 0'><summary style='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;cursor:pointer;min-height:40px'>" +
@@ -69,7 +69,7 @@ function falDesenhar() {
 function falLinha(x) {
   var sub = x.poscode ? "CBOS " + esc(x.poscode) + " · " + esc(CATALOGO_CBOS.familia(x.poscode)) : "escrito à mão";
   return "<div style='display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-top:1px solid var(--bd)'>" +
-    "<div style='flex:1;min-width:0'><div style='font-weight:600'>" + esc(x.nome) + "</div><div class='mut' style='font-size:13px'>" + sub + "</div>" +
+    "<div style='flex:1;min-width:0'><div style='font-weight:600'>" + esc(x.nome) + "</div><div class='mut f13'>" + sub + "</div>" +
     (x.ja_hoje ? "<div style='font-size:13px;color:#92400E;font-weight:600'>⚠️ Também está numa lista enviada hoje</div>" : "") + "</div>" +
     "<button class='btn' data-tirar='" + x.id + "' aria-label='Tirar " + esc(x.nome) + " da lista' style='min-width:44px;min-height:44px'>✕</button></div>";
 }
@@ -87,7 +87,7 @@ async function falSugerir(t) {
       "<button id='falLivre' style='display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-top:" + (L.length ? "1px solid var(--bd)" : "0") + ";background:var(--card);color:inherit;font:inherit;min-height:44px'>✏️ Juntar como texto: «" + esc(t) + "»</button></div>";
     box.querySelectorAll(".falOp").forEach(function (b) { b.onclick = function () { falAdicionar({codigo: L[+b.dataset.k].poscode}); }; });
     $("#falLivre").onclick = function () { falAdicionar({texto: t}); };
-  } catch (e) { if (n === FAL.pedido) box.innerHTML = "<div class='bad' style='margin-top:8px'>" + esc(falhou(e)) + "</div>"; }
+  } catch (e) { if (n === FAL.pedido) box.innerHTML = "<div class='bad mt8'>" + esc(falhou(e)) + "</div>"; }
 }
 async function falChamar(fn, args) {
   if (FAL.ocupado) return; FAL.ocupado = true;
@@ -118,9 +118,9 @@ function falEnviar() {
   dlg.setAttribute("aria-label", "Rever a lista antes de enviar");
   dlg.style.cssText = "padding:0;border:0;border-radius:18px;width:min(560px,94vw);max-height:88vh;background:var(--card,#fff);color:inherit;box-shadow:0 20px 60px rgba(0,0,0,.35)";
   dlg.innerHTML = "<div style='display:flex;flex-direction:column;max-height:88vh'>" +
-    "<div style='padding:16px 18px 8px'><h2 style='margin:0'>Rever a lista</h2><div class='mut'>" + n + (n === 1 ? " artigo" : " artigos") + " · depois de enviada já não se altera</div></div>" +
+    "<div style='padding:16px 18px 8px'><h2 class='m0'>Rever a lista</h2><div class='mut'>" + n + (n === 1 ? " artigo" : " artigos") + " · depois de enviada já não se altera</div></div>" +
     "<ol style='margin:0;padding:0 18px 0 44px;overflow-y:auto;flex:1'>" + r.itens.map(function (x) {
-      return "<li style='padding:8px 0;border-top:1px solid var(--bd)'><b>" + esc(x.nome) + "</b><div class='mut' style='font-size:13px'>" + (x.poscode ? "CBOS " + esc(x.poscode) : "escrito à mão") + "</div></li>";
+      return "<li style='padding:8px 0;border-top:1px solid var(--bd)'><b>" + esc(x.nome) + "</b><div class='mut f13'>" + (x.poscode ? "CBOS " + esc(x.poscode) : "escrito à mão") + "</div></li>";
     }).join("") + "</ol>" +
     "<div style='padding:10px 18px 16px;border-top:1px solid var(--bd)'>" +
     "<input id='falNotaD' maxlength='500' placeholder='Nota para a gerência (opcional)' aria-label='Nota para a gerência' style='width:100%;box-sizing:border-box;min-height:44px'>" +
@@ -161,10 +161,10 @@ function sugDesenhar() {
   var box = $("#sugCorpo"); if (!box) return;
   var nomeEst = function (id) { var e = ESTS.find(function (x) { return x.id === id; }); return e ? (e.short_name || e.name) : id; };
   var bt = function (v, t, on, k) { return "<button class='btn" + (on ? " p" : "") + "' data-" + k + "='" + v + "' style='min-height:40px'>" + t + "</button>"; };
-  var h = "<section class='card'><div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between'><h2 style='margin:0'>🛒 Compras sugeridas · " + esc(nomeEst(EST)) + "</h2>" +
+  var h = "<section class='card'><div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between'><h2 class='m0'>🛒 Compras sugeridas · " + esc(nomeEst(EST)) + "</h2>" +
     "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + bt("enviada", "Por ver", SUG.estado === "enviada", "estado") + bt("vista", "Vistas", SUG.estado === "vista", "estado") + "</div></div>" +
     "<p class='mut' style='margin:6px 0 0'>Listas de artigos em falta enviadas pelos colaboradores. «Encomendar» marca o artigo; a quantidade e a encomenda fazem-se em Compras como sempre.</p>" +
-    (SUG.msg ? "<div class='bad' style='margin-top:8px'>" + esc(SUG.msg) + "</div>" : "") + "</section>";
+    (SUG.msg ? "<div class='bad mt8'>" + esc(SUG.msg) + "</div>" : "") + "</section>";
   if (!SUG.msg && !SUG.L.length) h += "<section class='card'><div class='mut'>" + (SUG.estado === "enviada" ? "Não há listas por ver." : "Ainda não há listas vistas.") + "</div></section>";
   if (SUG.L.length) {
     var hoje = {}; SUG.L.forEach(function (l) { var d = (l.enviada_em || "").slice(0, 10); l.msb_faltas_itens.forEach(function (i) { if (i.poscode) { var k = l.estacao + d + i.poscode; hoje[k] = (hoje[k] || 0) + 1; } }); });
@@ -174,15 +174,15 @@ function sugDesenhar() {
         return "<button data-lista='" + l.id + "' class='card' style='text-align:left;cursor:pointer;font:inherit;color:inherit;margin:0;" + (l.id === SUG.sel ? "outline:2px solid #1A63E8" : "") + "'>" +
           "<div style='display:flex;justify-content:space-between;gap:8px'><b>" + esc(nomeEst(l.estacao)) + "</b><span class='b'>" + (l.estado === "vista" ? "✅ Vista" : "📨 Por ver") + "</span></div>" +
           "<div style='font-weight:600;margin-top:4px'>" + esc(l.quem || "—") + " · " + l.msb_faltas_itens.length + " artigos</div>" +
-          "<div class='mut' style='font-size:13px'>" + falData(l.enviada_em) + (l.reenvios ? " · alterada" : "") + (l.nota ? " · «" + esc(l.nota.slice(0, 60)) + "»" : "") + "</div></button>";
+          "<div class='mut f13'>" + falData(l.enviada_em) + (l.reenvios ? " · alterada" : "") + (l.nota ? " · «" + esc(l.nota.slice(0, 60)) + "»" : "") + "</div></button>";
       }).join("") + "</section>";
     if (s) {
       var d = (s.enviada_em || "").slice(0, 10);
       h += "<section class='card' style='flex:999 1 420px;min-width:0;margin:0'>" +
-        "<div style='display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start'><div><h2 style='margin:0'>" + esc(nomeEst(s.estacao)) + " · " + esc(s.quem || "—") + "</h2><div class='mut'>" + (s.reenvios ? "Alterada pelo colaborador " + falData(s.enviada_em) + " (1.º envio " + falData(s.primeiro_envio) + ")" : "Enviada " + falData(s.enviada_em)) + " · " + s.msb_faltas_itens.length + " artigos" + (s.vista_em ? " · vista " + falData(s.vista_em) + " por " + esc(s.vista_por || "") : "") + "</div></div>" +
-        (s.estado === "enviada" ? "<button class='btn p' id='sugVista' style='min-height:44px'>✅ Marcar lista como vista</button>" : "") + "</div>" +
+        "<div style='display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start'><div><h2 class='m0'>" + esc(nomeEst(s.estacao)) + " · " + esc(s.quem || "—") + "</h2><div class='mut'>" + (s.reenvios ? "Alterada pelo colaborador " + falData(s.enviada_em) + " (1.º envio " + falData(s.primeiro_envio) + ")" : "Enviada " + falData(s.enviada_em)) + " · " + s.msb_faltas_itens.length + " artigos" + (s.vista_em ? " · vista " + falData(s.vista_em) + " por " + esc(s.vista_por || "") : "") + "</div></div>" +
+        (s.estado === "enviada" ? "<button class='btn p g' id='sugVista'>✅ Marcar lista como vista</button>" : "") + "</div>" +
         (s.nota ? "<div style='margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg2, #F1F5FA)'><span class='mut'>Nota:</span> «" + esc(s.nota) + "»</div>" : "") +
-        "<div style='overflow-x:auto;margin-top:10px'><table class='t' style='width:100%'><thead><tr><th>Artigo</th><th>CBOS</th><th>Família</th><th style='text-align:right'>Decisão</th></tr></thead><tbody>" +
+        "<div style='overflow-x:auto;margin-top:10px'><table class='t w100'><thead><tr><th>Artigo</th><th>CBOS</th><th>Família</th><th style='text-align:right'>Decisão</th></tr></thead><tbody>" +
         s.msb_faltas_itens.slice().sort(function (a, b) { return a.id - b.id; }).map(function (i) {
           var dup = i.poscode && hoje[s.estacao + d + i.poscode] > 1;
           var dec = i.decisao === "encomendar" ? "<span class='b'>🛒 Encomendar</span> " : i.decisao === "nao" ? "<span class='b'>✋ Não encomendar</span> " : "";

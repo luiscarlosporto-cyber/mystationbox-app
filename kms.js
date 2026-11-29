@@ -30,7 +30,7 @@ async function carregarKms() {
     if (r.data) { KMS.viatura = r.data.viatura; KMS.dias = {}; r.data.dias.forEach(function (x) { KMS.dias[x[0]] = x[1]; }); KMS.km = r.data.km_dia; KMS.eur = +r.data.euro_km; KMS.gravado = true; }
     else { KMS.viatura = viaturaDoMes(M, KMS.cfg); KMS.dias = propostaKms(M); KMS.km = KMS.cfg.km_dia; KMS.eur = KMS.cfg.euro_km; KMS.gravado = false; }
     desenharKms();
-  } catch (e) { box.innerHTML = "<div class='card msgErr' style='padding:12px'>✖ " + esc(falhou(e)) + "</div>"; }
+  } catch (e) { box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhou(e)) + "</div>"; }
 }
 function totaisKms() { var n = Object.keys(KMS.dias).length; return {n: n, km: n * KMS.km, eur: Math.round(n * KMS.km * KMS.eur * 100)}; }
 function horas(p) { return p === "m" ? KMS.cfg.manha : KMS.cfg.tarde; }
@@ -38,10 +38,10 @@ function desenharKms() {
   var c = KMS.cfg, M = KMS.mes, fer = feriadosPT(+M.slice(0, 4)), sem = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"], t = totaisKms(), nv = c.nomes_viaturas || {};
   var regra = viaturaDoMes(M, c);
   $("#kmsCorpo").innerHTML =
-    "<div class='card' style='padding:14px;display:grid;gap:10px'>" +
+    "<div class='card cx14'>" +
     "<div class='bar' style='justify-content:space-between'><b>" + (KMS.gravado ? "✔ Mapa gravado" : "🎲 Proposta (ainda não gravada)") + " · " + esc(nomeMes(M)) + "</b><span class='mut'>" + t.n + " dias · " + t.km + " km · <b>" + fmt(t.eur) + " €</b></span></div>" +
     "<div class='bar'><label>Viatura <select id='kmsViat'>" + [c.viaturas.impar, c.viaturas.par].map(function (v) { return "<option value='" + esc(v) + "'" + (v === KMS.viatura ? " selected" : "") + ">" + esc(v) + (nv[v] ? " · " + esc(nv[v]) : "") + "</option>"; }).join("") + "</select></label>" +
-    (KMS.viatura !== regra ? "<span class='b wn'>a regra deste mês é " + esc(regra) + "</span>" : "<span class='mut' style='font-size:13px'>meses ímpares " + esc(c.viaturas.impar) + ", pares " + esc(c.viaturas.par) + "</span>") +
+    (KMS.viatura !== regra ? "<span class='b wn'>a regra deste mês é " + esc(regra) + "</span>" : "<span class='mut f13'>meses ímpares " + esc(c.viaturas.impar) + ", pares " + esc(c.viaturas.par) + "</span>") +
     "<label>km por dia <input id='kmsKm' class='enseIn' style='width:70px' inputmode='numeric' value='" + KMS.km + "'></label><label>€/km <input id='kmsEur' class='enseIn' style='width:70px' inputmode='decimal' value='" + String(KMS.eur).replace(".", ",") + "'></label></div>" +
     "<div class='sc'><table><thead><tr><th>Dia</th><th class='l'></th><th class='l'>Foi?</th><th class='l'>Período</th><th class='l'>Ida</th><th class='l'>Volta</th><th>km</th></tr></thead><tbody>" +
     diasDoMes(M).map(function (x) { var w = semana(x), p = KMS.dias[x], fds = w === 0 || w === 6, h = p ? horas(p) : null;
@@ -54,7 +54,7 @@ function desenharKms() {
     "<div class='card' style='padding:14px;display:grid;gap:8px'><b>✍️ Assinatura do gerente</b>" +
     (KMS.assin ? "<img src='" + KMS.assin + "' alt='assinatura' style='max-width:240px;background:#fff;border-radius:8px;padding:6px'>" : "<span class='mut'>Sem assinatura.</span>") +
     "<div class='bar'><button class='btn' id='kmsAssBtn'>Trocar assinatura (fotografia em papel branco)</button><input type='file' id='kmsAss' accept='image/*' hidden></div>" +
-    "<p class='mut' style='margin:0;font-size:13px'>" + esc(c.nome) + " · NIF " + esc(c.nif) + " · " + esc(c.empresa) + " (NIPC " + esc(c.nipc) + "). Trajeto " + esc(c.origem) + " ↔ " + esc(c.destino) + ", " + esc(c.justificacao) + ".</p></div>";
+    "<p class='mut nota'>" + esc(c.nome) + " · NIF " + esc(c.nif) + " · " + esc(c.empresa) + " (NIPC " + esc(c.nipc) + "). Trajeto " + esc(c.origem) + " ↔ " + esc(c.destino) + ", " + esc(c.justificacao) + ".</p></div>";
   var mudou = function () { if (KMS.gravado) { KMS.gravado = false; } desenharKms(); };
   $("#kmsViat").onchange = function () { KMS.viatura = this.value; mudou(); };
   $("#kmsKm").onchange = function () { var v = parseInt(this.value, 10); if (v > 0) KMS.km = v; mudou(); };

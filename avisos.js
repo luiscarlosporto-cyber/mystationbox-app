@@ -31,9 +31,9 @@ function aviQuadro(x) {
   var linhas = Object.keys(p).map(function (c) { var d = a[c] != null ? p[c] - a[c] : null;
     return "<tr><td class='l'>" + esc(PRE_CURTO[c] || c) + "</td><td class='n'><b>" + m3(p[c]) + "</b></td><td class='n'>" + m3(a[c]) + "</td><td class='n'>" + (d == null ? "—" : d ? (d > 0 ? "+" : "") + m3(d) : "=") + "</td></tr>"; }).join("");
   return "<div class='card' style='padding:12px 14px;border:2px solid var(--laranja)'><b>📝 " + esc(aviLoja(x.estacao)) + " · preços em vigor a " + dmy(x.dia) + " " + esc(x.hora || "00:00") + "</b>" +
-    (x.ense_erro ? "<div class='bad' style='margin-top:6px'>❌ " + esc(x.ense_erro) + "<br>Vê na ENSE se ficou gravado antes de tentar outra vez.</div>" : "") +
-    "<div class='sc' style='margin-top:6px'><table><thead><tr><th class='l'>Combustível</th><th>Novo</th><th>Antes</th><th>Dif.</th></tr></thead><tbody>" + linhas + "</tbody></table></div>" +
-    "<div class='bar' style='margin-top:8px'><button class='btn p' data-aprova='" + x.estacao + "|" + x.dia + "'>" + (x.ense_erro ? "↻ Verifiquei: tentar outra vez" : "✔ Aprovar e gravar na ENSE") + "</button></div></div>";
+    (x.ense_erro ? "<div class='bad mt6'>❌ " + esc(x.ense_erro) + "<br>Vê na ENSE se ficou gravado antes de tentar outra vez.</div>" : "") +
+    "<div class='sc mt6'><table><thead><tr><th class='l'>Combustível</th><th>Novo</th><th>Antes</th><th>Dif.</th></tr></thead><tbody>" + linhas + "</tbody></table></div>" +
+    "<div class='bar mt8'><button class='btn p' data-aprova='" + x.estacao + "|" + x.dia + "'>" + (x.ense_erro ? "↻ Verifiquei: tentar outra vez" : "✔ Aprovar e gravar na ENSE") + "</button></div></div>";
 }
 function aviEspera(x) {
   return "<div class='aviso'>⏳ " + esc(aviLoja(x.estacao)) + " · preços de " + dmy(x.dia) + (x.ense_tentado_em ? ": a gravar na ENSE." : ": aprovados. O OCTAN AI grava na ENSE na próxima volta (de dia, de 2 em 2 horas; à noite às 00:30).") + "</div>";
@@ -44,7 +44,7 @@ function aviHistorico() {
     if (!L.length) return "";
     var v = {}; L.forEach(function (x) { Object.keys(porCampo(x.produtos)).forEach(function (c) { v[c] = 1; }); });
     var C = PRE_ORDEM.filter(function (c) { return v[c]; }).concat(Object.keys(v).filter(function (c) { return PRE_ORDEM.indexOf(c) < 0; }));
-    return "<div class='card' style='padding:12px 14px'><b>📋 Histórico de preços · " + esc(e.name) + "</b><div class='sc' style='margin-top:6px'><table><thead><tr><th class='l'>Em vigor</th>" +
+    return "<div class='card p1214'><b>📋 Histórico de preços · " + esc(e.name) + "</b><div class='sc mt6'><table><thead><tr><th class='l'>Em vigor</th>" +
       C.map(function (c) { return "<th>" + esc(PRE_CURTO[c] || c) + "</th>"; }).join("") + "<th class='l'>ENSE</th></tr></thead><tbody>" +
       L.map(function (x) { var p = porCampo(x.produtos);
         return "<tr><td class='l'>" + dmy(x.dia) + "</td>" + C.map(function (c) { return "<td class='n'>" + m3(p[c]) + "</td>"; }).join("") +
@@ -61,26 +61,26 @@ async function aviAprovar(est, dia) {
 /* ---- pedir vendas ao OCTAN AI: o PC lê no CBOS e devolve aqui ---- */
 var AVI_PASTAS = [["TODAS", "Tudo"], ["ADBLUE EMBALADO", "AdBlue embalado"], ["CAFETARIA", "Cafetaria"], ["COMBUSTIVEIS", "Combustíveis"], ["COMISSOES", "Comissões"], ["DESCATALOGADOS", "Descatalogados"], ["GAS", "Gás"], ["IMPRENSA", "Imprensa"], ["JOGO", "Jogo"], ["LAVAGEM", "Lavagem"], ["LOJA", "Loja"], ["LUBRIFICANTES", "Lubrificantes"], ["OUTROS COMBUSTIVEIS", "Outros combustíveis"], ["PROMOCOES REPSOL", "Promoções Repsol"], ["TABACO", "Tabaco"]];   // o primeiro valor é o nome exato da pasta no CBOS: o OCTAN AI procura-o letra a letra
 function aviForm() {
-  return "<div class='card' style='padding:12px 14px'><b>🔎 Pedir vendas ao OCTAN AI</b>" +
+  return "<div class='card p1214'><b>🔎 Pedir vendas ao OCTAN AI</b>" +
     "<div style='display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))'>" +
     "<label>Estação<select id='pvLoja'>" + (ESTS || []).map(function (e) { return "<option value='" + e.id + "'" + (e.id === EST ? " selected" : "") + ">" + esc(e.name) + "</option>"; }).join("") + "</select></label>" +
     "<label>O quê<select id='pvPasta'>" + AVI_PASTAS.map(function (p) { return "<option value='" + p[0] + "'>" + p[1] + "</option>"; }).join("") + "</select></label>" +
     "<label>De<input type='date' id='pvDe' value='" + hojeISO(-7) + "'></label><label>Até<input type='date' id='pvAte' value='" + hojeISO(-1) + "'></label>" +
     "<label>Artigo (opcional)<input id='pvArtigo' placeholder='ex.: TEREA'></label></div>" +
-    "<div class='bar' style='margin-top:8px'><button class='btn p' id='pvPedir'>Pedir</button></div></div>";
+    "<div class='bar mt8'><button class='btn p' id='pvPedir'>Pedir</button></div></div>";
 }
 function aviPedidos(L) {
   return L.map(function (p) {
     var t = "<b>" + esc(aviLoja(p.estacao)) + " · " + esc((AVI_PASTAS.find(function (x) { return x[0] === p.pasta; }) || [0, p.pasta])[1]) + (p.artigo ? " · " + esc(p.artigo) : "") + "</b><div class='mut'>" + dmy(p.de) + " a " + dmy(p.ate) + "</div>";
     if (p.estado === "pendente" || p.estado === "a_ler") return "<div class='aviso'>⏳ " + t + "O OCTAN AI responde nos próximos minutos, com o PC ligado.</div>";
-    var vi = p.visto_em ? "" : "<div style='margin-top:8px'><button class='btn' data-pv='" + p.id + "'>✔ Visto</button></div>";
-    if (p.estado === "erro") return "<div class='card' style='padding:12px 14px'>❌ " + t + "<div class='bad'>" + esc(p.erro) + "</div>" + vi + "</div>";
+    var vi = p.visto_em ? "" : "<div class='mt8'><button class='btn' data-pv='" + p.id + "'>✔ Visto</button></div>";
+    if (p.estado === "erro") return "<div class='card p1214'>❌ " + t + "<div class='bad'>" + esc(p.erro) + "</div>" + vi + "</div>";
     var L2 = p.linhas || [], q = L2.reduce(function (s, x) { return s + x[2]; }, 0), v = L2.reduce(function (s, x) { return s + x[3]; }, 0);
     var xl = L2.length ? "<button class='btn' data-xl='" + p.id + "'>📥 Excel</button>" : "";
-    var usar = !p.artigo && (p.pasta === "TABACO" || p.pasta === "TODAS") && L2.length ? "<div class='bar' style='margin-top:8px'><button class='btn p' data-us='" + p.id + "|tabaco'>🛒 Encomenda Adelaide</button><button class='btn az' data-us='" + p.id + "|aquecido'>🛒 Encomenda Logista</button>" + xl + "</div>"
-      : xl ? "<div class='bar' style='margin-top:8px'>" + xl + "</div>" : "";
-    return "<details class='card' style='padding:12px 14px'><summary>✅ " + t + "<div class='mut'>" + L2.length + " artigos · " + fmt(q * 100).replace(",00", "") + " un. · " + fmt(v * 100) + " €</div>" + usar + vi + "</summary>" +
-      "<div class='sc' style='margin-top:6px'><table><thead><tr><th class='l'>Artigo</th><th>Qtd</th><th>Montante €</th></tr></thead><tbody>" +
+    var usar = !p.artigo && (p.pasta === "TABACO" || p.pasta === "TODAS") && L2.length ? "<div class='bar mt8'><button class='btn p' data-us='" + p.id + "|tabaco'>🛒 Encomenda Adelaide</button><button class='btn az' data-us='" + p.id + "|aquecido'>🛒 Encomenda Logista</button>" + xl + "</div>"
+      : xl ? "<div class='bar mt8'>" + xl + "</div>" : "";
+    return "<details class='card p1214'><summary>✅ " + t + "<div class='mut'>" + L2.length + " artigos · " + fmt(q * 100).replace(",00", "") + " un. · " + fmt(v * 100) + " €</div>" + usar + vi + "</summary>" +
+      "<div class='sc mt6'><table><thead><tr><th class='l'>Artigo</th><th>Qtd</th><th>Montante €</th></tr></thead><tbody>" +
       L2.map(function (x) { return "<tr><td class='l'>" + esc(x[1]) + "</td><td class='n'>" + fmt(x[2] * 100).replace(",00", "") + "</td><td class='n'>" + fmt(x[3] * 100) + "</td></tr>"; }).join("") + "</tbody></table></div></details>";
   }).join("");
 }
@@ -159,7 +159,7 @@ async function carregarAvisos() {
         (novo ? "<label style='display:flex;gap:10px;align-items:flex-start;cursor:pointer'><input type='checkbox' data-avs='" + a.id + "' style='width:20px;height:20px;margin-top:2px;flex:none'><b>" : "<b>") + n[0] + " " + esc(a.titulo) + "</b>" + (novo ? "</label>" : "") +
         "<div class='mut'>" + esc(aviLoja(a.estacao)) + " · " + n[1] + " · " + aviDataHora(a.criado) + (a.lido_em ? " · visto por " + esc(a.lido_por || "") : "") + "</div>" +
         (a.detalhe ? "<div style='white-space:pre-wrap;margin-top:6px'>" + esc(a.detalhe) + "</div>" : "") +
-        (novo ? "<div style='margin-top:8px'><button class='btn' data-avi='" + a.id + "'>✔ Visto</button></div>" : "") + "</div>";
+        (novo ? "<div class='mt8'><button class='btn' data-avi='" + a.id + "'>✔ Visto</button></div>" : "") + "</div>";
     };
     var pd = await sb.from("msb_pedidos").select("*").not("pasta", "in", "(PAINEL,TURNOS)").order("criado", {ascending: false}).limit(30);
     var PD = AVI_PD = pd.data || [], feito = function (x) { return x.estado === "feito" || x.estado === "erro"; };
@@ -168,7 +168,7 @@ async function carregarAvisos() {
     h += porLer.map(cartaoAviso).join("");
     if (L.length && !porLer.length) h += "<div class='mut'>Nada por ver. Os avisos já vistos estão no arquivo.</div>";
     var nArq = arq.length + pArq.length;
-    var arquivo = nArq ? "<details class='card' style='padding:12px 14px'><summary><b>🗄️ Arquivo (" + nArq + ")</b></summary><div style='display:grid;gap:10px;margin-top:10px'>" + aviPedidos(pArq) + arq.map(cartaoAviso).join("") + "</div></details>" : "";
+    var arquivo = nArq ? "<details class='card p1214'><summary><b>🗄️ Arquivo (" + nArq + ")</b></summary><div style='display:grid;gap:10px;margin-top:10px'>" + aviPedidos(pArq) + arq.map(cartaoAviso).join("") + "</div></details>" : "";
     var er = await aviErros(); h += er.html;
     var cn = typeof codigosNovos === "function" ? await codigosNovos(carregarAvisos) : {html: "", ligar: function () {}};
     box.innerHTML = cn.html + (window.MSB_NAV ? aviPedidos(pAbertos) + aviForm() + h + MSB_NAV.fechado("Histórico de preços", aviHistorico()) + arquivo : aviForm() + aviPedidos(pAbertos) + h + aviHistorico() + arquivo);
@@ -208,10 +208,10 @@ async function aviErros() {
   var cartoes = L.slice(0, 30).map(function (x) {
     return "<div class='card' style='padding:10px 14px'><b>📱 " + esc(x.mensagem) + "</b><div class='mut'>" + aviDataHora(x.em) + " · " + esc(x.quem || "sem sessão") +
       (x.estacao ? " · " + esc(aviLoja(x.estacao)) : "") + (x.pagina ? " · página " + esc(x.pagina) : "") + (x.versao ? " · " + esc(x.versao) : "") +
-      "</div><div style='margin-top:6px'><button class='btn' data-erv='" + x.id + "'>✔ Visto</button></div></div>";
+      "</div><div class='mt6'><button class='btn' data-erv='" + x.id + "'>✔ Visto</button></div></div>";
   }).join("");
-  return {ids: L.map(function (x) { return x.id; }), html: "<details class='card' style='padding:12px 14px'><summary><b>⚠️ Erros da app por ver (" + L.length + ")</b> <span class='mut'>· telemóveis e computadores, últimos 30 dias</span></summary>" +
-    "<div class='bar' style='margin-top:8px'><button class='btn' data-erv='todos'>✔ Marcar todos como vistos</button></div><div style='display:grid;gap:8px;margin-top:8px'>" + cartoes + "</div></details>"};
+  return {ids: L.map(function (x) { return x.id; }), html: "<details class='card p1214'><summary><b>⚠️ Erros da app por ver (" + L.length + ")</b> <span class='mut'>· telemóveis e computadores, últimos 30 dias</span></summary>" +
+    "<div class='bar mt8'><button class='btn' data-erv='todos'>✔ Marcar todos como vistos</button></div><div style='display:grid;gap:8px;margin-top:8px'>" + cartoes + "</div></details>"};
 }
 async function aviErroVisto(ids) {
   var u = await sb.auth.getUser(), quem = (u.data && u.data.user && u.data.user.email) || "";

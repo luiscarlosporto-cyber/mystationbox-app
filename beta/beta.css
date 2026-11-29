@@ -621,3 +621,47 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 /* separadores com a fonte dos números (Bloco 2, 29/11/2026) */
 #bTabs .bFonte{flex-basis:100%;display:block;font-size:12.5px;color:var(--mut);padding:6px 2px 0;white-space:normal}
 #bTabs{flex-wrap:wrap}
+/* ---- Bloco 3 (29/11/2026): botões em três níveis, iguais em toda a app ----
+   1 Principal   .btn.p            cheio, na cor da estação (ou no azul da marca nas páginas com as duas). Um por zona.
+   2 Secundário  .btn · .btn.az · .mini   contorno. .az = contorno e texto na cor, para a segunda opção que pesa tanto como a principal.
+   3 Discreto    .lk               só texto: «Ver todas», «Voltar», ligações dentro de uma linha.
+   Extra: .risco (sair, anular, apagar: contorno vermelho) e tamanhos .g (48 px) e .gg (56 px), para não escrever min-height à mão. */
+.btn.az{background:var(--card);border-color:var(--azul);color:var(--azul);font-weight:600}
+.btn.az:hover{background:var(--azul2)}
+#tabSub .btn.on{background:var(--azul);border-color:var(--azul);color:var(--sobre-azul)}
+.mini,.btn.mini{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:5px 10px;min-height:32px;font:500 13px var(--f-body);color:var(--fg);cursor:pointer}
+.mini:hover{background:var(--soft)}
+.btn.mini.p{background:var(--laranja);border-color:var(--laranja);color:#fff;font-weight:600}
+.lk{background:none;border:0;padding:6px 2px;min-height:0;font:600 14px var(--f-body);color:var(--azul);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:transparent}
+.lk:hover{text-decoration-color:currentColor;background:none}
+.btn.risco{color:#B42318;border-color:#FCA5A5;background:var(--card)}
+.btn.risco:hover{background:#FEF3F2}
+.btn.g{min-height:48px}.btn.gg{min-height:56px;font-size:17px}
+@media (max-width:760px){.mini,.btn.mini{min-height:38px;padding:7px 12px}.lk{padding:10px 4px}}
+@media (prefers-color-scheme:dark){.btn.risco{color:#FDA29B;border-color:#7A271A}.btn.risco:hover{background:#2A1512}}
+/* Cartões no telemóvel (Bloco 3, 29/11/2026): app/cartoes.js dá a cada célula o nome da coluna (data-l).
+   Só em ecrã estreito e só se o dono não escolheu «Ver como tabela». */
+.cartBtn{display:none;justify-self:end}
+@media (max-width:760px){
+  .cartBtn{display:inline-block}
+  body:not(.cart-tabela) .sc.cart{overflow:visible;border:0;background:none;box-shadow:none}
+  body:not(.cart-tabela) .sc.cart table,body:not(.cart-tabela) .sc.cart tbody,body:not(.cart-tabela) .sc.cart tfoot{display:block;width:100%;min-width:0}
+  body:not(.cart-tabela) .sc.cart thead{display:none}
+  body:not(.cart-tabela) .sc.cart tr{display:grid;gap:2px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 14px;margin:0 0 10px;box-shadow:var(--sombra)}
+  body:not(.cart-tabela) .sc.cart tfoot tr{border:2px solid var(--azul)}
+  body:not(.cart-tabela) .sc.cart td,body:not(.cart-tabela) .sc.cart th{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;border:0;text-align:right;position:static;box-shadow:none;background:none;white-space:normal}
+  body:not(.cart-tabela) .sc.cart td::before,body:not(.cart-tabela) .sc.cart th::before{content:attr(data-l);color:var(--mut);font-size:13px;font-weight:500;text-align:left}
+  body:not(.cart-tabela) .sc.cart tr>:first-child{font-weight:700;font-size:15.5px;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid var(--bd);justify-content:flex-start}
+  body:not(.cart-tabela) .sc.cart tr>:first-child::before{display:none}
+  body:not(.cart-tabela) .sc.cart td:empty{display:none}
+  body:not(.cart-tabela) .sc.cart tr.cart-larga>*{display:block;text-align:left}
+  body:not(.cart-tabela) .sc.cart tr.cart-larga>*::before{display:none}
+}
+/* Estilos que se escreviam à mão em cada página (Bloco 3, 29/11/2026): os mesmos valores, agora num só sítio.
+   Levam !important para valer o mesmo que o estilo escrito na própria linha, que substituem sem diferença visível. */
+.m0{margin:0!important}.mt6{margin-top:6px!important}.mt8{margin-top:8px!important}.mb4{margin:0 0 4px!important}.mb8{margin:0 0 8px!important}
+.f12{font-size:12px!important}.f13{font-size:13px!important}.nota{margin:0!important;font-size:13px!important}.nota14{margin:0!important;font-size:14px!important}
+.pilha6{display:grid!important;gap:6px!important}.pilha8{display:grid!important;gap:8px!important}.pilha{display:grid!important;gap:12px!important}.pilha14{display:grid!important;gap:14px!important}
+.p12{padding:12px!important}.p14{padding:14px!important}.p1214{padding:12px 14px!important}
+.cx18{display:grid!important;gap:10px!important;padding:18px!important}.cx18l{display:grid!important;gap:12px!important;padding:18px!important}.cx14{padding:14px!important;display:grid!important;gap:10px!important}
+.w100{width:100%!important}

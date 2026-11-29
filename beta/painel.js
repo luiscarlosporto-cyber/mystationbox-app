@@ -359,7 +359,7 @@
     var urg = L.filter(function (x) { return x.o <= 1; }).length;
     return "<section class='bl pnC12 pnDec'><h3>Precisa de ti agora <span class='nr" + (urg ? " urg" : "") + "'>" + L.length + "</span>" + (arq.length > 1 ? "<button class='btn pnArqT' data-arq='" + arq.join(",") + "'>Arquivar tudo (" + arq.length + ")</button>" : "") + "</h3>" + (L.length ? V.map(function (x) {
       return "<div class='fila" + (x.o <= 1 ? " urg" : "") + "'><div>" + (x.o === 0 ? "<b class='pnUrg'>Crítico</b> " : "") + esc(x.t) + "<small>" + esc(x.s) + "</small></div><span class='pnBt'>" + (x.arq ? "<button class='btn' data-arq='" + x.arq + "' aria-label='" + esc("Arquivar: " + x.t) + "'>Arquivar</button>" : "") + "<button class='btn' data-e='" + (x.e || "") + "' data-p='" + x.p + "'" + (x.dia ? " data-dia='" + x.dia + "'" : "") + (x.avaria ? " data-av='" + x.avaria + "'" : "") + " aria-label='" + esc(x.b + ": " + x.t) + "'>" + x.b + "</button></span></div>";
-    }).join("") + (L.length > DEC_MAX ? "<button class='mini pnDecMais' id='pnDecMais'>" + (DEC_TODAS ? "Mostrar só as " + DEC_MAX + " primeiras" : "Ver todas (" + L.length + ")") + "</button>" : "") : "<p class='vz'>✔ Nada à espera da tua decisão.</p>") + "</section>";
+    }).join("") + (L.length > DEC_MAX ? "<button class='lk pnDecMais' id='pnDecMais'>" + (DEC_TODAS ? "Mostrar só as " + DEC_MAX + " primeiras" : "Ver todas (" + L.length + ")") + "</button>" : "") : "<p class='vz'>✔ Nada à espera da tua decisão.</p>") + "</section>";
   }
   /* Zona 3 (nova): Hoje, por estação — os turnos de ontem e de hoje na Caixa e a equipa do dia (horário + Ponto Digital) */
   function horaPt(h) { return new Date(h).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon"}); }
@@ -406,7 +406,7 @@
       box.innerHTML = A.concat(fora).map(function (k, i) {
         var I = IND.find(function (x) { return x[0] === k; }), on = A.indexOf(k) >= 0;
         return "<div class='ed'><label><input type='checkbox' data-k='" + k + "'" + (on ? " checked" : "") + ">" + I[1] + "</label>" + (on ? "<button class='mini' data-m='-1' data-k='" + k + "' aria-label='Subir " + I[1] + "'" + (i ? "" : " disabled") + ">Subir</button><button class='mini' data-m='1' data-k='" + k + "' aria-label='Descer " + I[1] + "'" + (i < A.length - 1 ? "" : " disabled") + ">Descer</button>" : "") + "</div>";
-      }).join("") + "<div class='bar' style='margin-top:6px'><button class='btn' id='pnFim'>Fechar</button></div>";
+      }).join("") + "<div class='bar mt6'><button class='btn' id='pnFim'>Fechar</button></div>";
       box.querySelectorAll("input").forEach(function (c) { c.onchange = function () { var k = c.dataset.k; if (c.checked) A.push(k); else A = A.filter(function (x) { return x !== k; }); guardar(); }; });
       box.querySelectorAll("[data-m]").forEach(function (b) { b.onclick = function () { var i = A.indexOf(b.dataset.k), j = i + (+b.dataset.m), t = A[i]; A[i] = A[j]; A[j] = t; guardar(); }; });
       $("#pnFim").onclick = function () { desenhar(X); };

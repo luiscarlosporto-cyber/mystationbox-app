@@ -106,14 +106,14 @@ async function codigosNovos(recarregar) {
     return "<div class='card' style='padding:12px 14px' data-codcard='" + c.id + "'>" +
       "<b>" + esc(c.codigo) + " · " + esc(c.descricao || "") + "</b><div class='mut'>" + esc(aviLoja(c.estacao)) + " · na fatura desde " + aviDataHora(c.criado) + "</div>" +
       "<div style='margin-top:4px'>🧾 " + compra + pvpF + "</div>" +
-      (opcoes ? "<div style='margin-top:6px'>" + opcoes + "</div>" : CAT[c.estacao] ? "<div style='margin-top:6px'>❌ <b>Não está no catálogo do CBOS carregado</b> desta estação. Se é tabaco, tem de ser criado no CBOS; até lá a fatura espera. (O catálogo só traz as famílias exportadas.)</div>"
-        : "<div class='mut' style='margin-top:6px'>ℹ️ Nenhum artigo parecido no catálogo. Se ainda não existe no CBOS, deixa ficar: a fatura espera.</div>") +
+      (opcoes ? "<div class='mt6'>" + opcoes + "</div>" : CAT[c.estacao] ? "<div class='mt6'>❌ <b>Não está no catálogo do CBOS carregado</b> desta estação. Se é tabaco, tem de ser criado no CBOS; até lá a fatura espera. (O catálogo só traz as famílias exportadas.)</div>"
+        : "<div class='mut mt6'>ℹ️ Nenhum artigo parecido no catálogo. Se ainda não existe no CBOS, deixa ficar: a fatura espera.</div>") +
       "<label style='display:flex;gap:8px;align-items:center;margin:4px 0'><input type='radio' name='cod" + c.id + "' value='outro'><span>Outro código</span></label>" +
       "<div style='display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))'>" +
       "<input inputmode='numeric' maxlength='8' placeholder='Código Repsol (8 algarismos)' data-codnum='" + c.id + "'><input placeholder='Nome do artigo' data-codnome='" + c.id + "'></div>" +
-      "<div class='bar' style='margin-top:8px'><button class='btn p' data-codok='" + c.id + "'>✔ Confirmar</button></div></div>";
+      "<div class='bar mt8'><button class='btn p' data-codok='" + c.id + "'>✔ Confirmar</button></div></div>";
   };
-  var html = "<div class='card' style='padding:12px 14px'><b>🏷️ Códigos novos por confirmar (" + L.length + ")</b>" +
+  var html = "<div class='card p1214'><b>🏷️ Códigos novos por confirmar (" + L.length + ")</b>" +
     "<div class='mut'>A fatura fica à espera até confirmares a que artigo Repsol corresponde cada código. Confirma só quando tiveres a certeza: a fatura é gravada no CBOS com esse artigo. O preço de venda vem da última leitura do CBOS da estação; a margem é sobre o preço de venda.</div>" +
     "<div style='display:grid;gap:10px;margin-top:10px'>" + L.map(linha).join("") + "</div></div>";
   var ligar = function (raiz) {

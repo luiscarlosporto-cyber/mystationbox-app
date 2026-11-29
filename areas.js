@@ -251,7 +251,7 @@ function esperarNex(prova, ms) {
   });
 }
 function escolherVendas(f) {
-  painel("<h3>📈 Relatório de vendas: " + esc(f.name) + "</h3><p id='vaGuardado' class='mut' style='margin:0'>A guardar o relatório…</p><p class='mut' style='margin:0'>O que quer fazer com ele?</p>" +
+  painel("<h3>📈 Relatório de vendas: " + esc(f.name) + "</h3><p id='vaGuardado' class='mut m0'>A guardar o relatório…</p><p class='mut m0'>O que quer fazer com ele?</p>" +
     "<div class='bar'><button class='btn' data-v='so'>✔ Só guardar</button><button class='btn p' data-v='tabaco'>🛒 Encomenda de tabaco · ADELAIDE</button><button class='btn az' data-v='aquecido'>🛒 Encomenda de aquecido e recargas · LOGISTA</button><button class='btn' data-v='maq'>📈 Só ver as vendas da máquina</button><button class='btn' data-v=''>Cancelar</button></div>");
   ir("reg");
   /* fica sempre guardado na app (fonte única das vendas por artigo: ENSE, etc.) */
@@ -271,7 +271,7 @@ function escolherVendas(f) {
 function escolherFoto(f) {
   if (!ADMIN) { ir("reg"); $("#fFecho").onchange.call({files: [f], value: ""}); return; }
   ir("reg");
-  painel("<h3>📷 " + esc(f.name) + "</h3><p class='mut' style='margin:0'>O que é esta fotografia?</p><div class='bar'><button class='btn p' data-f='fecho'>🧾 Fecho MB ou Solred</button><button class='btn az' data-f='fatura'>📄 Fatura de fornecedor</button><button class='btn' data-f=''>Cancelar</button></div>");
+  painel("<h3>📷 " + esc(f.name) + "</h3><p class='mut m0'>O que é esta fotografia?</p><div class='bar'><button class='btn p' data-f='fecho'>🧾 Fecho MB ou Solred</button><button class='btn az' data-f='fatura'>📄 Fatura de fornecedor</button><button class='btn' data-f=''>Cancelar</button></div>");
   $$("#painel [data-f]").forEach(function (b) { b.onclick = function () { var o = b.dataset.f; fecharPainel();
     if (o === "fecho") $("#fFecho").onchange.call({files: [f], value: ""}); else if (o === "fatura") digitalizarFatura(f); }; });
 }

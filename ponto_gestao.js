@@ -20,7 +20,7 @@ function ptgNomeEst(id) { var e = (ESTS || []).find(function (x) { return x.id =
 
 async function carregarPtg() {
   var box = $("#ptgCorpo"); if (!box) return;
-  if (!ADMIN || window.GESTOR) { box.innerHTML = "<div class='card' style='padding:14px'>Só o administrador vê a Gestão de Picagens.</div>"; return; }
+  if (!ADMIN || window.GESTOR) { box.innerHTML = "<div class='card p14'>Só o administrador vê a Gestão de Picagens.</div>"; return; }
   var F = PTG.f, hoje = ptgHoje();
   if (!F.de) { F.de = hoje.slice(0, 8) + "01"; F.ate = hoje; F.est = ""; F.colab = ""; F.estado = ""; }
   box.innerHTML = "<div class='mut'>A carregar…</div>";
@@ -48,7 +48,7 @@ async function carregarPtg() {
     (q[7].data || []).forEach(function (p) { D.quem[p.user_id] = p.display_name; });
     (q[8].data || []).forEach(function (r) { if (!D.inicio[r.estacao]) D.inicio[r.estacao] = r.dia; });   // 1.º dia com picagens a sério
     PTG.d = D; ptgCalcular(); ptgDesenhar();
-  } catch (e) { box.innerHTML = "<div class='card msgErr' style='padding:12px'>✖ " + esc(falhouPto(e)) + "</div>"; }
+  } catch (e) { box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhouPto(e)) + "</div>"; }
 }
 
 /* linhas: colaborador × estação × dia, desde o início do Ponto na estação */
@@ -85,7 +85,7 @@ function ptgDesenhar() {
   var cont = {}; todas.forEach(function (x) { cont[x.st] = (cont[x.st] || 0) + 1; });
   var nomes = {}; PTG.linhas.forEach(function (x) { nomes[x.cid] = x.nome; });
   var sem = !Object.keys(D.inicio).length;
-  var h = "<div class='card' style='padding:14px'><div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center'><h3 style='margin:0 0 4px'>Gestão de Picagens</h3><button class='btn' id='ptgFecho'>Fecho do mês</button></div>" +
+  var h = "<div class='card p14'><div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center'><h3 class='mb4'>Gestão de Picagens</h3><button class='btn' id='ptgFecho'>Fecho do mês</button></div>" +
     "<p class='mut' style='margin:0 0 10px'>Todos os colaboradores e dias desde que o Ponto Digital começou a ser usado em cada estação" +
     Object.keys(D.inicio).map(function (k) { return " · " + esc(ptgNomeEst(k)) + " desde " + ptgDataPT(D.inicio[k]); }).join("") + ". Toque numa linha para ver ou regularizar.</p>" +
     "<div class='ptg-filtros'><label>Estação<select id='ptgEst'><option value=''>Todas</option>" + (ESTS || []).map(function (e) { return "<option value='" + e.id + "'" + (F.est === e.id ? " selected" : "") + ">" + esc(e.short_name || e.name) + "</option>"; }).join("") + "</select></label>" +
@@ -122,10 +122,10 @@ function ptgAbrir(x) {
   var falta = x.R.partes.filter(function (p) { return !p.entrada || p.saida == null; })[0];
   var sugTipo = falta ? (falta.entrada == null ? "entrada" : "saida") : "entrada", sugHora = falta ? PONTO.hm(falta.entrada == null ? falta.inicio : falta.fim) : "";
   dl.innerHTML = "<div class='avDlg-cab'><b>" + esc(x.nome) + " · " + ptgSemana(x.dia) + " " + ptgDataPT(x.dia) + " · " + esc(ptgNomeEst(x.est)) + "</b><button class='np-x' aria-label='Fechar'>✕</button></div><div class='avDlg-corpo'>" +
-    "<p style='margin:0'><span class='ptg-st ptg-" + x.st + "'>" + e.ic + " " + e.txt + "</span> · Turno <b>" + esc(x.cod || "sem turno") + "</b>" +
+    "<p class='m0'><span class='ptg-st ptg-" + x.st + "'>" + e.ic + " " + e.txt + "</span> · Turno <b>" + esc(x.cod || "sem turno") + "</b>" +
     (x.partes.length ? " (" + x.partes.slice().sort(function (a, b) { return a.inicio - b.inicio; }).map(function (p) { return PONTO.hm(p.inicio) + "–" + PONTO.hm(p.fim); }).join(" e ") + ")" : "") + "</p>" +
-    "<p class='mut' style='margin:0'>Trabalhado " + PONTO.duracao(x.R.trabalhado) + (x.R.extra ? " · tempo a mais " + PONTO.duracao(x.R.extra) : "") + (x.R.atraso ? " · atraso " + x.R.atraso + " min" : "") + (x.R.antecipada ? " · saída antecipada " + x.R.antecipada + " min" : "") + "</p>" +
-    (x.R.avisos.length ? "<p class='msgErr' style='margin:0'>" + x.R.avisos.map(esc).join("<br>") + "</p>" : "") +
+    "<p class='mut m0'>Trabalhado " + PONTO.duracao(x.R.trabalhado) + (x.R.extra ? " · tempo a mais " + PONTO.duracao(x.R.extra) : "") + (x.R.atraso ? " · atraso " + x.R.atraso + " min" : "") + (x.R.antecipada ? " · saída antecipada " + x.R.antecipada + " min" : "") + "</p>" +
+    (x.R.avisos.length ? "<p class='msgErr m0'>" + x.R.avisos.map(esc).join("<br>") + "</p>" : "") +
     (x.oc.length ? "<div class='avSec'><h4>Ocorrências</h4>" + x.oc.map(function (o) {
       var E2 = {aberta: "⚠️ Aberta, sem motivo", justificada: "⏳ Motivo por decidir", validada: "✅ Validada", recusada: "❌ Recusada", resolvida: "✔ Resolvida (a picagem apareceu)"};
       return "<div style='border-top:1px solid var(--bd);padding:8px 0;display:grid;gap:6px'><div><b>" + (o.tipo === "sem_entrada" ? "Sem entrada" : "Sem saída") + "</b> (turno às " + ptoHora(o.hora_prevista) + ") · " + E2[o.estado] + "</div>" +
@@ -140,7 +140,7 @@ function ptgAbrir(x) {
         (r.estado !== "aceite" ? " · ❌ recusada: " + esc(PONTO.MOTIVOS[r.motivo] || r.motivo || "") + (r.distancia_m != null ? " (" + r.distancia_m + " m)" : "") :
           anul ? (novo ? " · corrigida para " + ptoHora(novo.hora) : " · anulada") : r.origem === "correcao" ? " · ✏️ regularizada" : " · ✅ GPS" + (r.distancia_m != null ? " a " + r.distancia_m + " m" : "")) +
         (r.estado === "aceite" && !anul ? " <button class='mini' data-alt='" + r.id + "'>Corrigir hora</button> <button class='mini' data-anu='" + r.id + "'>Anular</button>" : "") + "</li>";
-    }).join("") + "</ul>" : "<p class='mut' style='margin:0'>Sem picagens.</p>") + "</div>" +
+    }).join("") + "</ul>" : "<p class='mut m0'>Sem picagens.</p>") + "</div>" +
     "<div class='avSec' id='ptgReg'><h4 id='ptgRegT'>Regularizar: acrescentar picagem</h4>" +
     "<div class='avLinha'><label class='avCampo'>Tipo <select id='ptgTipo'><option value='entrada'" + (sugTipo === "entrada" ? " selected" : "") + ">Entrada</option><option value='saida'" + (sugTipo === "saida" ? " selected" : "") + ">Saída</option></select></label>" +
     "<label class='avCampo'>Hora efetiva <input type='time' id='ptgHora' value='" + sugHora + "'></label></div>" +
@@ -151,7 +151,7 @@ function ptgAbrir(x) {
       var o = porId[c.registo_original], n = porId[c.registo_novo];
       var o_ = o ? (o.tipo === "entrada" ? "Entrada " : "Saída ") + ptoHora(o.hora) : "", n_ = n ? (n.tipo === "entrada" ? "Entrada " : "Saída ") + ptoHora(n.hora) : "";
       return "<li><b>" + (c.acao === "acrescentar" ? "Acrescentada: " + n_ : c.acao === "anular" ? "Anulada: " + o_ : o_ + " → " + (n ? ptoHora(n.hora) : "")) + "</b><br><span class='mut'>" + esc(c.motivo) + " · " + esc(D.quem[c.feito_por] || "administrador") + " · " +
-        new Date(c.feito_em).toLocaleString("pt-PT", {timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + "</span></li>"; }).join("") + "</ul>" : "<p class='mut' style='margin:0'>Sem correções.</p>") + "</div></div>";
+        new Date(c.feito_em).toLocaleString("pt-PT", {timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + "</span></li>"; }).join("") + "</ul>" : "<p class='mut m0'>Sem correções.</p>") + "</div></div>";
   var fechar = function () { try { dl.close(); } catch (er) { /* já fechada */ } dl.remove(); };
   dl.querySelector(".np-x").onclick = fechar;
   var modo = {acao: "acrescentar", reg: null};

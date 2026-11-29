@@ -62,7 +62,7 @@ $("#fXls").onchange = async function () {
     h += "<div class='ff'><label>Dia<input type='date' id='xD' value='" + d + "'></label><label>Turno<select id='xT'><option value='t1'" + (t === "t1" ? " selected" : "") + ">☀️ Turno 1</option><option value='t2'" + (t === "t2" ? " selected" : "") + ">🌙 Turno 2</option></select></label></div>";
     h += "<div class='ff'>" + campos.map(function (c) { var v = c[1]; return "<label>" + NOME_CAMPO[c[0]] + "<input class='" + (c[0] === "func" ? "" : "n") + "' data-x='" + c[0] + "' value='" + (v == null ? "" : (c[0] === "func" ? esc(v) : raw2(v))) + "'></label>"; }).join("") + "</div>";
     var outros = Object.keys(x.outros || {});
-    if (outros.length) h += "<p class='mut' style='margin:0;font-size:13px'>Também na folha (não vai para o registo): " + outros.map(function (k) { return esc(k) + " " + raw2(x.outros[k]); }).join(" · ") + "</p>";
+    if (outros.length) h += "<p class='mut nota'>Também na folha (não vai para o registo): " + outros.map(function (k) { return esc(k) + " " + raw2(x.outros[k]); }).join(" · ") + "</p>";
     h += "<div id='xCmp' class='chk'></div><div class='bar'><button class='btn p' id='xOk'>Gravar no turno</button></div>";
     painel(h);
     async function cmp() { var dd = $("#xD").value, tt = $("#xT").value, a = await linhaTurno(dd, tt) || {}, o = "";
@@ -105,7 +105,7 @@ function fotoJPEG(im) { var W = Math.min(1400, im.width), c = document.createEle
 $("#bFecho").onclick = function () { $("#fFecho").click(); };
 $("#fFecho").onchange = async function () {
   var f = this.files[0]; this.value = ""; if (!f) return;
-  painel("<h3>🧾 A ler o talão…</h3><p class='mut' style='margin:0'>Na primeira vez demora 20 a 40 segundos (descarrega o leitor de texto). Depois é mais rápido.</p><p class='mut' style='margin:0;font-size:13px'>📸 Para ler bem: o talão <b>inteiro</b> na fotografia (do cabeçalho ao TOTAL), direito, esticado e com boa luz, sem sombras.</p><div id='fcPr' class='mut' style='font-size:12px'></div>");
+  painel("<h3>🧾 A ler o talão…</h3><p class='mut m0'>Na primeira vez demora 20 a 40 segundos (descarrega o leitor de texto). Depois é mais rápido.</p><p class='mut nota'>📸 Para ler bem: o talão <b>inteiro</b> na fotografia (do cabeçalho ao TOTAL), direito, esticado e com boa luz, sem sombras.</p><div id='fcPr' class='mut f12'></div>");
   FC = {r: null, foto: null, url: "", texto: ""};
   try {
     var im = await imagem(f); FC.foto = await fotoJPEG(im); FC.url = URL.createObjectURL(FC.foto);
@@ -133,7 +133,7 @@ $("#fFecho").onchange = async function () {
 };
 async function desenharFecho() {
   var r = FC.r, h = "";
-  if (!r) { h += "<p style='margin:0'><b>⚠ Não consegui ler o talão automaticamente</b> (" + esc(FC.erro || "") + "). Escolha o tipo e escreva os valores a partir da fotografia.</p>"; r = FC.r = {tipo: "MB", verificacoes: [], dia_sug: "", turno_sug: ""}; }
+  if (!r) { h += "<p class='m0'><b>⚠ Não consegui ler o talão automaticamente</b> (" + esc(FC.erro || "") + "). Escolha o tipo e escreva os valores a partir da fotografia.</p>"; r = FC.r = {tipo: "MB", verificacoes: [], dia_sug: "", turno_sug: ""}; }
   var tipo = r.tipo, dia = r.dia_sug || DIA, tr = r.turno_sug || "t1";
   if (tipo === "MB" && r.periodo) { var cr = await sb.from("msb_creditos_mb").select("valor_c,doc,data").eq("estacao", EST).eq("fecho", r.periodo); r.credito = (cr.data || [])[0] || null; }
   h += "<h3>🧾 " + (tipo === "MB" ? "Fecho Multibanco (TOTAIS TPA)" : "Fecho de turno Solred (TPV)") + "<button class='btn' id='fcX'>✕ Cancelar</button></h3>";
@@ -148,7 +148,7 @@ async function desenharFecho() {
   if (r.credito) h += "<div class='chk'><div>🏦 Período " + esc(r.periodo) + " creditado pela Repsol na liquidação " + esc(r.credito.doc) + ": <b>" + eur(r.credito.valor_c) + "</b></div></div>";
   h += fechoVariaveis(r);
   h += "<label class='visto'><input type='checkbox' id='fcOk'> <span><b>Visto:</b> conferi os valores com o talão</span></label>";
-  h += "<div class='bar'><button class='btn p' id='fcGo' disabled>✓ Validar e registar</button><span id='fcMsg' class='mut' style='font-size:13px'></span></div>";
+  h += "<div class='bar'><button class='btn p' id='fcGo' disabled>✓ Validar e registar</button><span id='fcMsg' class='mut f13'></span></div>";
   h += "<details><summary class='mut' style='cursor:pointer;font-size:12px'>Texto lido (OCR)</summary><textarea class='ocr' readonly>" + esc(FC.texto || "") + "</textarea></details></div></div>";
   painel(h);
   $("#fcX").onclick = function () { FC = null; fecharPainel(); };
@@ -346,10 +346,10 @@ function desenharRepsol(M, docs, ligados, turnos, checks, ligMB, ligSol) {
   liqs.forEach(function (L) {
     var d = L.dados, mine = ligados.filter(function (l) { return l.c.doc === L.numero; });
     h += "<div class='liq'><h3><span>📄 Liquidação " + esc(L.numero) + "</span><span class='mut' style='font-weight:400'>emitida " + dmy(L.emissao) + (d.venc ? " · vence " + dmy(d.venc) : "") + "</span></h3>";
-    h += "<div class='mut' style='font-size:13px'>Débitos " + (d.tdeb == null ? "—" : MOTOR.pt(d.tdeb) + " €") + " · Créditos " + (d.tcred == null ? "—" : MOTOR.pt(d.tcred) + " €") + " · <b>Saldo " + (d.saldo == null ? "—" : MOTOR.pt(d.saldo) + " €") + "</b>" + (L.pdf ? " · <a href='#' data-pdf='" + esc(L.pdf) + "'>PDF original</a>" : "") + "</div>";
+    h += "<div class='mut f13'>Débitos " + (d.tdeb == null ? "—" : MOTOR.pt(d.tdeb) + " €") + " · Créditos " + (d.tcred == null ? "—" : MOTOR.pt(d.tcred) + " €") + " · <b>Saldo " + (d.saldo == null ? "—" : MOTOR.pt(d.saldo) + " €") + "</b>" + (L.pdf ? " · <a href='#' data-pdf='" + esc(L.pdf) + "'>PDF original</a>" : "") + "</div>";
     if (mine.length) h += "<div class='sc'><table><thead><tr><th>Fecho</th><th>Creditado</th><th class='l'>Turno</th><th>MB registado</th><th class='l'>Estado</th></tr></thead><tbody>" + mine.map(function (l) {
       return "<tr" + (l.t ? " data-ir='" + l.t.dia + "'" : "") + "><td>" + dmy(l.c.data).slice(0, 5) + " <small>#" + esc(l.c.fecho) + "</small></td><td class='n'>" + fmt(l.c.valor_c) + "</td><td class='l'>" + (l.t ? dmy(l.t.dia).slice(0, 5) + " " + (l.t.turno === "t1" ? "☀️ T1" : "🌙 T2") : "—") + "</td><td class='n'>" + (l.t ? fmt(l.t.mb_c) : "—") + "</td><td class='l'>" + (l.est === "ok" ? "<span class='b ok'>✔ creditado</span>" : l.est === "dif" ? "<span class='b bad'>⚠ dif. " + fmt(l.c.valor_c - l.t.mb_c) + "</span>" : "<span class='b wn'>? sem turno igual</span>") + "</td></tr>"; }).join("") + "</tbody></table></div>";
-    else h += "<p class='mut' style='margin:0;font-size:13px'>Sem créditos Visas/Multibanco do POS " + esc(posEst()) + " neste documento.</p>";
+    else h += "<p class='mut nota'>Sem créditos Visas/Multibanco do POS " + esc(posEst()) + " neste documento.</p>";
     var rel = outros.filter(function (x) { return x.dados.liq === L.numero; });
     if (rel.length) h += "<div>" + rel.map(chipDoc).join("") + "</div>";
     h += "</div>";
@@ -422,7 +422,7 @@ function seccaoOpt(M, nm, docs) {
     (L.length ? "<div class='sc'><table><thead><tr><th>Dia da operação</th><th>Creditado</th><th class='l'>Documento</th><th>Liquidação de</th></tr></thead><tbody>" + L.map(function (c) {
       return "<tr><td>" + dmy(c.data) + "</td><td class='n'>" + fmt(c.valor_c) + "</td><td class='l'>Liq. " + esc(c.doc) + " · fecho " + esc(c.fecho) + "</td><td>" + (c.emissao ? dmy(c.emissao) : "—") + ((c.emissao || "").slice(0, 7) > M ? " <span class='b wn'>mês seguinte</span>" : "") + "</td></tr>"; }).join("") +
       "</tbody><tfoot><tr><th class='l'>Total</th><th class='n'>" + fmt(MBOPT.total) + "</th><th colspan='2'></th></tr></tfoot></table></div>"
-      : "<p class='mut' style='margin:0;font-size:13px'>Sem créditos do terminal automático com operações em " + esc(nm) + " nos documentos carregados.</p>") + "</div>";
+      : "<p class='mut nota'>Sem créditos do terminal automático com operações em " + esc(nm) + " nos documentos carregados.</p>") + "</div>";
 }
 /* Com o CBOS lido (21/11/2026): por dia, MB do OPT registado no CBOS × creditado nas liquidações */
 function seccaoOptConf(M, nm, L) {
@@ -438,6 +438,6 @@ function seccaoOptConf(M, nm, L) {
         "</td><td class='n'>" + (l.dif === null ? "—" : sinal(l.dif)) + "</td><td class='l'>" + (l.creditos.map(function (c) { return "Liq. " + esc(c.doc) + " · fecho " + esc(c.fecho) + ((c.emissao || "").slice(0, 7) > M ? " <span class='b wn'>mês seguinte</span>" : ""); }).join("<br>") || "—") +
         "</td><td class='l'>" + est(l.est) + "</td></tr>"; }).join("") +
       "</tbody><tfoot><tr><th class='l'>Total</th><th class='n'>" + fmt(T.reg) + "</th><th class='n'>" + fmt(T.cred) + "</th><th class='n'>" + sinal(T.dif) + "</th><th colspan='2'></th></tr></tfoot></table></div>"
-      : "<p class='mut' style='margin:0;font-size:13px'>Sem MB do terminal automático em " + esc(nm) + ".</p>") + "</div>";
+      : "<p class='mut nota'>Sem MB do terminal automático em " + esc(nm) + ".</p>") + "</div>";
 }
 function chipDoc(x) { var d = x.dados; return "<span class='chip'>" + (NOMES_DOC[x.tipo] || x.tipo) + " <b>" + esc(x.numero) + "</b> · " + dmy(x.emissao).slice(0, 5) + (d.total != null ? " · " + MOTOR.pt(d.total) + " €" : "") + (x.pdf ? " <a href='#' data-pdf='" + esc(x.pdf) + "'>PDF</a>" : "") + "</span>"; }

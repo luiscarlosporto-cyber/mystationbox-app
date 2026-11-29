@@ -199,7 +199,7 @@ function fraDesenhar() {
     "<div class='fra-tile " + (av.length ? "wn" : "ok") + "'><div class='n'>" + av.length + "</div><div class='l'>⚠️ em atenção</div></div>" +
     "<div class='fra-tile'><div class='n'>" + fraEur(-perda) + "</div><div class='l'>Diferença nos alertas face aos colegas, no período</div></div>" +
     "<div class='fra-tile'><div class='n'>" + fraEur(total) + "</div><div class='l'>Vendas com colaborador, " + cols.length + " colaboradores · conferido com o CBOS</div></div></div>";
-  h += "<section><h2 style='margin:0 0 4px'>Colaboradores</h2><p class='mut' style='margin:0 0 10px;font-size:13px'>Total do período, venda por turno e índice face aos colegas nas categorias críticas. «eu» = índice face ao habitual da própria pessoa nos últimos 3 meses (mediana). O alerta ❌ só aparece quando os dois sinais coincidem: abaixo dos colegas e abaixo do próprio habitual. A cor de cima é o pior nível.</p><div class='fra-cols'>" +
+  h += "<section><h2 class='mb4'>Colaboradores</h2><p class='mut' style='margin:0 0 10px;font-size:13px'>Total do período, venda por turno e índice face aos colegas nas categorias críticas. «eu» = índice face ao habitual da própria pessoa nos últimos 3 meses (mediana). O alerta ❌ só aparece quando os dois sinais coincidem: abaixo dos colegas e abaixo do próprio habitual. A cor de cima é o pior nível.</p><div class='fra-cols'>" +
     cols.map(function (c) {
       var xs = CR.map(function (f) { return r.res[f] && r.res[f][c]; }).filter(Boolean), pior = xs.slice().sort(function (a, b) { return FRA_PESO[b.nivel] - FRA_PESO[a.nivel]; })[0], tot = 0, dias = 0;
       Object.keys(r.res).forEach(function (f) { if (f !== "LOJA_TOTAL" && r.res[f][c]) { tot += r.res[f][c].valor_c; dias = r.res[f][c].dias; } });
@@ -207,7 +207,7 @@ function fraDesenhar() {
       return "<div class='fra-col " + (pior ? pior.nivel : "") + "'><h3>" + esc(fraNome(c)) + "</h3><div class='m'>" + dias + (ptur ? " turnos (horário)" : " dias com vendas") + " · " + fraEur(tot) + "</div>" +
         CR.map(function (f) { var x = r.res[f] && r.res[f][c]; return x ? "<div class='lin'><span>" + FRA_FAM[f] + "</span><span>" + fraEur(x.dia_c) + fraU(x) + " " + fraChip(x) + fraChipBase(x) + "</span></div>" : ""; }).join("") + "</div>";
     }).join("") + "</div></section>";
-  h += "<section class='card'><h2 style='margin:0 0 4px'>Comparação por categoria</h2><p class='mut' style='margin:0 0 10px;font-size:13px'>Venda média por turno do horário (antes de julho, por dia com vendas), índice (100 = igual à mediana dos colegas), diferença em euros por turno e o habitual da própria pessoa nos últimos 3 meses. Loja (tudo o que não é combustível), Tabaco, Cafetaria e a família LOJA são críticas: ✅ 90–110, ⚠️ 80–90, ❌ abaixo de 80. Restantes: ✅ 80–120, ⚠️ 65–80, ❌ abaixo de 65. Dois períodos seguidos em ⚠️ passam a ❌.</p>" +
+  h += "<section class='card'><h2 class='mb4'>Comparação por categoria</h2><p class='mut' style='margin:0 0 10px;font-size:13px'>Venda média por turno do horário (antes de julho, por dia com vendas), índice (100 = igual à mediana dos colegas), diferença em euros por turno e o habitual da própria pessoa nos últimos 3 meses. Loja (tudo o que não é combustível), Tabaco, Cafetaria e a família LOJA são críticas: ✅ 90–110, ⚠️ 80–90, ❌ abaixo de 80. Restantes: ✅ 80–120, ⚠️ 65–80, ❌ abaixo de 65. Dois períodos seguidos em ⚠️ passam a ❌.</p>" +
     "<div class='sc fra-tab'><table><thead><tr><th>Categoria</th>" + cols.map(function (c) { return "<th>" + esc(fraNome(c)) + "</th>"; }).join("") + "<th>Diferença máx.</th></tr></thead><tbody>";
   r.familias.forEach(function (f) {
     var xs = cols.map(function (c) { return r.res[f][c]; }); if (!xs.some(function (x) { return x && x.valor_c; })) return;
@@ -217,10 +217,10 @@ function fraDesenhar() {
       "<td>" + (vals.length > 1 ? fraEur(Math.max.apply(null, vals) - Math.min.apply(null, vals)) : "—") + "</td></tr>";
   });
   h += "</tbody></table></div></section>";
-  h += "<section class='fra-graf'><div class='card'><h2 style='margin:0 0 4px'>Evolução</h2><div class='fra-seg' role='group' aria-label='Gráfico' style='margin:0 0 8px'><button id='fraEvI' aria-pressed='" + (FRA.ev === "i") + "'>Índice face aos colegas</button><button id='fraEvE' aria-pressed='" + (FRA.ev === "e") + "'>€ por turno, últimos 6 meses</button></div><p class='mut' style='margin:0 0 8px;font-size:13px'>" + (FRA.ev === "i" ? "Por período, na categoria escolhida. Faixa = zona normal; tracejado = limite do ❌." : "Tendência de cada pessoa: venda por turno (antes de julho, por dia) nos 6 meses até ao período escolhido.") + "</p><div class='fra-cat' id='fraCatEv'></div><div id='fraEv'></div><div class='fra-leg' id='fraLeg'></div></div>" +
-    "<div class='card'><h2 style='margin:0 0 4px'>Diferença face aos colegas</h2><p class='mut' style='margin:0 0 8px;font-size:13px'>Euros por turno (antes de julho, por dia), no período escolhido. À esquerda vende menos do que os colegas.</p><div class='fra-cat' id='fraCatDif'></div><div id='fraDif'></div></div></section>";
+  h += "<section class='fra-graf'><div class='card'><h2 class='mb4'>Evolução</h2><div class='fra-seg mb8' role='group' aria-label='Gráfico'><button id='fraEvI' aria-pressed='" + (FRA.ev === "i") + "'>Índice face aos colegas</button><button id='fraEvE' aria-pressed='" + (FRA.ev === "e") + "'>€ por turno, últimos 6 meses</button></div><p class='mut' style='margin:0 0 8px;font-size:13px'>" + (FRA.ev === "i" ? "Por período, na categoria escolhida. Faixa = zona normal; tracejado = limite do ❌." : "Tendência de cada pessoa: venda por turno (antes de julho, por dia) nos 6 meses até ao período escolhido.") + "</p><div class='fra-cat' id='fraCatEv'></div><div id='fraEv'></div><div class='fra-leg' id='fraLeg'></div></div>" +
+    "<div class='card'><h2 class='mb4'>Diferença face aos colegas</h2><p class='mut' style='margin:0 0 8px;font-size:13px'>Euros por turno (antes de julho, por dia), no período escolhido. À esquerda vende menos do que os colegas.</p><div class='fra-cat' id='fraCatDif'></div><div id='fraDif'></div></div></section>";
   h += fraSeccaoHorario(r);
-  h += "<section class='card'><h2 style='margin:0 0 4px'>Alertas por decidir</h2><p class='mut' style='margin:0 0 10px;font-size:13px'>Um alerta é um indício, não uma prova. A decisão fica registada com data e quem decidiu, e nunca se apaga.</p><div id='fraAlertas'></div><div id='fraNota'></div></section>";
+  h += "<section class='card'><h2 class='mb4'>Alertas por decidir</h2><p class='mut' style='margin:0 0 10px;font-size:13px'>Um alerta é um indício, não uma prova. A decisão fica registada com data e quem decidiu, e nunca se apaga.</p><div id='fraAlertas'></div><div id='fraNota'></div></section>";
   h += "<p class='mut' style='font-size:12.5px'>Fonte: CBOS, Consulta de Vendas por Período com «Discriminar por colaborador», lida pelo OCTAN AI todas as noites, cada dia depois de fechado, e conferida com o total de cada colaborador. A partir de julho de 2026 conta por turno do horário selado; antes, por dia com vendas. Ficam fora da comparação o terminal automático (Empregado OPT) e o administrador.</p>";
   $("#fraCorpo").innerHTML = h;
 
@@ -306,10 +306,10 @@ function fraTendencia(S, cols, pts, all, f, sel, W, H, L, R, T, B) {
 function fraDatas(L) { return L.map(function (d) { return d.slice(8, 10) + "/" + d.slice(5, 7); }).join(", "); }
 function fraSeccaoHorario(r) {
   var H = r.horario, part = FRA.dados.partilha;
-  if (!H) return "<section class='card'><h2 style='margin:0 0 4px'>Horário × vendas</h2><p class='mut' style='margin:0;font-size:13px'>Sem horário selado para este período (as contas usam o horário a partir de julho de 2026).</p></section>";
+  if (!H) return "<section class='card'><h2 class='mb4'>Horário × vendas</h2><p class='mut nota'>Sem horário selado para este período (as contas usam o horário a partir de julho de 2026).</p></section>";
   var cols = Object.keys(H.det).filter(function (c) { return FRAUDE.SEM_COLABORADOR.indexOf(c) < 0; }).sort(function (a, b) { return fraNome(a).localeCompare(fraNome(b), "pt"); });
   var notas = Object.keys(part).filter(function (k) { return part[k].length > 1; }).map(function (k) { return fraNome(k) + " inclui os turnos de " + part[k].filter(function (n) { return n !== fraNome(k); }).join(", ") + " (vende com o mesmo utilizador no CBOS)"; });
-  return "<section class='card'><h2 style='margin:0 0 4px'>Horário × vendas</h2><p class='mut' style='margin:0 0 10px;font-size:13px'>Turnos do horário selado contra os dias com vendas no CBOS. M ou T = 1 turno; MT = 2 em Santo Tirso e não conta em Penafiel. Dia escalado em que só vendeu na outra estação conta lá." + (notas.length ? " " + esc(notas.join(". ")) + "." : "") + "</p>" +
+  return "<section class='card'><h2 class='mb4'>Horário × vendas</h2><p class='mut' style='margin:0 0 10px;font-size:13px'>Turnos do horário selado contra os dias com vendas no CBOS. M ou T = 1 turno; MT = 2 em Santo Tirso e não conta em Penafiel. Dia escalado em que só vendeu na outra estação conta lá." + (notas.length ? " " + esc(notas.join(". ")) + "." : "") + "</p>" +
     "<div class='sc fra-tab'><table><thead><tr><th>Colaborador</th><th>Turnos</th><th>Dias certos</th><th style='text-align:left'>Escalado sem vendas</th><th style='text-align:left'>Vendas fora da escala</th><th style='text-align:left'>Escalado aqui, vendeu na outra estação</th></tr></thead><tbody>" +
     cols.map(function (c) { var x = H.det[c];
       return "<tr><td>" + esc(fraNome(c)) + "</td><td>" + x.turnos + "</td><td>" + x.certos + "</td><td style='text-align:left'>" + (x.semVendas.length ? "<span class='fra-chip " + (x.semVendas.length >= 2 ? "critico" : "aviso") + "'>" + x.semVendas.length + "</span> " + fraDatas(x.semVendas) : "—") +
@@ -343,7 +343,7 @@ function fraAlertas(p, al, H) {
 /* decisão com nota, escrita na própria página (sem janelas do navegador) */
 function fraPedirNota(a, dec) {
   $("#fraNota").innerHTML = "<div class='card' style='border:2px solid var(--laranja);padding:12px;display:grid;gap:8px'><b>" + FRA_DEC[dec] + " · " + esc(a.t) + "</b>" +
-    "<label for='fraTxt' class='mut' style='font-size:13px'>Nota (o que viu ou falou com o colaborador)</label><textarea id='fraTxt' rows='3' style='width:100%'></textarea>" +
+    "<label for='fraTxt' class='mut f13'>Nota (o que viu ou falou com o colaborador)</label><textarea class='w100' id='fraTxt' rows='3'></textarea>" +
     "<div style='display:flex;gap:8px'><button class='btn p' id='fraGravar'>Gravar decisão</button><button class='btn' id='fraCanc'>Cancelar</button><span id='fraSt' class='mut'></span></div></div>";
   $("#fraTxt").focus();
   $("#fraCanc").onclick = function () { $("#fraNota").innerHTML = ""; };

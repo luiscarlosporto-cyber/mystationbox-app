@@ -56,11 +56,11 @@ async function carregarPrecos() {
     var q = await sb.from("msb_precos").select("dia,hora,produtos,estado,ense,comunicado_em,comunicado_por,original,fonte,aprovado_em,aprovado_por,ense_tentado_em,ense_erro").eq("estacao", EST).order("dia", {ascending: false}).limit(26);
     if (q.error) throw q.error;
     var L = q.data || [];
-    if (!L.length) { corpo.innerHTML = "<div class='card' style='padding:14px'><b>Ainda não há preços guardados.</b><p class='mut'>Carregue o PDF «Alterações Preços» que a Repsol envia ao sábado (📄 aqui em cima ou 📥 Carregar no cabeçalho).</p></div>"; return; }
+    if (!L.length) { corpo.innerHTML = "<div class='card p14'><b>Ainda não há preços guardados.</b><p class='mut'>Carregue o PDF «Alterações Preços» que a Repsol envia ao sábado (📄 aqui em cima ou 📥 Carregar no cabeçalho).</p></div>"; return; }
     PRE_CAMPOS = camposDe(L);
     var h = "", pend = L.filter(function (x) { return x.estado !== "comunicado"; }).sort(function (a, b) { return a.dia < b.dia ? -1 : 1; });
     pend.forEach(function (x) { h += quadroENSE(x, L); });
-    h += "<div class='card' style='padding:14px'><h2>📋 Histórico de preços <span class='mut' style='font-weight:400;font-size:13px'>Preço Reduzido c/IVA, €/L</span></h2><div class='sc'><table><thead><tr><th class='l'>Em vigor</th>" +
+    h += "<div class='card p14'><h2>📋 Histórico de preços <span class='mut' style='font-weight:400;font-size:13px'>Preço Reduzido c/IVA, €/L</span></h2><div class='sc'><table><thead><tr><th class='l'>Em vigor</th>" +
       PRE_CAMPOS.map(function (c) { return "<th>" + esc(PRE_CURTO[c]) + "</th>"; }).join("") + "<th class='l'>ENSE</th><th></th></tr></thead><tbody>" +
       L.map(function (x, i) { var p = porCampo(x.produtos), a = L[i + 1] ? porCampo(L[i + 1].produtos) : {};
         return "<tr><td class='l'>" + dmy(x.dia) + " " + esc(x.hora || "") + "</td>" + PRE_CAMPOS.map(function (c) { var d = a[c] != null && p[c] != null ? p[c] - a[c] : null;
@@ -86,15 +86,15 @@ function quadroENSE(x, L) {
     "<div class='sc'><table><thead><tr><th class='l'>Campo na ENSE</th><th>Escrever</th><th>Semana anterior</th><th>Diferença</th><th class='l'>No PDF da Repsol</th></tr></thead><tbody>" +
     PRE_CAMPOS.map(function (c) { var pr = (x.produtos || []).find(function (y) { return y.ense === c; }) || {}, d = p[c] != null && a[c] != null ? p[c] - a[c] : null;
       return "<tr><td class='l'>" + esc(c) + "</td><td class='n'><b>" + m4(p[c]) + "</b></td><td class='n'>" + m3(a[c]) + "</td><td class='n'>" + (d == null ? "—" : (d > 0 ? "+" : "") + m3(d)) + "</td><td class='l'>" + esc(pr.pdf || "—") + " <small class='mut'>ref. " + m3(pr.ref) + "</small></td></tr>"; }).join("") +
-    "</tbody></table></div>" + (avisos.length ? avisos.map(function (t) { return "<div class='aviso' style='margin-top:6px'>⚠ " + esc(t) + "</div>"; }).join("") : "<div class='msgOk' style='margin-top:6px'>✔ Todos os campos com preço; variações normais face à semana anterior.</div>") +
-    (ADMIN ? octanEstado(x) + "<div class='bar' style='margin-top:8px'>" + octanBotao(x) + "<button class='btn' data-com='" + x.dia + "'>✔ Já gravei na ENSE</button></div>" : "") + "</div>";
+    "</tbody></table></div>" + (avisos.length ? avisos.map(function (t) { return "<div class='aviso mt6'>⚠ " + esc(t) + "</div>"; }).join("") : "<div class='msgOk mt6'>✔ Todos os campos com preço; variações normais face à semana anterior.</div>") +
+    (ADMIN ? octanEstado(x) + "<div class='bar mt8'>" + octanBotao(x) + "<button class='btn' data-com='" + x.dia + "'>✔ Já gravei na ENSE</button></div>" : "") + "</div>";
 }
 
 /* OCTAN AI: a aprovação aqui autoriza UMA gravação na ENSE; o PC grava na volta seguinte (6h-23h59, de 2 em 2 horas desde 21/11/2026) ou às 00:30 (16/11/2026). */
 function octanEstado(x) {
-  if (x.ense_erro) return "<div class='bad' style='margin-top:6px'>❌ O OCTAN AI não confirmou a gravação: " + esc(x.ense_erro) + "<br>Vê na ENSE se ficou gravado antes de tentar outra vez.</div>";
-  if (x.ense_tentado_em) return "<div class='aviso' style='margin-top:6px'>⏳ O OCTAN AI está a gravar na ENSE.</div>";
-  if (x.aprovado_em) return "<div class='aviso' style='margin-top:6px'>⏳ Aprovado por " + esc(x.aprovado_por || "") + ". O OCTAN AI grava na ENSE na próxima volta (de dia, de 2 em 2 horas; à noite às 00:30), com o PC ligado.</div>";
+  if (x.ense_erro) return "<div class='bad mt6'>❌ O OCTAN AI não confirmou a gravação: " + esc(x.ense_erro) + "<br>Vê na ENSE se ficou gravado antes de tentar outra vez.</div>";
+  if (x.ense_tentado_em) return "<div class='aviso mt6'>⏳ O OCTAN AI está a gravar na ENSE.</div>";
+  if (x.aprovado_em) return "<div class='aviso mt6'>⏳ Aprovado por " + esc(x.aprovado_por || "") + ". O OCTAN AI grava na ENSE na próxima volta (de dia, de 2 em 2 horas; à noite às 00:30), com o PC ligado.</div>";
   return "";
 }
 function octanBotao(x) {

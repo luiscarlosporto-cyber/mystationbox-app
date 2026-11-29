@@ -204,7 +204,7 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
 .pto-cp{display:grid;gap:3px;font-size:13px;color:var(--mut)}.pto-cp input{font-size:16px;padding:8px;border:1px solid var(--bd);border-radius:8px;color:var(--fg)}
 #ptoHoras input{font-size:15px;padding:5px;border:1px solid var(--bd);border-radius:6px}
 </style>
-<link rel="stylesheet" href="beta/beta.css?v=26148cc6">
+<link rel="stylesheet" href="beta/beta.css?v=3a85c840">
 </head>
 <body>
 <script src="abertura.js"></script>
@@ -213,7 +213,7 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
 <section id="vLogin" hidden>
   <div class="wrap"><form class="login" id="fLogin">
     <h1><img src="logo.svg" alt=""><picture><source srcset="marca_clara.png" media="(prefers-color-scheme: dark)"><img class="wm" src="marca_escura.png" alt="mystationbox®"></picture></h1>
-    <p class="mut" style="margin:0">Entre com a mesma conta do Stock Tabaco.</p>
+    <p class="mut m0">Entre com a mesma conta do Stock Tabaco.</p>
     <label>Email<input id="lEmail" type="email" autocomplete="username" required></label>
     <label>Palavra-passe<input id="lPass" type="password" autocomplete="current-password" required></label>
     <button class="btn p" id="lBtn" type="submit">Entrar</button>
@@ -247,92 +247,92 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
   <div id="v-pre" class="v" hidden>
     <div class="bar"><button class="btn p adm" id="bPre">📄 Carregar PDF de preços da Repsol</button><input type="file" id="fPre" accept="application/pdf,.pdf" hidden></div>
     <div id="preMsg" hidden></div>
-    <div id="preCorpo" style="display:grid;gap:12px"></div>
+    <div class="pilha" id="preCorpo"></div>
   </div>
 
   <!-- COMPRAS: DIGITALIZAR FATURAS DE FORNECEDORES -->
   <div id="v-dig" class="v" hidden>
     <div class="bar"><button class="btn p" id="bDigFoto">📷 Fotografar fatura</button><button class="btn" id="bDig">📄 Escolher PDF ou imagem</button><input type="file" id="fDigFoto" accept="image/*" capture="environment" hidden><input type="file" id="fDig" accept="application/pdf,.pdf,image/*" hidden></div>
-    <p class="mut" style="margin:0;font-size:13px">M.Cunha e Vendeiro. Uma fatura de cada vez, inteira, direita e com boa luz.</p>
-    <div id="digCorpo" style="display:grid;gap:12px"></div>
+    <p class="mut nota">M.Cunha e Vendeiro. Uma fatura de cada vez, inteira, direita e com boa luz.</p>
+    <div class="pilha" id="digCorpo"></div>
   </div>
 
   <!-- GESTÃO: AVISOS DO OCTAN AI -->
   <div id="v-avi" class="v" hidden>
-    <div id="aviCorpo" style="display:grid;gap:12px"></div>
+    <div class="pilha" id="aviCorpo"></div>
   </div>
 
   <!-- RESULTADOS: CONTA DO MÊS (receitas − despesas por famílias) -->
   <div id="v-cdm" class="v" hidden>
     <div class="bar"><button class="btn" id="cdmAnt">‹</button><input type="month" id="cdmMes"><button class="btn" id="cdmSeg">›</button></div>
-    <div id="cdmCorpo" style="display:grid;gap:12px"></div>
+    <div class="pilha" id="cdmCorpo"></div>
   </div>
 
   <!-- RELATÓRIOS: LUCRO -->
   <div id="v-luc" class="v" hidden>
     <div class="bar"><button class="btn" id="lAnt">‹</button><input type="month" id="lMes"><button class="btn" id="lSeg">›</button><button class="btn p adm" id="bCbos">📄 Turno por formas de cobrança mensal</button><input type="file" id="fCbos" accept="application/pdf,.pdf" hidden><button class="btn" id="bLucPdf">📄 PDF do relatório</button></div>
     <div id="lucMsg" hidden></div>
-    <div id="lucCorpo" style="display:grid;gap:12px"></div>
+    <div class="pilha" id="lucCorpo"></div>
   </div>
 
   <!-- VENDAS: RELATÓRIO DE VENDAS POR ARTIGO (EXCEL) -->
   <div id="v-va" class="v" hidden>
     <div class="bar"><button class="btn p adm" id="bVa">📄 Carregar relatório de vendas (Excel)</button><input type="file" id="fVa" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden></div>
     <div id="vaMsg" hidden></div>
-    <div id="vaCorpo" style="display:grid;gap:12px"></div>
+    <div class="pilha" id="vaCorpo"></div>
   </div>
   <!-- COMPRAS: ENTRADA DE COMBUSTÍVEL -->
   <div id="v-comb" class="v" hidden>
     <div class="bar"><button class="btn" id="cAnt">‹</button><input type="month" id="cMes"><button class="btn" id="cSeg">›</button></div>
-    <div id="combCorpo" style="display:grid;gap:12px"></div>
+    <div class="pilha" id="combCorpo"></div>
   </div>
   <!-- GESTÃO: MAPA DE KMS DO GERENTE -->
   <div id="v-kms" class="v" hidden>
     <div class="bar"><button class="btn" id="kAnt">‹</button><input type="month" id="kMes"><button class="btn" id="kSeg">›</button></div>
-    <div id="kmsCorpo" style="display:grid;gap:12px"></div>
+    <div class="pilha" id="kmsCorpo"></div>
   </div>
   <!-- TESOURARIA: DESPESAS -->
-  <div id="v-dsp" class="v" hidden><div id="dspCorpo" style="display:grid;gap:12px"></div></div>
+  <div id="v-dsp" class="v" hidden><div class="pilha" id="dspCorpo"></div></div>
   <!-- TESOURARIA: BANCO (EXTRATOS) -->
-  <div id="v-ban" class="v" hidden><div id="banCorpo" style="display:grid;gap:12px"></div></div>
+  <div id="v-ban" class="v" hidden><div class="pilha" id="banCorpo"></div></div>
   <!-- DESEMPENHO: LIVRO DE MOVIMENTOS (NÚCLEO FINANCEIRO) -->
-  <div id="v-liv" class="v" hidden><div id="nucCorpo" style="display:grid;gap:12px"></div></div>
+  <div id="v-liv" class="v" hidden><div class="pilha" id="nucCorpo"></div></div>
   <!-- CONTROLO: FRAUDE (VENDAS POR COLABORADOR) -->
   <div id="v-fcm" class="v" hidden><div id="fcmCorpo"></div></div>
   <div id="v-rgr" class="v" hidden><div id="rgrCorpo"></div></div>
-  <div id="v-fra" class="v" hidden><div id="fraCorpo" style="display:grid;gap:14px"></div></div>
+  <div id="v-fra" class="v" hidden><div class="pilha14" id="fraCorpo"></div></div>
   <!-- GESTÃO: ACORDOS DE DÍVIDA (só administrador) -->
-  <div id="v-div" class="v" hidden><div id="divCorpo" style="display:grid;gap:14px"></div></div>
+  <div id="v-div" class="v" hidden><div class="pilha14" id="divCorpo"></div></div>
   <!-- COMBUSTÍVEL: REDUÇÃO REPSOL (16/11/2026) -->
-  <div id="v-red" class="v" hidden><div id="redCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-fad" class="v" hidden><div id="fadCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-cdv" class="v" hidden><div id="cdvCorpo" style="display:grid;gap:14px"></div></div>
+  <div id="v-red" class="v" hidden><div class="pilha14" id="redCorpo"></div></div>
+  <div id="v-fad" class="v" hidden><div class="pilha14" id="fadCorpo"></div></div>
+  <div id="v-cdv" class="v" hidden><div class="pilha14" id="cdvCorpo"></div></div>
   <!-- EQUIPA: PONTO DIGITAL (25/11/2026) -->
   <div id="v-avn" class="v" hidden><div id="avnCorpo"></div></div>
   <div id="v-avg" class="v" hidden><div id="avgCorpo"></div></div>
-  <div id="v-pto" class="v" hidden><div id="ptoCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-ptg" class="v" hidden><div id="ptgCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-ptf" class="v" hidden><div id="ptfCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-col" class="v" hidden><div id="colCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-per" class="v" hidden><div id="perCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-far" class="v" hidden><div id="farCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-fdm" class="v" hidden><div id="fdmCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-fsc" class="v" hidden><div id="fscCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-fsa" class="v" hidden><div id="fsaCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-seg" class="v" hidden><div id="segCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-art" class="v" hidden><div id="artCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-fal" class="v" hidden><div id="falCorpo" style="display:grid;gap:14px"></div></div>
-  <div id="v-sug" class="v" hidden><div id="sugCorpo" style="display:grid;gap:14px"></div></div>
+  <div id="v-pto" class="v" hidden><div class="pilha14" id="ptoCorpo"></div></div>
+  <div id="v-ptg" class="v" hidden><div class="pilha14" id="ptgCorpo"></div></div>
+  <div id="v-ptf" class="v" hidden><div class="pilha14" id="ptfCorpo"></div></div>
+  <div id="v-col" class="v" hidden><div class="pilha14" id="colCorpo"></div></div>
+  <div id="v-per" class="v" hidden><div class="pilha14" id="perCorpo"></div></div>
+  <div id="v-far" class="v" hidden><div class="pilha14" id="farCorpo"></div></div>
+  <div id="v-fdm" class="v" hidden><div class="pilha14" id="fdmCorpo"></div></div>
+  <div id="v-fsc" class="v" hidden><div class="pilha14" id="fscCorpo"></div></div>
+  <div id="v-fsa" class="v" hidden><div class="pilha14" id="fsaCorpo"></div></div>
+  <div id="v-seg" class="v" hidden><div class="pilha14" id="segCorpo"></div></div>
+  <div id="v-art" class="v" hidden><div class="pilha14" id="artCorpo"></div></div>
+  <div id="v-fal" class="v" hidden><div class="pilha14" id="falCorpo"></div></div>
+  <div id="v-sug" class="v" hidden><div class="pilha14" id="sugCorpo"></div></div>
   <!-- RELATÓRIOS: ENSE MENSAL -->
   <div id="v-ense" class="v" hidden>
     <div class="bar"><button class="btn" id="eAnt">‹</button><input type="month" id="eMes"><button class="btn" id="eSeg">›</button><button class="btn p" id="bEnsePdf">📄 Gerar PDF para a ENSE</button></div>
     <div class="bar adm"><button class="btn" id="bFF">📥 Folha de fecho turno mensal</button><input type="file" id="fFF" accept="application/pdf,.pdf" hidden><button class="btn" id="bFC">📥 Turno por formas de cobrança mensal</button><input type="file" id="fFC" accept="application/pdf,.pdf" hidden></div>
     <div id="enseMsg" hidden></div>
-    <div id="enseCorpo" style="display:grid;gap:12px"></div>
+    <div class="pilha" id="enseCorpo"></div>
   </div>
 
   <!-- GESTÃO: MARGENS E CUSTOS -->
-  <div id="v-mrg" class="v" hidden><div id="mrgCorpo" style="display:grid;gap:12px"></div></div>
+  <div id="v-mrg" class="v" hidden><div class="pilha" id="mrgCorpo"></div></div>
 
   <!-- GESTÃO: EQUIPA -->
   <div id="v-ges" class="v" hidden></div>
@@ -362,7 +362,7 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
   <!-- SAÍDAS -->
   <div id="v-sai" class="v" hidden>
     <h2>Saídas de caixa por entregar</h2>
-    <p class="mut" style="margin:0;font-size:14px">Já contam no numerário do turno. Aqui fica o controlo até serem entregues.</p>
+    <p class="mut nota14">Já contam no numerário do turno. Aqui fica o controlo até serem entregues.</p>
     <div class="sc"><table><thead><tr><th>Dia</th><th class="l">Turno</th><th>Valor</th><th class="l">Nota</th><th></th></tr></thead><tbody id="sT"></tbody></table></div>
   </div>
 
@@ -372,8 +372,8 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
     <div class="sc"><table><thead><tr><th>Funcionário</th><th>Turnos</th><th>Vendas</th><th>Diferença</th><th>Maior falta</th></tr></thead><tbody id="fT"></tbody></table></div>
     <section id="equipa" hidden style="display:grid;gap:10px">
       <div class="bar"><h2 style="margin-right:auto">🔐 Contas de acesso</h2><button class="btn p" id="eqBtnNovo">+ Novo funcionário</button></div>
-      <p class="mut" style="margin:0;font-size:14px">Cada pessoa entra com o seu email e palavra-passe, no mystationbox (caixa, stock e encomendas). <b>Funcionário</b>: consulta e conta tabaco. <b>Administrador</b>: regista, corrige, importa e aprova. Toque no nome de uma pessoa para mudar os dados ou criar uma palavra-passe nova.</p>
-      <div id="eqNovo" class="card" hidden style="padding:12px"></div>
+      <p class="mut nota14">Cada pessoa entra com o seu email e palavra-passe, no mystationbox (caixa, stock e encomendas). <b>Funcionário</b>: consulta e conta tabaco. <b>Administrador</b>: regista, corrige, importa e aprova. Toque no nome de uma pessoa para mudar os dados ou criar uma palavra-passe nova.</p>
+      <div id="eqNovo" class="card p12" hidden></div>
       <div id="eqEdita" class="card" hidden style="padding:12px;border:2px solid var(--laranja)"></div>
       <div id="eqMsg" style="font-size:14px"></div>
       <div class="sc"><table class="hist"><thead><tr><th>Nome</th><th>Email</th><th>Função</th><th>Estação</th><th>Estado</th><th></th></tr></thead><tbody id="eqLista"></tbody></table></div>
@@ -385,12 +385,12 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
     <div class="bar"><button class="btn" id="rAnt">‹</button><input type="month" id="rMes"><button class="btn" id="rSeg">›</button><button class="btn p adm" id="bPdf">📄 Carregar PDF da Repsol</button><input type="file" id="fPdf" accept="application/pdf" multiple hidden><button class="btn adm" id="bTransf" title="Excel dos créditos MB (484…) e Solred (422…/822…) pagos por transferência">🏦 Créditos por transferência (Excel)</button><input type="file" id="fTransf" accept=".xlsx,.xls" hidden></div>
     <div id="repProg" hidden class="aviso"></div>
     <section class="totem" id="mbTotem"></section>
-    <div id="repDocs" style="display:grid;gap:12px"></div>
-    <div id="repChecks" style="display:grid;gap:6px"></div>
+    <div class="pilha" id="repDocs"></div>
+    <div class="pilha6" id="repChecks"></div>
   </div>
 
   <!-- TABACO (consulta da app Stock Tabaco) -->
-  <div id="v-tab" class="v" hidden><div id="tabCorpo" style="display:grid;gap:12px"></div></div>
+  <div id="v-tab" class="v" hidden><div class="pilha" id="tabCorpo"></div></div>
 
   <!-- HISTÓRICO -->
   <div id="v-his" class="v" hidden>
@@ -649,13 +649,14 @@ entrar().catch(function(e){$("#vLogin").hidden=false;$("#lErro").textContent=fal
 <script src="fecho_mes_regras.js"></script>
 <script src="fecho_mes.js"></script>
 <script src="definicoes.js"></script>
-<script src="beta/beta.js?v=65b7e58d"></script>
+<script src="cartoes.js"></script>
+<script src="beta/beta.js?v=ef2800db"></script>
 <script src="beta/painel_regras.js?v=289e29c3"></script>
-<script src="beta/painel.js?v=7c636cd2"></script>
-<script src="beta/paginas.js?v=f89683a4"></script>
+<script src="beta/painel.js?v=d9318ef2"></script>
+<script src="beta/paginas.js?v=5c78fa98"></script>
 <script src="beta/horario_regras.js?v=870cde57"></script>
 <script src="beta/horario_gerar.js?v=cb8777a1"></script>
-<script src="beta/horario.js?v=a432755e"></script>
+<script src="beta/horario.js?v=7c66e665"></script>
 <script src="areas.js"></script>
 <script>$$("#tabSub button").forEach(function(b){b.onclick=function(){tabaco(b.dataset.t)}});$("#eqBtnNovo").onclick=formNovo;</script>
 </body>

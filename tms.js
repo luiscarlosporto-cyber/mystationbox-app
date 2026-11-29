@@ -34,7 +34,7 @@ async function importarTMS(f) {
     if (g.error) throw g.error;
     status(true, "Fecho TMS de " + r.mes + " importado ✓");
     $("#tMes").value = r.mes; carregarTMS();
-  } catch (e) { box.innerHTML = "<div class='card bad' style='padding:12px'>⚠ " + esc(falhou(e)) + "</div>"; }
+  } catch (e) { box.innerHTML = "<div class='card bad p12'>⚠ " + esc(falhou(e)) + "</div>"; }
 }
 
 /* Fechos que chegaram por email (10/11/2026): o OCTAN AI entrega o .csv em msb_tms_email e aqui lê-se com o mesmo leitor e as
@@ -121,13 +121,13 @@ function desenharTMS(t, L, m) {
     ["💶 Numerário", "EFECTIVO − devoluções", s.num_c, soma("num_c"), fmt, true]
   ];
   var h = "<div class='card' style='padding:12px;display:grid;gap:10px;border-top:4px solid var(--laranja)'>" +
-    "<div class='bar' style='justify-content:space-between'><h2 style='margin:0'>🧾 Fecho mensal do TMS · comércio " + esc(r.comercio) + "</h2>" + (t.original ? "<button class='mini' id='tmsOrig'>Ver ficheiro original</button>" : "") + "</div>" +
-    "<div class='mut' style='font-size:13px'>Fechos de operador de " + dataHora(r.desde) + " a " + dataHora(r.ate) + " → turnos de <b>" + dmy(P.de.dia).slice(0, 5) + " " + P.de.turno.toUpperCase() + "</b> a <b>" + dmy(P.ate.dia).slice(0, 5) + " " + P.ate.turno.toUpperCase() + "</b> (" + nT + " turnos; " + L.length + " registados) · remessas " + (r.remessa[0] || "?") + "–" + (r.remessa[1] || "?") + "</div>";
+    "<div class='bar' style='justify-content:space-between'><h2 class='m0'>🧾 Fecho mensal do TMS · comércio " + esc(r.comercio) + "</h2>" + (t.original ? "<button class='mini' id='tmsOrig'>Ver ficheiro original</button>" : "") + "</div>" +
+    "<div class='mut f13'>Fechos de operador de " + dataHora(r.desde) + " a " + dataHora(r.ate) + " → turnos de <b>" + dmy(P.de.dia).slice(0, 5) + " " + P.de.turno.toUpperCase() + "</b> a <b>" + dmy(P.ate.dia).slice(0, 5) + " " + P.ate.turno.toUpperCase() + "</b> (" + nT + " turnos; " + L.length + " registados) · remessas " + (r.remessa[0] || "?") + "–" + (r.remessa[1] || "?") + "</div>";
   if (falta.length) h += "<div class='aviso'><p>⚠ Faltam <b>" + falta.length + " turnos</b> no registo deste período, por isso as somas ainda não podem bater certo: " + esc(falta.slice(0, 12).join(", ")) + (falta.length > 12 ? "…" : "") + "</p></div>";
   h += "<div class='sc'><table><thead><tr><th class='l'>O quê</th><th>TMS</th><th>Registos diários</th><th>Diferença</th><th class='l'>Estado</th></tr></thead><tbody>" +
-    linhas.map(function (x) { var d = x[3] - x[2]; return "<tr><td class='l'><b>" + x[0] + "</b><div class='mut' style='font-size:12px'>" + x[1] + "</div></td><td class='n'>" + x[4](x[2]) + "</td><td class='n'>" + x[4](x[3]) + "</td><td class='n'>" + sinal(d) + "</td><td class='l'>" + estado(d, x[5]) + "</td></tr>"; }).join("") +
-    "<tr><td class='l'><b>🏷️ Desconto imediato</b><div class='mut' style='font-size:12px'>descontos − reembolsos · " + litros(s.desconto_cl) + "</div></td><td class='n'>" + fmt(s.desconto_c) + "</td><td class='n mut'>não se regista por turno</td><td></td><td class='l'><span class='b'>ℹ️ só informação</span></td></tr>" +
-    "<tr><td class='l'><b>📱 My Repsol</b><div class='mut' style='font-size:12px'>pagamentos com saldo My Repsol − devoluções</div></td><td class='n'>" + fmt(s.myrepsol_c) + "</td><td class='n mut'>—</td><td></td><td class='l'><span class='b'>ℹ️ só informação</span></td></tr>" +
+    linhas.map(function (x) { var d = x[3] - x[2]; return "<tr><td class='l'><b>" + x[0] + "</b><div class='mut f12'>" + x[1] + "</div></td><td class='n'>" + x[4](x[2]) + "</td><td class='n'>" + x[4](x[3]) + "</td><td class='n'>" + sinal(d) + "</td><td class='l'>" + estado(d, x[5]) + "</td></tr>"; }).join("") +
+    "<tr><td class='l'><b>🏷️ Desconto imediato</b><div class='mut f12'>descontos − reembolsos · " + litros(s.desconto_cl) + "</div></td><td class='n'>" + fmt(s.desconto_c) + "</td><td class='n mut'>não se regista por turno</td><td></td><td class='l'><span class='b'>ℹ️ só informação</span></td></tr>" +
+    "<tr><td class='l'><b>📱 My Repsol</b><div class='mut f12'>pagamentos com saldo My Repsol − devoluções</div></td><td class='n'>" + fmt(s.myrepsol_c) + "</td><td class='n mut'>—</td><td></td><td class='l'><span class='b'>ℹ️ só informação</span></td></tr>" +
     "</tbody></table></div>" +
     "<p class='mut' style='font-size:12px;margin:0'>O período do TMS acompanha os fechos do operador no fim do turno, por isso compara-se com esses turnos exatos (pode incluir o último dia do mês anterior). Diferenças só se resolvem com decisão humana: a app mostra, não corrige. O numerário fica só como informação até se confirmar que o TMS regista todo o dinheiro do posto.</p>";
   h += "<details class='grp'><summary>✅ Contas do próprio ficheiro (" + r.verificacoes.length + ")</summary>" + r.verificacoes.map(linhaVerif).join("") + "</details>";
