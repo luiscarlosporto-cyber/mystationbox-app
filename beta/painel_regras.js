@@ -103,16 +103,16 @@
   function avariaNumero(a) { return AV ? AV.numeroTxt(a.estacao, a.numero, a.ano) : String(a.numero); }
   function pendencias(F, hoje, loja) {
     var L = [], conta = function (lista, filtro) { var n = {}; (lista || []).filter(filtro).forEach(function (x) { n[x.estacao] = (n[x.estacao] || 0) + 1; }); return n; };
-    var junta = function (lista, filtro, o, um, varios, p) {
-      var n = conta(lista, filtro); Object.keys(n).sort().forEach(function (e) { L.push({o: o, t: n[e] + " " + (n[e] === 1 ? um : varios), s: loja(e), e: e, p: p, b: "Ver"}); });
+    var junta = function (lista, filtro, o, um, varios, p, u) {
+      var n = conta(lista, filtro); Object.keys(n).sort().forEach(function (e) { L.push({o: o, u: u || 0, t: n[e] + " " + (n[e] === 1 ? um : varios), s: loja(e), e: e, p: p, b: "Ver"}); });
     };
     (F.av || []).filter(function (a) { return a.estado !== "concluida" && (a.prioridade === "critica" || a.prioridade === "alta"); }).forEach(function (a) {
-      L.push({o: a.prioridade === "critica" ? 0 : 1, t: "Avaria " + (a.prioridade === "critica" ? "crítica" : "urgente") + ": " + a.titulo, s: loja(a.estacao) + " · " + avariaNumero(a), e: a.estacao, p: "avg", b: "Ver", avaria: avariaNumero(a)});   // avaria: abre a ficha (29/11/2026)
+      L.push({o: a.prioridade === "critica" ? 0 : 1, t: "Avaria " + (a.prioridade === "critica" ? "crítica" : "urgente") + ": " + a.titulo, s: loja(a.estacao) + " · " + avariaNumero(a), e: a.estacao, p: "avg", b: "Ver", avaria: avariaNumero(a), d: a.criado_em || null});   // avaria: abre a ficha (29/11/2026)
     });
     junta(F.av, function (a) { return a.estado !== "concluida" && a.prioridade !== "critica" && a.prioridade !== "alta"; }, 3, "avaria aberta", "avarias abertas", "avg");
-    junta(F.oc, function (x) { return x.estado === "justificada"; }, 1, "ocorrência do ponto por validar", "ocorrências do ponto por validar", "ptg");
+    junta(F.oc, function (x) { return x.estado === "justificada"; }, 1, "ocorrência do ponto por validar", "ocorrências do ponto por validar", "ptg", 1);
     junta(F.oc, function (x) { return x.estado === "aberta" && x.dia < hoje; }, 3, "ocorrência do ponto sem justificação", "ocorrências do ponto sem justificação", "ptg");
-    junta(F.fat, function (x) { return x.estado === "com_diferencas"; }, 1, "fatura com diferenças", "faturas com diferenças", "fad");
+    junta(F.fat, function (x) { return x.estado === "com_diferencas"; }, 1, "fatura com diferenças", "faturas com diferenças", "fad", 1);
     junta(F.fat, function (x) { return x.estado === "por_ler" || x.estado === "por_confirmar"; }, 2, "fatura por conferir", "faturas por conferir", "fad");
     junta(F.dsp, function (x) { return x.estado === "por_confirmar"; }, 2, "despesa por confirmar", "despesas por confirmar", "dsp");
     junta(F.dsp, function (x) { return x.estado === "por_preencher"; }, 3, "despesa por preencher", "despesas por preencher", "dsp");
@@ -152,6 +152,32 @@
     Object.keys(fora).forEach(function (id) { L.push({k: 9999, nome: nome(+id), turno: "", horas: "", tom: "az", txt: "Picou sem estar no horário · " + (fora[id].tipo === "saida" ? "saída" : "entrada") + " às " + hh(fora[id].hora)}); });
     return L.map(function (x) { return {nome: x.nome, turno: x.turno, horas: x.horas, tom: x.tom, txt: x.txt}; });
   }
-  var PN = {caixaDias: caixaDias, equipaDia: equipaDia, pendencias: pendencias, avariaNumero: avariaNumero, octan: octan, copiaAtrasada: copiaAtrasada, ense: ense, avisoAprovado: avisoAprovado, totaisFam: totaisFam, serieFam: serieFam, diasMes: diasMes, ultimoDia: ultimoDia, serie: serie, aLer: aLer, pedir: pedir, escala: escala, ritmo: ritmo, formas: formas};
+  /* Sino e Painel com lógica (dono, 29/11/2026, «publica»). Três tipos: tarefa (resolve-se na página dela e só aí sai),
+     aviso (o OCTAN AI informa; sai quando se lê) e técnico (erros da app, sinal do PC: não contam). O sino conta as NOVIDADES:
+     tarefas e avisos cuja chave ainda não foi vista ao abrir o sino; o número do Painel conta as tarefas por resolver (vermelho só
+     se houver urgentes). Adiar: a tarefa sai das contas até ao dia escolhido (não se apaga). vistos = [chaves]; adiadas = {chave: "AAAA-MM-DD"}. */
+  function tipoPend(x) { return x.tec ? "tecnico" : x.arq ? "aviso" : "tarefa"; }
+  function urgente(x) { return !!x.u || x.o < 1; }
+  function chavePend(x) { return [x.p || "", x.e || "", x.t || ""].join("|"); }
+  function adiada(x, adiadas, hoje) { var d = (adiadas || {})[chavePend(x)]; return !!d && d > hoje; }
+  function contarPend(L, vistos, adiadas, hoje) {
+    var V = {}; (vistos || []).forEach(function (k) { V[k] = 1; });
+    var c = {sino: 0, painel: 0, urgentes: 0, adiadas: 0};
+    (L || []).forEach(function (x) {
+      var t = tipoPend(x);
+      if (t === "tecnico") return;
+      if (adiada(x, adiadas, hoje)) { c.adiadas++; return; }
+      if (!V[chavePend(x)]) c.sino++;
+      if (t === "tarefa") { c.painel++; if (urgente(x)) c.urgentes++; }
+    });
+    return c;
+  }
+  function idade(iso, agora) {
+    if (!iso) return "";
+    var dia = function (t) { return new Date(t).toLocaleDateString("sv-SE", {timeZone: "Europe/Lisbon"}); };
+    var n = Math.round((Date.parse(dia(agora)) - Date.parse(dia(Date.parse(iso)))) / 864e5);
+    return n <= 0 ? "hoje" : n === 1 ? "ontem" : "há " + n + " dias";
+  }
+  var PN = {tipoPend: tipoPend, urgente: urgente, chavePend: chavePend, adiada: adiada, contarPend: contarPend, idade: idade, caixaDias: caixaDias, equipaDia: equipaDia, pendencias: pendencias, avariaNumero: avariaNumero, octan: octan, copiaAtrasada: copiaAtrasada, ense: ense, avisoAprovado: avisoAprovado, totaisFam: totaisFam, serieFam: serieFam, diasMes: diasMes, ultimoDia: ultimoDia, serie: serie, aLer: aLer, pedir: pedir, escala: escala, ritmo: ritmo, formas: formas};
   if (typeof module !== "undefined" && module.exports) module.exports = PN; else raiz.PN = PN;
 })(this);
