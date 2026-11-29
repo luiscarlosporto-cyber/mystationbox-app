@@ -20,6 +20,7 @@
     o: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
     w: '<path d="M14.7 6.3a4 4 0 0 0 5 5l-8.4 8.4a2.1 2.1 0 0 1-3-3z"/><path d="M14.7 6.3 17 4l3 3-2.3 2.3"/>',
     q: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    j: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
     y: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
     e: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     n: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -54,6 +55,8 @@
       "<div class='fim'><span id='bQuem'></span><button id='bRec' title='Recolher o menu'>" + ic("r") + "<span class='tx'>Recolher menu</span></button></div>";
     topo.id = "bTopo";
     topo.innerHTML = "<div id='bCam'></div><button id='bBusca' aria-label='Procurar'>" + ic("b") + "<span>Procurar</span><kbd>Ctrl K</kbd></button><button id='bNovo' aria-haspopup='menu'>" + ic("m") + "<span>Novo</span></button>";
+    /* Carregar sempre à mão (Bloco 2, 29/11/2026): o mesmo reconhecimento de Documentos → Carregar; no computador também se pode largar ficheiros em qualquer ecrã */
+    if (ADMIN && !window.GESTOR) { var bc = document.createElement("button"); bc.id = "bCarr"; bc.setAttribute("aria-label", "Carregar ficheiros"); bc.innerHTML = ic("j") + "<span>Carregar</span>"; topo.insertBefore(bc, $("#bNovo")); bc.onclick = function () { $("#fCarregar").click(); }; ligarLargar(); }
     var main = app.querySelector("main"), chips = document.createElement("div"), barra = document.createElement("nav");
     chips.id = "bChips"; barra.id = "bBarra"; barra.setAttribute("aria-label", "Áreas");
     app.insertBefore(lat, app.firstChild); app.insertBefore(topo, main); app.insertBefore(chips, main); app.appendChild(barra);
@@ -128,7 +131,8 @@
     }).join("");
     $("#bCam").innerHTML = "<span class='ar'>" + nomeArea(a) + "</span><span class='sep ar'> › </span>" + (grp ? "<span class='ar'>" + grp.n + "</span><span class='sep ar'> › </span>" : "") + "<b>" + (atual ? atual[1] : "") + "</b>";
     var tabs = $("#bTabs"), noG = grp ? grp.p.filter(function (k) { return ps.some(function (p) { return p[0] === k; }); }) : [];
-    tabs.innerHTML = noG.length > 1 ? noG.map(function (k) { var p = ps.find(function (x) { return x[0] === k; }); return "<button data-p='" + k + "' role='tab' aria-selected='" + (k === pg) + "'" + (k === pg ? " class='on'" : "") + ">" + p[1] + "</button>"; }).join("") : "";
+    tabs.innerHTML = noG.length > 1 ? noG.map(function (k) { var p = ps.find(function (x) { return x[0] === k; }); return "<button data-p='" + k + "' role='tab' aria-selected='" + (k === pg) + "'" + (k === pg ? " class='on'" : "") + ">" + p[1] + "</button>"; }).join("") +
+      (MENU.fontes && MENU.fontes[pg] ? "<small class='bFonte'>" + MENU.fontes[pg] + "</small>" : "") : "";
     var chips = $("#bChips");
     chips.innerHTML = ps.length > 1 && a.id !== "col" ? itens.map(function (p) { return "<button data-p='" + p[0] + "'" + (emFoco(p) ? " class='on'" : "") + ">" + rotulo(p) + "</button>"; }).join("") : "";
     var on = chips.querySelector(".on"); if (on) chips.scrollLeft = Math.max(0, on.offsetLeft - 40);
@@ -140,6 +144,17 @@
     document.title = (DUAS.indexOf(pg) < 0 ? estInfo(EST).s + " · " : "") + (atual ? atual[1] + " · " : "") + "mystationbox";
   }
 
+  function ligarLargar() {
+    if (document.__msbLargar) return; document.__msbLargar = 1;
+    var tem = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0; };
+    var marca = function (on) { document.body.classList.toggle("b-largar", on); };
+    document.addEventListener("dragover", function (e) { if (!tem(e) || e.defaultPrevented) return; e.preventDefault(); marca(true); });
+    document.addEventListener("dragleave", function (e) { if (!e.relatedTarget) marca(false); });
+    document.addEventListener("drop", function (e) {   // as zonas próprias das páginas (Carregar, Avarias…) tratam o ficheiro primeiro e marcam o evento
+      marca(false); if (!tem(e) || e.defaultPrevented || (e.target.closest && e.target.closest("input[type=file],label"))) return; e.preventDefault();
+      var fs = Array.from(e.dataTransfer.files || []); if (fs.length && window.carregarFicheiros) carregarFicheiros(fs);
+    });
+  }
   function fecharTudo() { ["#bNovoM", "#bPesq", "#bMais"].forEach(function (s) { var e = $(s); if (e) e.remove(); }); }
 
   /* ---- sem emoji no conteúdo: tira-os do texto que as páginas escrevem. Fica ✔ e ⚠, que dizem o estado;
