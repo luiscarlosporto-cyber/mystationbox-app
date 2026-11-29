@@ -162,7 +162,7 @@ async function carregarSugeridas() {
    Antes da migração 20261129_msb_fornecedores as tabelas não existem: a página continua a funcionar, só sem a coluna. */
 async function sugFornecedores() {
   var cods = []; SUG.L.forEach(function (l) { l.msb_faltas_itens.forEach(function (i) { if (i.poscode && cods.indexOf(i.poscode) < 0) cods.push(i.poscode); }); });
-  var q = await Promise.all([sb.from("msb_fornecedores").select("id,nome,produtos,contacto,ativo,ordem").eq("estacao", EST).order("ordem").order("nome"),
+  var q = await Promise.all([sb.from("msb_fornecedores").select("id,nome,produtos,contacto,ativo,ordem,envio,email,whatsapp").eq("estacao", EST).order("ordem").order("nome"),
     cods.length ? sb.from("msb_artigo_fornecedor").select("poscode,fornecedor_id").eq("estacao", EST).in("poscode", cods) : Promise.resolve({data: []})]);
   SUG.forn = q[0].error ? null : (q[0].data || []); SUG.pref = {};
   (q[1].data || []).forEach(function (x) { SUG.pref[x.poscode] = x.fornecedor_id; });
@@ -209,7 +209,7 @@ function sugDesenhar() {
             "<td>" + esc(i.poscode || "—") + "</td><td>" + esc(i.poscode ? CATALOGO_CBOS.familia(i.poscode) : "—") + "</td>" + (SUG.forn ? "<td>" + sugFornSelect(i) + "</td>" : "") +
             "<td style='text-align:right;white-space:nowrap'>" + dec + (i.decisao !== "encomendar" ? "<button class='btn' data-dec='encomendar' data-item='" + i.id + "' style='min-height:36px'>Encomendar</button> " : "") +
             (i.decisao !== "nao" ? "<button class='btn' data-dec='nao' data-item='" + i.id + "' style='min-height:36px'>Não</button>" : "") + "</td></tr>";
-        }).join("") + "</tbody></table></div></section>";
+        }).join("") + "</tbody></table></div>" + sugEnviarHtml(s) + "</section>";
     }
     h += "</div>";
   }
@@ -221,6 +221,22 @@ function sugDesenhar() {
   if ($("#sugVista")) $("#sugVista").onclick = sugVista;
   box.querySelectorAll("[data-forn]").forEach(function (sel) { sel.onchange = function () { sugGuardarForn(+sel.dataset.forn, sel.value ? +sel.value : null); }; });
   if ($("#sugFornBtn")) $("#sugFornBtn").onclick = sugJanelaFornecedores;
+}
+/* Enviar aos fornecedores (29/11/2026): os artigos marcados «Encomendar», por fornecedor, com o botão que abre o email ou o
+   WhatsApp com a mensagem escrita (fornecedores_regras.js). Nada é enviado sozinho: o dono revê e envia na sua app. */
+function sugEnviarHtml(s) {
+  if (!SUG.forn) return "";
+  var g = FORN.porFornecedor(s.msb_faltas_itens), ks = Object.keys(g);
+  if (!ks.length) return "";
+  var loja = (ESTS.find(function (e) { return e.id === s.estacao; }) || {}).name || s.estacao;
+  return "<div class='sugEnv'><h3 class='mb4'>Enviar aos fornecedores</h3><p class='mut nota'>Abre o email ou o WhatsApp com a mensagem escrita. Acrescente as quantidades e envie.</p>" +
+    ks.map(function (k) {
+      var f = SUG.forn.find(function (x) { return x.id === +k; }), itens = g[k];
+      if (!f) return "<div class='sugEnvG'><b>⚠️ Sem fornecedor escolhido</b> · " + itens.map(function (i) { return esc(i.nome); }).join(", ") + "</div>";
+      var l = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, itens));
+      return "<div class='sugEnvG'><div><b>" + esc(f.nome) + "</b> · " + itens.length + (itens.length === 1 ? " artigo" : " artigos") + "<div class='mut f13'>" + itens.map(function (i) { return esc(i.nome); }).join(" · ") + "</div></div>" +
+        (l ? "<a class='btn p' href='" + esc(l.url) + "' target='_blank' rel='noopener'>" + l.rotulo + "</a>" : "<span class='mut f13'>Sem " + (f.envio === "whatsapp" ? "número de WhatsApp" : f.envio === "email" ? "email" : "contacto") + ": acrescente em Fornecedores</span>") + "</div>";
+    }).join("") + "</div>";
 }
 function sugItem(id) { var r = null; SUG.L.forEach(function (l) { l.msb_faltas_itens.forEach(function (i) { if (i.id === id) r = i; }); }); return r; }
 /* grava o fornecedor do artigo nesta lista e passa a ser o preferido desse artigo (da próxima vez já vem escolhido) */
@@ -252,38 +268,56 @@ async function sugVista() {
   carregarSugeridas();
 }
 
-/* ---------- janela dos fornecedores (dono, 29/11/2026) ----------
-   Nome, o que fornece e contacto; «Ativo» desligado tira-o das listas sem o apagar (fica no histórico dos artigos). */
+/* ---------- fornecedores (dono, 29/11/2026): página Compras → Lista de fornecedores e janela nas Compras sugeridas ----------
+   Nome, o que fornece e contacto; «Ativo» desligado tira-o das listas sem o apagar (fica no histórico dos artigos). Só administrador. */
+async function carregarFornecedores() {
+  var box = $("#fncCorpo"); if (!box) return;
+  if (!ADMIN || window.GESTOR) { box.innerHTML = "<div class='card p14'>Só o administrador gere os fornecedores.</div>"; return; }
+  box.innerHTML = "<div class='card p14 mut'>A carregar…</div>";
+  try { SUG.L = SUG.L || []; await sugFornecedores(); if (!SUG.forn) throw new Error("A lista de fornecedores ainda não existe na base de dados."); }
+  catch (e) { box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhou(e)) + "</div>"; return; }
+  fornDesenhar(box, null, true);
+}
 function sugJanelaFornecedores() {
   var d = document.createElement("dialog"); d.className = "avDlg"; d.id = "sugFornDlg";
   document.body.appendChild(d); d.showModal();
   d.onclose = function () { d.remove(); carregarSugeridas(); };
+  fornDesenhar(d, null, false);
+}
+function fornDesenhar(caixa, msg, pagina) {
   var linha = function (f) {
-    return "<div class='fornL' data-f='" + (f.id || "") + "'><input class='fNome' maxlength='80' placeholder='Nome do fornecedor' value='" + esc(f.nome || "") + "'>" +
-      "<input class='fProd' maxlength='200' placeholder='O que fornece (ex.: café, águas)' value='" + esc(f.produtos || "") + "'>" +
-      "<input class='fCont' maxlength='200' placeholder='Contacto (telefone ou email)' value='" + esc(f.contacto || "") + "'>" +
-      "<label class='fAt'><input type='checkbox' class='fAtivo'" + (f.ativo !== false ? " checked" : "") + "> Ativo</label>" +
-      "<button class='btn" + (f.id ? "" : " p") + " fGuardar'>" + (f.id ? "Guardar" : "+ Acrescentar") + "</button></div>";
+    var env = f.envio || "email";
+    return "<div class='fornL' data-f='" + (f.id || "") + "'>" +
+      "<label class='fC fN'><span>Nome</span><input class='fNome' maxlength='80' placeholder='Nome do fornecedor' value='" + esc(f.nome || "") + "'></label>" +
+      "<label class='fC fP'><span>O que fornece</span><input class='fProd' maxlength='200' placeholder='ex.: café, águas' value='" + esc(f.produtos || "") + "'></label>" +
+      "<label class='fC'><span>Enviar pedidos por</span><select class='fEnvio'>" + Object.keys(FORN.ENVIO).map(function (k) { return "<option value='" + k + "'" + (k === env ? " selected" : "") + ">" + FORN.ENVIO[k] + "</option>"; }).join("") + "</select></label>" +
+      "<label class='fC'><span>Email</span><input class='fEmail' type='email' maxlength='200' placeholder='encomendas@fornecedor.pt' value='" + esc(f.email || "") + "'></label>" +
+      "<label class='fC'><span>WhatsApp</span><input class='fWa' inputmode='tel' maxlength='20' placeholder='912 345 678' value='" + esc(f.whatsapp || "") + "'></label>" +
+      "<label class='fC'><span>Telefone ou notas</span><input class='fCont' maxlength='200' placeholder='255 000 000 · vendedor…' value='" + esc(f.contacto || "") + "'></label>" +
+      "<div class='fA'><label class='fAt'><input type='checkbox' class='fAtivo'" + (f.ativo !== false ? " checked" : "") + "> Ativo</label>" +
+      "<button class='btn" + (f.id ? "" : " p") + " fGuardar'>" + (f.id ? "Guardar" : "+ Acrescentar") + "</button></div></div>";
   };
-  var desenhar = function (msg) {
-    d.innerHTML = "<div class='avDlg-cab'><b>🏢 Fornecedores · " + esc((ESTS.find(function (e) { return e.id === EST; }) || {}).short_name || EST) + "</b><button class='np-x' aria-label='Fechar'>✕</button></div>" +
-      "<div class='avDlg-corpo'><p class='mut nota'>A lista que aparece em Compras sugeridas. Desligar «Ativo» tira o fornecedor das listas sem o apagar.</p>" +
-      (msg ? "<p class='" + (msg.ok ? "ok" : "bad") + "'>" + esc(msg.t) + "</p>" : "") +
-      "<div class='pilha'>" + (SUG.forn || []).map(linha).join("") + "</div>" +
-      "<h3 class='mt8'>Novo fornecedor</h3>" + linha({ativo: true}) + "</div>";
-    d.querySelector(".np-x").onclick = function () { d.close(); };
-    d.querySelectorAll(".fGuardar").forEach(function (b) {
-      b.onclick = async function () {
-        var L = b.closest(".fornL"), id = L.dataset.f ? +L.dataset.f : null, nome = L.querySelector(".fNome").value.trim().toUpperCase();
-        if (nome.length < 2) return desenhar({ok: false, t: "Escreva o nome do fornecedor."});
-        var v = {nome: nome, produtos: L.querySelector(".fProd").value.trim() || null, contacto: L.querySelector(".fCont").value.trim() || null, ativo: L.querySelector(".fAtivo").checked};
-        b.disabled = true;
-        var r = id ? await sb.from("msb_fornecedores").update(v).eq("id", id) : await sb.from("msb_fornecedores").insert(Object.assign({estacao: EST, ordem: 100}, v));
-        if (r.error) return desenhar({ok: false, t: /duplicate|23505/.test(r.error.message + r.error.code) ? "Já existe um fornecedor com esse nome." : falhou(r.error)});
-        await sugFornecedores();
-        desenhar({ok: true, t: (id ? "Guardado: " : "Acrescentado: ") + nome});
-      };
-    });
-  };
-  desenhar();
+  var est = esc((ESTS.find(function (e) { return e.id === EST; }) || {}).short_name || EST);
+  var corpo = "<p class='mut nota'>A lista que aparece em Compras → Sugeridas pelos funcionários, onde escolhe o fornecedor de cada artigo. Desligar «Ativo» tira o fornecedor das listas sem o apagar.</p>" +
+    (msg ? "<p class='" + (msg.ok ? "ok" : "bad") + "'>" + esc(msg.t) + "</p>" : "") +
+    "<div class='pilha'>" + (SUG.forn || []).map(linha).join("") + "</div>" +
+    "<h3 class='mt8'>Novo fornecedor</h3>" + linha({ativo: true});
+  caixa.innerHTML = pagina ? "<section class='card p14'><h2 class='mb8'>🏢 Fornecedores · " + est + "</h2>" + corpo + "</section>"
+    : "<div class='avDlg-cab'><b>🏢 Fornecedores · " + est + "</b><button class='np-x' aria-label='Fechar'>✕</button></div><div class='avDlg-corpo'>" + corpo + "</div>";
+  if (!pagina) caixa.querySelector(".np-x").onclick = function () { caixa.close(); };
+  caixa.querySelectorAll(".fGuardar").forEach(function (b) {
+    b.onclick = async function () {
+      var L = b.closest(".fornL"), id = L.dataset.f ? +L.dataset.f : null, nome = L.querySelector(".fNome").value.trim().toUpperCase();
+      if (nome.length < 2) return fornDesenhar(caixa, {ok: false, t: "Escreva o nome do fornecedor."}, pagina);
+      var v = {nome: nome, produtos: L.querySelector(".fProd").value.trim() || null, contacto: L.querySelector(".fCont").value.trim() || null, ativo: L.querySelector(".fAtivo").checked,
+        envio: L.querySelector(".fEnvio").value, email: L.querySelector(".fEmail").value.trim() || null, whatsapp: L.querySelector(".fWa").value.trim() || null};
+      if (v.envio === "email" && !v.email) return fornDesenhar(caixa, {ok: false, t: nome + ": para enviar por email, escreva o email."}, pagina);
+      if (v.envio === "whatsapp" && !FORN.numeroWa(v.whatsapp)) return fornDesenhar(caixa, {ok: false, t: nome + ": para enviar por WhatsApp, escreva o número (9 algarismos)."}, pagina);
+      b.disabled = true;
+      var r = id ? await sb.from("msb_fornecedores").update(v).eq("id", id) : await sb.from("msb_fornecedores").insert(Object.assign({estacao: EST, ordem: 100}, v));
+      if (r.error) return fornDesenhar(caixa, {ok: false, t: /duplicate|23505/.test(r.error.message + r.error.code) ? "Já existe um fornecedor com esse nome." : /check constraint|23514/.test(r.error.message + r.error.code) ? "Confira o email ou o número de WhatsApp." : falhou(r.error)}, pagina);
+      await sugFornecedores();
+      fornDesenhar(caixa, {ok: true, t: (id ? "Guardado: " : "Acrescentado: ") + nome}, pagina);
+    };
+  });
 }

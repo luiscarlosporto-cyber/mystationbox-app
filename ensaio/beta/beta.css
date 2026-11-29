@@ -696,7 +696,12 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 /* Fornecedores nas Compras sugeridas (29/11/2026): app/artigos_falta.js */
 .sugForn{min-height:38px;max-width:220px;border:1px solid var(--bd);border-radius:10px;padding:4px 8px;font:500 14px var(--f-body);background:var(--card);color:var(--fg)}
 .sugForn.pre{border-color:#16A34A;background:#F0FDF4}.sugPre{font-size:12px;color:#166534;margin-top:2px}
-.fornL{display:grid;grid-template-columns:1.2fr 1.6fr 1.2fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
-.fornL input[type=text],.fornL input:not([type]){min-height:40px;border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font:inherit;min-width:0}
+.fornL{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--bd)}
+.fC{display:grid;gap:3px;min-width:0}.fC span{font-size:12px;color:var(--mut);font-weight:600}
+.fornL input,.fornL select{min-height:40px;border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font:inherit;min-width:0;background:var(--card);color:var(--fg)}
+.fornL input[type=checkbox]{min-height:0;width:20px;height:20px}
+.fA{grid-column:1/-1;display:flex;justify-content:flex-end;gap:12px;align-items:center}
 .fAt{display:flex;gap:6px;align-items:center;white-space:nowrap}
-@media (max-width:760px){.fornL{grid-template-columns:1fr}.fornL .fAt,.fornL .fGuardar{justify-self:start}}
+.sugEnv{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}
+.sugEnvG{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;margin-top:8px}
+@media (max-width:760px){.fornL{grid-template-columns:1fr}.fA{justify-content:space-between}}
