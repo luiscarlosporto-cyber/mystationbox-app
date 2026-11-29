@@ -96,6 +96,7 @@ function desenharPonto() {
     return "<li class='" + (x.estado === "aceite" && !x.anulado_por ? "ok" : "bad") + "'><b>" + ptoHora(x.hora) + "</b> " + (x.tipo === "entrada" ? "Entrada" : "Saída") + (x.estacao !== X.est ? " (" + esc(ptoNomeEst(x.estacao)) + ")" : "") +
       (x.estado === "aceite" ? (x.anulado_por ? " · anulada" : " · ✅ a " + (x.distancia_m == null ? "—" : x.distancia_m + " m")) : " · ❌ " + esc(PONTO.MOTIVOS[x.motivo] || x.motivo)) + "</li>"; }).join("") + "</ul>" : "<p class='mut m0'>Ainda não há registos hoje.</p>") + "</div>";
 
+  if (M.colaborador_id && !teste) h += "<div id='ptoMeu' class='pilha'></div>";   // «O meu ponto» (fase D, 29/11/2026): app/ponto_meu.js
   if (M.pode_picar || X.adm) h += ptoLembretesHtml();
   // O administrador sem colaborador ligado não pica: o registo de teste fica fechado e a Gestão de Picagens vem primeiro (dono, 26/11/2026)
   if (X.adm && teste) h = "<div class='card' style='padding:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap'><div><h3 class='m0'>Gestão de Picagens</h3><p class='mut' style='margin:2px 0 0'>Todos os colaboradores e dias, estados e regularizações.</p></div><button class='btn p' id='ptoIrGestao'>Abrir</button></div>" +
@@ -108,13 +109,15 @@ function desenharPonto() {
   if ($("#ptoLembAtivar")) $("#ptoLembAtivar").onclick = ptoLembretesAtivar;
   if ($("#ptoLembDesativar")) $("#ptoLembDesativar").onclick = ptoLembretesDesativar;
   if ($("#ptoLembTeste")) $("#ptoLembTeste").onclick = ptoLembretesTeste;
+  if ($("#ptoMeu")) ptoMeuMes(M.colaborador_id);
   if (X.adm) ptoAdminLigar();
   if (!PTO.relogio) PTO.relogio = setInterval(function () { var el = $("#ptoRelogio"); if (!el) { clearInterval(PTO.relogio); PTO.relogio = null; return; } el.textContent = new Date().toLocaleTimeString("pt-PT", {timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit"}); }, 5000);
 }
 
 /* ocorrências do colaborador (fase B, 26/11/2026): explica o motivo; só o administrador valida */
 var PTO_OC_EST = {aberta: ["⚠️ Por explicar", "#92400E", "#FEF3C7"], justificada: ["⏳ Explicada, à espera da administração", "#075985", "#E0F2FE"],
-  validada: ["✅ Validada pela administração", "#166534", "#DCFCE7"], recusada: ["❌ Recusada pela administração", "#9B1C1C", "#FDE8E8"]};
+  validada: ["✅ Validada pela administração", "#166534", "#DCFCE7"], recusada: ["❌ Recusada pela administração", "#9B1C1C", "#FDE8E8"],
+  resolvida: ["✅ Resolvida", "#166534", "#DCFCE7"]};   // resolvida: usada em «O meu ponto» (29/11/2026)
 function ptoOcHtml(L) {
   if (!L || !L.length) return "";
   return "<div class='card' style='padding:14px;border:2px solid #F5D78E'><h3 class='mb4'>Picagens em falta</h3><p class='mut mb8'>Se se esqueceu ou não conseguiu registar, explique o motivo. Quem valida é a administração.</p>" +

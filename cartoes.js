@@ -4,7 +4,7 @@
    cada célula recebe o nome da sua coluna (data-l) e o CSS (beta.css, «Cartões no telemóvel») faz o resto.
    «Ver como tabela» volta à tabela de sempre; a escolha fica guardada neste aparelho. */
 (function () {
-  var VISTAS = ["v-mes", "v-rep", "v-tms", "v-ban", "v-cdm", "v-luc", "v-dsp"];
+  var VISTAS = ["v-mes", "v-rep", "v-tms", "v-ban", "v-cdm", "v-luc", "v-dsp", "v-ptp"];
   var CHAVE = "msb_cartoes_tabela";
 
   function emTabela() { try { return localStorage.getItem(CHAVE) === "1"; } catch (e) { return false; } }
