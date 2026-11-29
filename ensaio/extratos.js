@@ -43,7 +43,7 @@ function desenharBanco() {
   var porCl = M.filter(function (m) { return m.tipo === "por_classificar"; });
   var h = "<div class='bar'><button class='btn' id='banAnt' aria-label='Mês anterior'>‹</button><input type='month' id='banMes' value='" + esc(BAN.mes) + "'><button class='btn' id='banSeg' aria-label='Mês seguinte'>›</button>" +
     "<button class='btn p' id='banBtn'>🏦 Carregar extrato (Excel)</button><input type='file' id='banFich' accept='.xlsx,.xls' hidden><span id='banSt' class='st'></span></div><div id='banPrev'></div>";
-  if (!M.length) h += "<div class='card' style='padding:14px'><b>Ainda não há movimentos do banco nesta estação.</b><p class='mut' style='margin:6px 0 0'>No homebanking do Crédito Agrícola: Consultas → Movimentos de conta, escolha o período e exporte em Excel. Depois carregue aqui o ficheiro, tal como vem.</p></div>";
+  if (!M.length) h += "<div class='card p14'><b>Ainda não há movimentos do banco nesta estação.</b><p class='mut' style='margin:6px 0 0'>No homebanking do Crédito Agrícola: Consultas → Movimentos de conta, escolha o período e exporte em Excel. Depois carregue aqui o ficheiro, tal como vem.</p></div>";
   else {
     h += "<section class='totem'><div class='t'>Banco · " + esc(banMesPt(BAN.mes)) + "</div><div><div class='k'>Saldo no fim do mês</div><div class='v'>" + (fim ? fmt(fim.saldo_c) : "—") + "<small>€</small></div></div>" +
       "<div><div class='k'>Entradas</div><div class='v'>" + fmt(ent) + "<small>€</small></div></div><div><div class='k'>Saídas</div><div class='v'>" + fmt(sai) + "<small>€</small></div></div>" +
@@ -64,10 +64,10 @@ function desenharBanco() {
 function banNumerario() {
   var L = EXTRATOS.numerarioDepositos(BAN.turnos, BAN.movs, BAN_DESDE);
   if (!L.length) return "";
-  return "<div class='card' style='padding:14px;display:grid;gap:8px'><h2 style='margin:0'>Numerário dos turnos × depósitos</h2>" +
+  return "<div class='card' style='padding:14px;display:grid;gap:8px'><h2 class='m0'>Numerário dos turnos × depósitos</h2>" +
     "<div class='sc'><table><thead><tr><th class='l'>Mês</th><th>Numerário dos turnos</th><th>Depositado</th><th>Depósitos</th><th>Por depositar (acumulado)</th></tr></thead><tbody>" +
     L.map(function (l) { return "<tr><td class='l'>" + esc(banMesPt(l.mes)) + "</td><td>" + fmt(l.numerario_c) + "</td><td>" + fmt(l.depositado_c) + "</td><td>" + l.depositos + "</td><td><b>" + fmt(l.por_depositar_c) + "</b></td></tr>"; }).join("") +
-    "</tbody></table></div><p class='mut' style='margin:0;font-size:13px'>Desde 01/09/2026. É um indicador: o numerário dos turnos inclui saídas de caixa que não chegam ao banco, e o dinheiro do fim do mês é depositado no mês seguinte. Um valor que cresça todos os meses pede explicação.</p></div>";
+    "</tbody></table></div><p class='mut nota'>Desde 01/09/2026. É um indicador: o numerário dos turnos inclui saídas de caixa que não chegam ao banco, e o dinheiro do fim do mês é depositado no mês seguinte. Um valor que cresça todos os meses pede explicação.</p></div>";
 }
 
 /* agrupa por nome (contraparte) e sentido; sem nome, cada movimento fica sozinho */
@@ -78,13 +78,13 @@ function banGrupos(porCl) {
   return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return Math.abs(b.total) - Math.abs(a.total); });
 }
 function banPorClassificar(porCl) {
-  if (!porCl.length) return "<div class='card' style='padding:14px'>✔ Todos os movimentos estão classificados.</div>";
+  if (!porCl.length) return "<div class='card p14'>✔ Todos os movimentos estão classificados.</div>";
   BAN.grupos = banGrupos(porCl);
-  return "<div class='card' style='padding:14px;display:grid;gap:10px'><h2 style='margin:0'>Por classificar · " + porCl.length + " movimentos</h2>" +
-    "<p class='mut' style='margin:0;font-size:13px'>Classifique cada nome uma vez: os movimentos seguintes com o mesmo nome passam a vir já classificados. Na categoria pode escrever um nome novo (por exemplo, o nome do cliente a crédito): fica guardado para as próximas vezes.</p>" + banCategorias() +
+  return "<div class='card cx14'><h2 class='m0'>Por classificar · " + porCl.length + " movimentos</h2>" +
+    "<p class='mut nota'>Classifique cada nome uma vez: os movimentos seguintes com o mesmo nome passam a vir já classificados. Na categoria pode escrever um nome novo (por exemplo, o nome do cliente a crédito): fica guardado para as próximas vezes.</p>" + banCategorias() +
     BAN.grupos.map(function (g, i) {
       var um = g.movs.length === 1 ? g.movs[0] : null;
-      return "<div class='bar' style='flex-wrap:wrap;gap:8px;border-top:1px solid var(--line, #e5e9ed);padding-top:8px'><div style='flex:1;min-width:200px'><b>" + esc(g.nome || um.descricao) + "</b><br><span class='mut' style='font-size:13px'>" +
+      return "<div class='bar' style='flex-wrap:wrap;gap:8px;border-top:1px solid var(--line, #e5e9ed);padding-top:8px'><div style='flex:1;min-width:200px'><b>" + esc(g.nome || um.descricao) + "</b><br><span class='mut f13'>" +
         g.movs.length + (g.movs.length === 1 ? " movimento · " + dmy(um.dia) : " movimentos") + " · " + (g.sinal === "C" ? "entrada" : "saída") + "</span></div><div>" + banSinal(g.total) + " €</div>" +
         "<select id='banT" + i + "'>" + banTipos(g.sinal === "C" ? "recebimento" : "fornecedor") + "</select><input id='banC" + i + "' list='banCats' placeholder='Categoria' title='Escolha da lista ou escreva uma nova' style='width:200px'>" +
         "<button class='btn p' data-grupo='" + i + "'>" + (g.nome ? "Classificar e lembrar" : "Classificar") + "</button></div>";
@@ -92,15 +92,15 @@ function banPorClassificar(porCl) {
 }
 function banResumo(doMes) {
   var R = EXTRATOS.resumo(doMes); if (!R.length) return "";
-  return "<div class='card' style='padding:14px;display:grid;gap:8px'><h2 style='margin:0'>Resumo de " + esc(banMesPt(BAN.mes)) + "</h2><div class='sc'><table><thead><tr><th class='l'>Tipo</th><th>Movimentos</th><th>Entradas</th><th>Saídas</th></tr></thead><tbody>" +
+  return "<div class='card' style='padding:14px;display:grid;gap:8px'><h2 class='m0'>Resumo de " + esc(banMesPt(BAN.mes)) + "</h2><div class='sc'><table><thead><tr><th class='l'>Tipo</th><th>Movimentos</th><th>Entradas</th><th>Saídas</th></tr></thead><tbody>" +
     R.map(function (x) { return "<tr><td class='l'>" + esc(x.nome) + "</td><td>" + x.n + "</td><td>" + (x.creditos_c ? fmt(x.creditos_c) : "") + "</td><td>" + (x.debitos_c ? fmt(x.debitos_c) : "") + "</td></tr>"; }).join("") + "</tbody></table></div></div>";
 }
 function banLista(doMes) {
-  if (!doMes.length) return "<div class='card' style='padding:14px' class='mut'>Sem movimentos neste mês.</div>";
-  return "<details class='card' style='padding:14px'><summary><b>Movimentos de " + esc(banMesPt(BAN.mes)) + "</b> <span class='mut'>(" + doMes.length + ")</span></summary><div class='sc' style='margin-top:8px'><table><thead><tr><th class='l'>Data</th><th class='l'>Descrição</th><th class='l'>Tipo</th><th>Valor</th><th>Saldo</th></tr></thead><tbody>" +
+  if (!doMes.length) return "<div class='card p14' class='mut'>Sem movimentos neste mês.</div>";
+  return "<details class='card p14'><summary><b>Movimentos de " + esc(banMesPt(BAN.mes)) + "</b> <span class='mut'>(" + doMes.length + ")</span></summary><div class='sc mt8'><table><thead><tr><th class='l'>Data</th><th class='l'>Descrição</th><th class='l'>Tipo</th><th>Valor</th><th>Saldo</th></tr></thead><tbody>" +
     doMes.slice().reverse().map(function (m) { var d = m.detalhe || {}, ref = d.referencia ? " · " + d.referencia : "";
-      return "<tr><td class='l'>" + dmy(m.dia) + "</td><td class='l'>" + esc(m.descricao) + (ref || m.descritivo ? "<br><span class='mut' style='font-size:12px'>" + esc((m.descritivo || "") + ref) + "</span>" : "") + "</td>" +
-        "<td class='l'><select data-mov='" + m.id + "' style='max-width:190px'>" + banTipos(m.tipo) + "</select>" + (m.categoria && m.categoria !== EXTRATOS.TIPOS[m.tipo] ? "<br><span class='mut' style='font-size:12px'>" + esc(m.categoria) + "</span>" : "") + "</td>" +
+      return "<tr><td class='l'>" + dmy(m.dia) + "</td><td class='l'>" + esc(m.descricao) + (ref || m.descritivo ? "<br><span class='mut f12'>" + esc((m.descritivo || "") + ref) + "</span>" : "") + "</td>" +
+        "<td class='l'><select data-mov='" + m.id + "' style='max-width:190px'>" + banTipos(m.tipo) + "</select>" + (m.categoria && m.categoria !== EXTRATOS.TIPOS[m.tipo] ? "<br><span class='mut f12'>" + esc(m.categoria) + "</span>" : "") + "</td>" +
         "<td>" + banSinal(m.valor_c) + "</td><td>" + fmt(m.saldo_c) + "</td></tr>"; }).join("") + "</tbody></table></div></details>";
 }
 
@@ -155,7 +155,7 @@ function mostrarPrevia() {
   var x = BAN.lido; if (!x) { box.innerHTML = ""; return; }
   var r = x.r, novos = r.movimentos.filter(function (m) { return !x.ja[m.chave]; }), R = EXTRATOS.resumo(novos), porCl = novos.filter(function (m) { return m.tipo === "por_classificar"; }).length;
   var buraco = x.antes && x.antes.saldo_c !== r.saldo_inicial_c;
-  var h = "<div class='card' style='padding:14px;display:grid;gap:10px;border:2px solid var(--lar, #F36C21)'><h2 style='margin:0'>Extrato lido: confira antes de gravar</h2>" +
+  var h = "<div class='card' style='padding:14px;display:grid;gap:10px;border:2px solid var(--lar, #F36C21)'><h2 class='m0'>Extrato lido: confira antes de gravar</h2>" +
     "<div>Conta <b>" + esc(r.conta) + "</b> · " + dmy(r.de) + " a " + dmy(r.ate) + " · " + r.movimentos.length + " movimentos</div>" +
     "<div>Saldo inicial <b>" + fmt(r.saldo_inicial_c) + " €</b> · entradas " + fmt(r.creditos_c) + " € · saídas " + fmt(r.debitos_c) + " € · saldo final <b>" + fmt(r.saldo_final_c) + " €</b></div>" +
     "<div class='msgOk'>✔ Os saldos batem certo em todas as linhas.</div>" +

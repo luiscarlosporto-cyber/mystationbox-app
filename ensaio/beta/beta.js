@@ -329,7 +329,7 @@
 
   window.MSB_NAV = {estInfo: estInfo, 
     montar: montar, marcar: marcar, limpar: limpar, confirma: confirma,
-    fechado: function (t, h) { return h ? "<details class='card' style='padding:12px 14px'><summary><b>" + t + "</b></summary><div style='display:grid;gap:10px;margin-top:10px'>" + h + "</div></details>" : ""; },
+    fechado: function (t, h) { return h ? "<details class='card p1214'><summary><b>" + t + "</b></summary><div style='display:grid;gap:10px;margin-top:10px'>" + h + "</div></details>" : ""; },
     selo: function (n) { if (n === SELO) return; SELO = n; marcar(PAGINA, areaDe(PAGINA) || AREAS[0]); },
     nexCss: ":root{--g:#003B5C;--g2:#003B5C;--acc:#D9570F;--txt:#172430;--mut:#566878;--bd:#DCE3E9}" +
       "body{font-family:Inter,'Segoe UI',system-ui,sans-serif!important;font-size:15px}main{max-width:900px!important;margin:0!important}" +

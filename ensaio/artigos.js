@@ -47,8 +47,8 @@ function artDesenhar() {
   if (!ART.res.length) { box.innerHTML = "<div>❌ Nenhum artigo encontrado para «" + esc(ART.t) + "».</div><div class='mut' style='margin-top:4px'>Se leu um código de barras, o artigo pode não ter esse código no CBOS. Procure pelo nome.</div>"; return; }
   var porBarras = ART.res[0].cod_barras;
   box.innerHTML = (porBarras ? "<div style='margin-bottom:8px'>✅ Encontrado pelo código de barras " + esc(ART.res[0].cod_barras) + "</div>" : "") +
-    "<div style='display:grid;gap:8px'>" + ART.res.map(artCartao).join("") + "</div>" + (porBarras ? artContarHtml(ART.res[0]) : "") +
-    (ART.res.length >= 40 ? "<div class='mut' style='margin-top:8px'>Mostram-se os primeiros 40. Escreva mais palavras para afinar.</div>" : "");
+    "<div class='pilha8'>" + ART.res.map(artCartao).join("") + "</div>" + (porBarras ? artContarHtml(ART.res[0]) : "") +
+    (ART.res.length >= 40 ? "<div class='mut mt8'>Mostram-se os primeiros 40. Escreva mais palavras para afinar.</div>" : "");
   artContarLigar();
 }
 /* Juntar à contagem do stock (26/11/2026): ex. código de 10 unidades × 5 = 50 unidades.
@@ -67,9 +67,9 @@ function artContarHtml(a) {
     "<input id='artQ' type='number' min='1' max='999' value='1' inputmode='numeric' aria-label='Quantidade' style='width:80px;text-align:center;font-size:20px;font-weight:700'>" +
     "<button class='btn' id='artQp' aria-label='Mais' style='min-width:48px'>+</button>" +
     "<span>" + (vol ? "volume(s) de " + uni : "maço(s) / unidade(s)") + "</span></div>" +
-    "<div id='artQtot' class='mut' style='margin-top:6px'></div>" +
+    "<div id='artQtot' class='mut mt6'></div>" +
     "<button class='btn p' id='artJuntar' style='width:100%;margin-top:10px;min-height:48px'>＋ Juntar à contagem</button>" +
-    "<div id='artQmsg' style='margin-top:6px'></div></div>";
+    "<div class='mt6' id='artQmsg'></div></div>";
 }
 function artContarLigar() {
   var q = $("#artQ"); if (!q || !ART.cnt) return;
@@ -114,7 +114,7 @@ async function artCatalogoInfo() {
   var el = document.createElement("section"); el.className = "card"; el.id = "artCatCard"; el.style.padding = "14px 16px";
   el.innerHTML = "<div style='display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between'><div><b>Catálogo do CBOS</b><div class='mut'>" +
     (quando ? (c.count || 0) + " artigos · " + (b.count || 0) + " códigos de barras · atualizado a " + quando.toLocaleDateString("pt-PT") + (dias > 30 ? " · <span class='bad'>⚠ há " + dias + " dias</span>" : "") : "Ainda não carregado") + "</div></div>" +
-    "<button class='btn p' id='artCat' style='min-height:44px'>📒 Atualizar catálogo do CBOS</button><input type='file' id='artFCat' hidden></div>" +
+    "<button class='btn p g' id='artCat'>📒 Atualizar catálogo do CBOS</button><input type='file' id='artFCat' hidden></div>" +
     "<p class='mut' style='margin:6px 0 0;font-size:13px'>No CBOS: exportar o catálogo com todas as famílias (exportCatalog) e escolher aqui o ficheiro Excel.</p>";
   var old = $("#artCatCard"); if (old) old.remove();
   box.insertBefore(el, box.firstChild);
@@ -141,7 +141,7 @@ async function camAbrir(caixa, botao, achou, continuo) {
   cb.innerHTML = "<div style='margin-top:10px;position:relative;border-radius:14px;overflow:hidden;background:#000'>" +
     "<video playsinline muted style='width:100%;max-height:50vh;display:block;object-fit:cover'></video>" +
     "<div style='position:absolute;left:10%;right:10%;top:45%;height:2px;background:#1A63E8;box-shadow:0 0 8px #1A63E8'></div></div>" +
-    "<div class='mut' style='margin-top:6px'>Aponte para o código de barras a 10–15 cm. Se houver brilho no plástico, incline um pouco o telemóvel.</div>" +
+    "<div class='mut mt6'>Aponte para o código de barras a 10–15 cm. Se houver brilho no plástico, incline um pouco o telemóvel.</div>" +
     "<div id='camLuz'></div>";
   var b = $(botao); if (b) { b.dataset.ic = b.textContent; b.textContent = "✕"; b.setAttribute("aria-label", "Fechar a câmara"); }
   CAM = {caixa: caixa, botao: botao, vivo: true, parar: function () {}};

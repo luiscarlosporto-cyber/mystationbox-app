@@ -44,7 +44,7 @@ async function carregarColab() {
   var n = ++COL.pedido;
   if (!box.innerHTML) box.innerHTML = "<div class='mut'>A carregar…</div>";
   try { var D = await colDados(); if (n !== COL.pedido || D.est !== EST) return; box.innerHTML = colHtml(D); colLigar(box, D); }
-  catch (e) { if (n === COL.pedido) box.innerHTML = "<div class='card msgErr' style='padding:12px'>✖ " + esc(falhou(e)) + "</div>" + colAtalhos(); colLigar(box, {}); }
+  catch (e) { if (n === COL.pedido) box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhou(e)) + "</div>" + colAtalhos(); colLigar(box, {}); }
 }
 
 function colHtml(D) {
@@ -58,12 +58,12 @@ function colHtml(D) {
   if (!ult) estado = M.codigo && !COL_FOLGA[M.codigo] ? "Por iniciar" : "";
   else if (ult.tipo === "entrada") estado = "Turno em curso · entrou às " + colHora(ult.hora);
   else estado = "Saiu às " + colHora(ult.hora) + (ent.length ? " · entrou às " + colHora(ent[0].hora) : "");
-  var h1 = "<section class='card' style='display:grid;gap:12px;padding:18px'>" +
+  var h1 = "<section class='card cx18l'>" +
     "<div><div style='font-size:24px;font-weight:700;letter-spacing:-.3px'>" + saud + (nome ? ", " + esc(nome) : "") + "</div>" +
     "<div class='mut'>" + esc(colNomeEst(D.est)) + " · " + esc(data) + "</div></div>" +
     "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'><div style='font-size:20px;font-weight:700'>" + esc(colTurnoTxt(M.codigo, M.partes)) + "</div>" +
     (estado ? "<span class='b'>" + esc(estado) + "</span>" : "") + "</div>" +
-    (botao ? "<button class='btn p' data-ir='pto' style='min-height:56px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px'>" + colIc("pto", "#fff", 22) + botao + "</button>" : "<button class='btn' data-ir='pto' style='min-height:48px'>Ver o Ponto</button>") +
+    (botao ? "<button class='btn p' data-ir='pto' style='min-height:56px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px'>" + colIc("pto", "#fff", 22) + botao + "</button>" : "<button class='btn g' data-ir='pto'>Ver o Ponto</button>") +
     "</section>";
   var amanha = D.amanha && D.selado ? colTurnoTxt(D.amanha.codigo, D.horas.filter(function (p) { return p.codigo === D.amanha.codigo; })) : null;
   var f = D.faltas, fTxt = !f ? "Listas de artigos em falta" : f.rascunho && f.rascunho.itens.length ? "1 lista por enviar · " + f.rascunho.itens.length + " artigos" : (f.enviadas || []).length ? "Última enviada " + new Date(f.enviadas[0].enviada_em).toLocaleDateString("pt-PT", {day: "2-digit", month: "2-digit"}) : "Nenhuma lista por enviar";
@@ -91,7 +91,7 @@ function colAtalhos() {
 }
 function colCartao(pg, cor, fundo, nome, txt) {
   return "<button class='card' data-ir='" + pg + "' style='margin:0;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:grid;gap:4px;min-height:96px;align-content:start'>" +
-    "<span style='width:36px;height:36px;border-radius:10px;background:" + fundo + ";display:flex;align-items:center;justify-content:center;margin-bottom:4px'>" + colIc(pg, cor) + "</span><b style='font-size:15px'>" + nome + "</b><span class='mut' style='font-size:13px'>" + esc(txt) + "</span></button>";
+    "<span style='width:36px;height:36px;border-radius:10px;background:" + fundo + ";display:flex;align-items:center;justify-content:center;margin-bottom:4px'>" + colIc(pg, cor) + "</span><b style='font-size:15px'>" + nome + "</b><span class='mut f13'>" + esc(txt) + "</span></button>";
 }
 function colLigar(box) { box.querySelectorAll("[data-ir]").forEach(function (b) { b.onclick = function () { ir(b.dataset.ir); }; }); }
 
@@ -105,26 +105,26 @@ async function carregarPerfil() {
   box.innerHTML = "<section class='card' style='display:flex;align-items:center;gap:14px;padding:18px'>" +
     "<div aria-hidden='true' style='width:56px;height:56px;border-radius:28px;background:#EAF1FF;color:#1A63E8;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none'>" + esc(ini || "?") + "</div>" +
     "<div><div style='font-size:18px;font-weight:700'>" + esc(nome || "—") + "</div><div class='mut'>Colaborador · " + esc(ests) + "</div>" +
-    "<div class='mut' style='font-size:13px'>" + esc((window.EU && EU.email) || "") + "</div></div></section>" +
-    "<section class='card' style='display:grid;gap:10px;padding:18px'><h2 style='margin:0'>Fardamento</h2>" +
-    "<p class='mut' style='margin:0'>Os seus tamanhos e os pedidos de fardamento novo.</p>" +
-    "<button class='btn p' data-ir='far' style='min-height:48px'>👕 Fardamento</button></section>" +
-    "<section class='card' style='display:grid;gap:10px;padding:18px'><h2 style='margin:0'>Formação</h2>" +
-    "<p class='mut' style='margin:0'>Cursos para fazer na app, as suas formações e os certificados.</p>" +
-    "<button class='btn p' data-ir='fsc' style='min-height:48px'>🎓 Formação</button></section>" +
-    "<section class='card' style='display:grid;gap:10px;padding:18px'><h2 style='margin:0'>Notificações</h2>" +
-    "<p class='mut' style='margin:0'>Escolha que avisos recebe e ative as notificações neste telemóvel.</p>" +
-    "<button class='btn p' id='perNotif' style='min-height:48px'>🔔 Preferências de notificações</button>" +
-    "<button class='btn' data-ir='pto' style='min-height:44px'>🕒 Lembretes do ponto</button></section>" +
-    "<section class='card' style='display:grid;gap:10px;padding:18px'><h2 style='margin:0'>Conta</h2>" +
+    "<div class='mut f13'>" + esc((window.EU && EU.email) || "") + "</div></div></section>" +
+    "<section class='card cx18'><h2 class='m0'>Fardamento</h2>" +
+    "<p class='mut m0'>Os seus tamanhos e os pedidos de fardamento novo.</p>" +
+    "<button class='btn p g' data-ir='far'>👕 Fardamento</button></section>" +
+    "<section class='card cx18'><h2 class='m0'>Formação</h2>" +
+    "<p class='mut m0'>Cursos para fazer na app, as suas formações e os certificados.</p>" +
+    "<button class='btn p g' data-ir='fsc'>🎓 Formação</button></section>" +
+    "<section class='card cx18'><h2 class='m0'>Notificações</h2>" +
+    "<p class='mut m0'>Escolha que avisos recebe e ative as notificações neste telemóvel.</p>" +
+    "<button class='btn p g' id='perNotif'>🔔 Preferências de notificações</button>" +
+    "<button class='btn g' data-ir='pto'>🕒 Lembretes do ponto</button></section>" +
+    "<section class='card cx18'><h2 class='m0'>Conta</h2>" +
     "<button class='btn' data-ir='pto' style='min-height:44px;text-align:left'>🔒 Aviso de privacidade do Ponto Digital</button>" +
     "<details style='border:1px solid var(--bd);border-radius:12px;padding:10px 12px'><summary style='cursor:pointer;font-weight:600;min-height:28px'>Mudar palavra-passe</summary>" +
     "<div style='display:grid;gap:8px;margin-top:10px'><label>Nova palavra-passe<input id='perPw1' type='password' autocomplete='new-password' minlength='8' style='width:100%;box-sizing:border-box;min-height:44px'></label>" +
     "<label>Repetir a nova palavra-passe<input id='perPw2' type='password' autocomplete='new-password' minlength='8' style='width:100%;box-sizing:border-box;min-height:44px'></label>" +
-    "<button class='btn p' id='perPwOk' style='min-height:48px'>Guardar a nova palavra-passe</button><div id='perPwMsg' role='status'></div>" +
-    "<p class='mut' style='margin:0;font-size:13px'>Pelo menos 8 letras ou números. Não a partilhe com ninguém.</p></div></details>" +
+    "<button class='btn p g' id='perPwOk'>Guardar a nova palavra-passe</button><div id='perPwMsg' role='status'></div>" +
+    "<p class='mut nota'>Pelo menos 8 letras ou números. Não a partilhe com ninguém.</p></div></details>" +
     "<div class='mut'>Versão da app: <b id='perVersao'>" + esc(window.VERSAO_APP ? "v" + VERSAO_APP : "a verificar…") + "</b></div>" +
-    "<button class='btn' id='perSair' style='min-height:52px;color:#B42318;border-color:#FCA5A5'>Terminar sessão</button></section>";
+    "<button class='btn risco gg' id='perSair'>Terminar sessão</button></section>";
   colLigar(box);
   $("#perNotif").onclick = function () { if (window.notifPreferencias) notifPreferencias(); else ir("pto"); };
   $("#perSair").onclick = function () { var s = $("#bSair"); if (s) s.click(); };

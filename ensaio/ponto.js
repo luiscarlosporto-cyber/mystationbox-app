@@ -57,7 +57,7 @@ async function carregarPonto() {
     }
     if (est !== EST) return;   // mudou de estação entretanto
     PTO.X = X; desenharPonto();
-  } catch (e) { box.innerHTML = "<div class='card msgErr' style='padding:12px'>✖ " + esc(falhouPto(e)) + "</div>"; }
+  } catch (e) { box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhouPto(e)) + "</div>"; }
 }
 
 function desenharPonto() {
@@ -92,13 +92,13 @@ function desenharPonto() {
     "<div class='pto-nota'>O registo utiliza a hora do servidor.</div>" + "</div>";
 
   h += ptoOcHtml(X.ocorr);
-  h += "<div class='card' style='padding:14px'><h3 style='margin:0 0 8px'>Os meus registos de hoje</h3>" + (meus.length ? "<ul class='pto-lista'>" + meus.map(function (x) {
+  h += "<div class='card p14'><h3 class='mb8'>Os meus registos de hoje</h3>" + (meus.length ? "<ul class='pto-lista'>" + meus.map(function (x) {
     return "<li class='" + (x.estado === "aceite" && !x.anulado_por ? "ok" : "bad") + "'><b>" + ptoHora(x.hora) + "</b> " + (x.tipo === "entrada" ? "Entrada" : "Saída") + (x.estacao !== X.est ? " (" + esc(ptoNomeEst(x.estacao)) + ")" : "") +
-      (x.estado === "aceite" ? (x.anulado_por ? " · anulada" : " · ✅ a " + (x.distancia_m == null ? "—" : x.distancia_m + " m")) : " · ❌ " + esc(PONTO.MOTIVOS[x.motivo] || x.motivo)) + "</li>"; }).join("") + "</ul>" : "<p class='mut' style='margin:0'>Ainda não há registos hoje.</p>") + "</div>";
+      (x.estado === "aceite" ? (x.anulado_por ? " · anulada" : " · ✅ a " + (x.distancia_m == null ? "—" : x.distancia_m + " m")) : " · ❌ " + esc(PONTO.MOTIVOS[x.motivo] || x.motivo)) + "</li>"; }).join("") + "</ul>" : "<p class='mut m0'>Ainda não há registos hoje.</p>") + "</div>";
 
   if (M.pode_picar || X.adm) h += ptoLembretesHtml();
   // O administrador sem colaborador ligado não pica: o registo de teste fica fechado e a Gestão de Picagens vem primeiro (dono, 26/11/2026)
-  if (X.adm && teste) h = "<div class='card' style='padding:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap'><div><h3 style='margin:0'>Gestão de Picagens</h3><p class='mut' style='margin:2px 0 0'>Todos os colaboradores e dias, estados e regularizações.</p></div><button class='btn p' id='ptoIrGestao'>Abrir</button></div>" +
+  if (X.adm && teste) h = "<div class='card' style='padding:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap'><div><h3 class='m0'>Gestão de Picagens</h3><p class='mut' style='margin:2px 0 0'>Todos os colaboradores e dias, estados e regularizações.</p></div><button class='btn p' id='ptoIrGestao'>Abrir</button></div>" +
     "<details class='card' style='padding:14px'" + (PTO.res || PTO.a_picar ? " open" : "") + "><summary style='cursor:pointer'><b>🧪 Experimentar o registo (modo de teste)</b> <span class='mut'>· não conta como trabalho</span></summary><div style='display:grid;gap:14px;margin-top:12px'>" + h + "</div></details>";
   if (X.adm) h += ptoAdminHtml();
   box.innerHTML = h;
@@ -117,7 +117,7 @@ var PTO_OC_EST = {aberta: ["⚠️ Por explicar", "#92400E", "#FEF3C7"], justifi
   validada: ["✅ Validada pela administração", "#166534", "#DCFCE7"], recusada: ["❌ Recusada pela administração", "#9B1C1C", "#FDE8E8"]};
 function ptoOcHtml(L) {
   if (!L || !L.length) return "";
-  return "<div class='card' style='padding:14px;border:2px solid #F5D78E'><h3 style='margin:0 0 4px'>Picagens em falta</h3><p class='mut' style='margin:0 0 8px'>Se se esqueceu ou não conseguiu registar, explique o motivo. Quem valida é a administração.</p>" +
+  return "<div class='card' style='padding:14px;border:2px solid #F5D78E'><h3 class='mb4'>Picagens em falta</h3><p class='mut mb8'>Se se esqueceu ou não conseguiu registar, explique o motivo. Quem valida é a administração.</p>" +
     L.map(function (o) {
       var e = PTO_OC_EST[o.estado] || [o.estado, "", ""], d = o.dia.split("-");
       return "<div style='border-top:1px solid var(--bd);padding:10px 0;display:grid;gap:6px'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>" +
@@ -126,7 +126,7 @@ function ptoOcHtml(L) {
         (o.justificacao ? "<div class='mut'>O seu motivo: «" + esc(o.justificacao) + "»</div>" : "") +
         (o.decisao_nota ? "<div class='mut'>Administração: «" + esc(o.decisao_nota) + "»</div>" : "") +
         (o.estado === "aberta" || o.estado === "justificada" ? "<textarea id='ocTxt" + o.id + "' rows='2' maxlength='600' style='font:inherit;width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:10px;padding:8px 10px' placeholder='Ex.: esqueci-me; o telemóvel ficou sem bateria; saí às 14:05' aria-label='Motivo'>" + esc(o.justificacao || "") + "</textarea>" +
-          "<button class='btn' data-ocj='" + o.id + "' style='min-height:44px'>" + (o.justificacao ? "Atualizar o motivo" : "Enviar o motivo") + "</button>" : "") + "</div>";
+          "<button class='btn g' data-ocj='" + o.id + "'>" + (o.justificacao ? "Atualizar o motivo" : "Enviar o motivo") + "</button>" : "") + "</div>";
     }).join("") + "</div>";
 }
 async function ptoOcJustificar(id, b) {
@@ -180,14 +180,14 @@ async function ptoPicar(tipo) {
 /* ---------- administrador: hoje na estação e definições ---------- */
 function ptoAdminHtml() {
   var X = PTO.X, L = X.local || {}, tl = function (x) { return x.teste ? "🧪 Teste (administrador)" : esc(X.nomes[x.colaborador_id] || "—"); };
-  var h = "<div class='card' style='padding:14px'><h3 style='margin:0 0 8px'>Hoje na estação · " + esc(ptoNomeEst(X.est)) + "</h3>" +
+  var h = "<div class='card p14'><h3 class='mb8'>Hoje na estação · " + esc(ptoNomeEst(X.est)) + "</h3>" +
     (X.reg.length ? "<div class='sc'><table class='t'><thead><tr><th>Hora</th><th class='l'>Quem</th><th>Tipo</th><th>Resultado</th><th>Distância</th><th>Precisão</th><th>Turno</th></tr></thead><tbody>" +
       X.reg.map(function (x) { return "<tr><td>" + ptoHora(x.hora) + "</td><td class='l'>" + tl(x) + "</td><td>" + (x.tipo === "entrada" ? "Entrada" : "Saída") + "</td><td>" +
         (x.estado === "aceite" ? (x.anulado_por ? "anulada" : "✅ aceite") + (x.origem === "correcao" ? " (correção)" : "") : "❌ " + esc(PONTO.MOTIVOS[x.motivo] || x.motivo)) + "</td><td>" + (x.distancia_m == null ? "—" : x.distancia_m + " m") + "</td><td>" + (x.precisao_m == null ? "—" : "±" + x.precisao_m + " m") + "</td><td>" + esc(x.turno_codigo || "—") + "</td></tr>"; }).join("") + "</tbody></table></div>"
-      : "<p class='mut' style='margin:0'>Sem picagens hoje.</p>") + "</div>";
+      : "<p class='mut m0'>Sem picagens hoje.</p>") + "</div>";
   h += ptoContasHtml();
   var campo = function (id, rot, v, ex) { return "<label class='pto-cp'><span>" + rot + "</span><input id='" + id + "' inputmode='decimal' value='" + esc(v == null ? "" : v) + "'>" + (ex ? "<small>" + ex + "</small>" : "") + "</label>"; };
-  h += "<div class='card' style='padding:14px'><h3 style='margin:0 0 4px'>⚙️ Definições do Ponto Digital · " + esc(ptoNomeEst(X.est)) + "</h3><p class='mut' style='margin:0 0 10px'>Só o administrador altera. Cada alteração fica no histórico.</p>" +
+  h += "<div class='card p14'><h3 class='mb4'>⚙️ Definições do Ponto Digital · " + esc(ptoNomeEst(X.est)) + "</h3><p class='mut' style='margin:0 0 10px'>Só o administrador altera. Cada alteração fica no histórico.</p>" +
     "<h4 style='margin:6px 0'>Local da estação</h4><div class='pto-grelha'>" + campo("ptoLat", "Latitude", L.lat) + campo("ptoLon", "Longitude", L.lon) + "</div>" +
     "<div class='bar' style='margin:8px 0'><button class='btn' id='ptoAqui'>📍 Usar a minha localização atual</button><button class='btn' id='ptoTestar'" + (X.local ? "" : " disabled") + ">🎯 Testar aqui</button></div><div id='ptoTesteRes' class='mut'></div>" +
     "<h4 style='margin:12px 0 6px'>Regras</h4><div class='pto-grelha'>" +
@@ -202,7 +202,7 @@ function ptoAdminHtml() {
     "<h4 style='margin:16px 0 6px'>Horas dos turnos</h4><p class='mut' style='margin:0 0 6px'>Turno partido: uma linha por parte (ex.: MT 1 e MT 2). Nenhum turno passa da meia-noite.</p>" +
     "<div class='sc'><table class='t' id='ptoHoras'><thead><tr><th>Código</th><th>Parte</th><th>Início</th><th>Fim</th><th></th></tr></thead><tbody>" +
     X.horas.map(ptoLinhaHora).join("") + "</tbody></table></div>" +
-    "<div class='bar' style='margin-top:8px'><button class='btn' id='ptoMaisHora'>➕ Acrescentar linha</button><button class='btn p' id='ptoGuardarHoras'>Guardar horas</button> <span id='ptoHorasRes'></span></div>" +
+    "<div class='bar mt8'><button class='btn' id='ptoMaisHora'>➕ Acrescentar linha</button><button class='btn p' id='ptoGuardarHoras'>Guardar horas</button> <span id='ptoHorasRes'></span></div>" +
     (X.legenda.length ? "<p class='mut' style='margin:6px 0 0'>Códigos do horário desta estação: " + X.legenda.map(function (l) { return "<b>" + esc(l[0]) + "</b> " + esc(l[1]); }).join(" · ") + "</p>" : "") + "</div>";
   return h;
 }
@@ -216,14 +216,14 @@ function ptoContasHtml() {
   var ligado = !!(X.local && X.local.ativo), semConta = linhas.filter(function (c) { return !X.contas.some(function (x) { return x.colaborador_id === c.id; }); }).length;
   var pil = ligado ? " style='display:none'" : "";
   return "<details class='card pto-contas' style='padding:14px'" + (semConta || !linhas.length ? " open" : "") + "><summary style='cursor:pointer;list-style:none'><h3 style='margin:0;display:inline'>👥 Contas dos colaboradores · " + esc(ptoNomeEst(X.est)) +
-    (linhas.length ? (semConta ? " · " + semConta + " sem conta ⚠️" : " · todas ligadas ✅") : "") + "</h3> <span class='mut' style='font-size:13px'>(tocar para abrir)</span></summary>" +
+    (linhas.length ? (semConta ? " · " + semConta + " sem conta ⚠️" : " · todas ligadas ✅") : "") + "</h3> <span class='mut f13'>(tocar para abrir)</span></summary>" +
     "<p class='mut' style='margin:8px 0 10px'>Ligue a conta da app de cada colaborador ao seu nome no horário." + (ligado ? "" : " <b>Piloto</b>: essa pessoa já pica a sério, mesmo com o Ponto Digital ainda desligado para os outros.") + "</p>" +
     (linhas.length ? "<div class='sc'><table class='t'><thead><tr><th class='l'>Colaborador</th><th class='l'>Conta da app</th><th" + pil + ">Piloto</th><th></th></tr></thead><tbody>" + linhas.map(function (c) {
       var k = X.contas.find(function (x) { return x.colaborador_id === c.id; }) || {};
       return "<tr><td class='l'>" + esc(c.curto || c.nome) + "</td><td class='l'><select data-cc='" + c.id + "'><option value=''>— sem conta —</option>" +
         perfis.map(function (p) { return "<option value='" + esc(p.user_id) + "'" + (p.user_id === k.user_id ? " selected" : "") + ">" + esc(p.display_name || "(sem nome)") + "</option>"; }).join("") +
         "</select></td><td" + pil + "><input type='checkbox' data-cp='" + c.id + "'" + (k.piloto ? " checked" : "") + " aria-label='Piloto'></td><td><button class='mini' data-cg='" + c.id + "'>Guardar</button> <span data-cr='" + c.id + "'></span></td></tr>"; }).join("") + "</tbody></table></div>"
-      : "<p class='mut' style='margin:0'>Não há colaboradores ativos nesta estação.</p>") + "</details>";
+      : "<p class='mut m0'>Não há colaboradores ativos nesta estação.</p>") + "</details>";
 }
 async function ptoGuardarConta(id) {
   var u = $("[data-cc='" + id + "']").value, pil = $("[data-cp='" + id + "']").checked, o = $("[data-cr='" + id + "']"), r;
@@ -304,9 +304,9 @@ function ptoLembretesHtml() {
   else if (Notification.permission === "denied") msg = "As notificações estão bloqueadas para esta app. Autorize-as nas definições do telemóvel (notificações do navegador ou da app) e volte aqui.";
   else if (aqui) { msg = X.meu.lembretes === false ? "ℹ️ Este telemóvel está inscrito, mas os lembretes estão desligados nesta estação." : "✅ Este telemóvel recebe os lembretes " + (X.meu.lembrete_min || 5) + " minutos antes de entrar e de sair."; btn = "<button class='btn' id='ptoLembTeste'>Enviar notificação de teste</button><button class='btn' id='ptoLembDesativar'>Desligar neste telemóvel</button>"; }
   else { msg = "Receba um aviso no telemóvel uns minutos antes de começar e de acabar o turno, para não se esquecer de registar."; btn = "<button class='btn p' id='ptoLembAtivar'>🔔 Ativar lembretes</button>"; }
-  return "<div class='card' style='padding:14px'><h3 style='margin:0 0 6px'>🔔 Lembretes no telemóvel</h3><p style='margin:0 0 8px'>" + msg + "</p>" +
-    "<p class='mut' style='margin:0 0 8px'>O lembrete não regista nada: tem sempre de tocar em «Registar». A localização continua a ser pedida só nesse momento.</p>" +
-    (btn ? "<div class='bar'>" + btn + "</div>" : "") + "<div id='ptoLembRes' class='mut' style='margin-top:6px'></div></div>";
+  return "<div class='card p14'><h3 style='margin:0 0 6px'>🔔 Lembretes no telemóvel</h3><p class='mb8'>" + msg + "</p>" +
+    "<p class='mut mb8'>O lembrete não regista nada: tem sempre de tocar em «Registar». A localização continua a ser pedida só nesse momento.</p>" +
+    (btn ? "<div class='bar'>" + btn + "</div>" : "") + "<div id='ptoLembRes' class='mut mt6'></div></div>";
 }
 function ptoChaveBytes(b) { var s = atob(b.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b.length + 3) % 4)); return Uint8Array.from(s, function (c) { return c.charCodeAt(0); }); }
 async function ptoLembretesAtivar() {

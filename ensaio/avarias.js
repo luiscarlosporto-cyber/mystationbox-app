@@ -211,10 +211,10 @@ function avModeloHtml(est, L) {
   var base = M || (pid ? AVARIAS.escolherModelo(AV.modelos, est, null) : AVARIAS.MODELO_PADRAO);
   return "<div class='avSec'><h4>Modelo do email ao prestador</h4>" +
     "<label class='avCampo'>Modelo para <select id='amPara'><option value=''>Todos os prestadores desta estação</option>" + L.map(function (p) { return "<option value='" + p.id + "'" + (String(p.id) === sel ? " selected" : "") + ">Só " + esc(p.nome) + "</option>"; }).join("") + "</select></label>" +
-    (pid && !M ? "<p class='mut' style='margin:0'>Este prestador ainda usa o modelo da estação. Ao guardar, passa a ter o seu.</p>" : "") +
+    (pid && !M ? "<p class='mut m0'>Este prestador ainda usa o modelo da estação. Ao guardar, passa a ter o seu.</p>" : "") +
     "<label class='avCampo'>Assunto <input id='amAss' maxlength='200' value='" + esc(base.assunto) + "'></label>" +
     "<label class='avCampo'>Texto <textarea id='amCorpo' rows='8' maxlength='6000'>" + esc(base.corpo) + "</textarea></label>" +
-    "<p class='mut' style='margin:0'>Campos: " + AVARIAS.CAMPOS.map(function (c) { return "{" + c + "}"; }).join(" ") + " {quadro}. O {estacao} já leva o número do posto (ex.: «" + esc(AVARIAS.ESTACAO_NOME[est] || est) + "»).</p>" +
+    "<p class='mut m0'>Campos: " + AVARIAS.CAMPOS.map(function (c) { return "{" + c + "}"; }).join(" ") + " {quadro}. O {estacao} já leva o número do posto (ex.: «" + esc(AVARIAS.ESTACAO_NOME[est] || est) + "»).</p>" +
     "<button class='btn p' id='amGravar'>Guardar modelo</button></div>";
 }
 /* lista de prestadores (administrador): acrescentar, telefone, email, desativar */
@@ -459,17 +459,17 @@ function avEscreverEmail(a, P, fotos, urls, eq) {
   var dl = document.createElement("dialog"); dl.className = "avDlg"; document.body.appendChild(dl);
   var de = a.estacao === "sto" ? "portojoaonuneslda@gmail.com" : a.estacao === "pnf" ? "portonuneslda@gmail.com" : "Gmail da estação";
   dl.innerHTML = "<div class='avDlg-cab'><b>Email ao prestador · " + esc(avNum(a)) + "</b><button class='np-x' aria-label='Fechar'>✕</button></div><div class='avDlg-corpo'>" +
-    "<p class='mut' style='margin:0'>Sai de <b>" + esc(de) + "</b> (" + esc(AVARIAS.ESTACAO_NOME[a.estacao] || a.estacao) + ") e fica nos «Enviados» desse Gmail.</p>" +
+    "<p class='mut m0'>Sai de <b>" + esc(de) + "</b> (" + esc(AVARIAS.ESTACAO_NOME[a.estacao] || a.estacao) + ") e fica nos «Enviados» desse Gmail.</p>" +
     "<label class='avCampo'>Para <input id='emPara' type='email' multiple value='" + esc(p.email || "") + "' placeholder='email do prestador'></label>" +
     "<label class='avCampo'>Cc <input id='emCc' type='email' multiple placeholder='opcional'></label>" +
     "<label class='avCampo'>Assunto <input id='emAss' maxlength='200' value='" + esc(AVARIAS.preencherModelo(M.assunto, a, ex)) + "'></label>" +
     "<label class='avCampo'>Texto <textarea id='emCorpo' rows='9' maxlength='6000'>" + esc(AVARIAS.preencherModelo(M.corpo, a, ex)) + "</textarea></label>" +
-    "<p class='mut' style='margin:0'>{quadro} é trocado pelo quadro com o registo da avaria (estação e n.º do posto, n.º da avaria, data, equipamento, prioridade, descrição).</p>" +
+    "<p class='mut m0'>{quadro} é trocado pelo quadro com o registo da avaria (estação e n.º do posto, n.º da avaria, data, equipamento, prioridade, descrição).</p>" +
     (fotos.length ? "<div class='avSec'><h4>Fotografias em anexo</h4><div class='avGal'>" + fotos.map(function (f) {
       return "<label class='emFoto'><input type='checkbox' value='" + f.id + "' checked>" + (urls[f.caminho] ? "<img src='" + esc(urls[f.caminho]) + "' alt=''>" : "📷") + "</label>"; }).join("") + "</div></div>" : "") +
     "<div class='avLinha'><button class='btn' id='emVoltar'>Cancelar</button><button class='btn p' id='emRever'>Rever o email →</button></div></div>" +
     /* 2.º passo (pedido do dono, 26/11/2026): ver o email como vai sair e só então enviar */
-    "<div class='avDlg-corpo' id='emPasso2' hidden><p class='mut' style='margin:0'>É assim que o email vai sair. Confira e carregue em «Enviar agora».</p><div id='emPrevia'></div>" +
+    "<div class='avDlg-corpo' id='emPasso2' hidden><p class='mut m0'>É assim que o email vai sair. Confira e carregue em «Enviar agora».</p><div id='emPrevia'></div>" +
     "<div class='avLinha'><button class='btn' id='emEditar'>✏️ Voltar a editar</button><button class='btn p' id='emEnviar'>✉️ Enviar agora</button></div><p class='avMsg' id='emMsg' role='status'></p></div>";
   var fechar = function () { try { dl.close(); } catch (e) { /* já fechada */ } dl.remove(); };
   dl.querySelector(".np-x").onclick = fechar; dl.querySelector("#emVoltar").onclick = fechar;

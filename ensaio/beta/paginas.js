@@ -89,7 +89,7 @@
           return "<tr><td class='l'>" + esc(x.n) + "</td><td class='l'>" + esc(x.t) + "</td><td class='l'>" + (x.d ? dmy(x.d) : "") + "</td><td>" + (x.o ? "<button class='mini' data-o='" + esc(x.o) + "'>Abrir</button>" : "<span class='mut'>Sem original</span>") + "</td></tr>";
         }).join("") + "</tbody></table></div>" : "<div class='vazio'>Sem documentos guardados neste mês.</div>");
       }).join("");
-      var feitos = "<div class='bar'><span class='mut' style='font-size:13px'>Gerados na app:</span><button class='btn' data-p='kms'>Mapa de kms</button><button class='btn' data-p='ense'>Reporte ENSE</button><button class='btn' data-p='rep'>Créditos MB</button></div>";
+      var feitos = "<div class='bar'><span class='mut f13'>Gerados na app:</span><button class='btn' data-p='kms'>Mapa de kms</button><button class='btn' data-p='ense'>Reporte ENSE</button><button class='btn' data-p='rep'>Créditos MB</button></div>";
       box.innerHTML = b.h + feitos + G; b.ligar(); v.guardar(feitos + G);
       box.querySelectorAll("[data-o]").forEach(function (x) { x.onclick = function () { abrirOriginal(x.dataset.o); }; });
       box.querySelectorAll("[data-p]").forEach(function (x) { x.onclick = function () { ir(x.dataset.p); }; });

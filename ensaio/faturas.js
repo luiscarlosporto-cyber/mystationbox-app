@@ -36,7 +36,7 @@ async function digitalizarFatura(f) {
   if (!ADMIN) return;
   if (PAGINA !== "dig") ir("dig");
   var box = $("#digCorpo");
-  box.innerHTML = "<div class='card' style='padding:14px'><b>⏳ A ler " + esc(f.name) + "…</b><p class='mut' style='margin:6px 0 0'>Na primeira vez demora mais, porque descarrega o leitor. A fatura não sai do aparelho nesta fase.</p><div id='digPr' class='mut' style='font-size:12px'></div></div>";
+  box.innerHTML = "<div class='card p14'><b>⏳ A ler " + esc(f.name) + "…</b><p class='mut' style='margin:6px 0 0'>Na primeira vez demora mais, porque descarrega o leitor. A fatura não sai do aparelho nesta fase.</p><div id='digPr' class='mut f12'></div></div>";
   FD = {f: f, url: /pdf/i.test(f.type) || /\.pdf$/i.test(f.name) ? "" : URL.createObjectURL(f), pdf: /pdf/i.test(f.type) || /\.pdf$/i.test(f.name), d: null, texto: "", erro: ""};
   try {
     var pags = await paginasImagem(f), qr = "";
@@ -66,9 +66,9 @@ function daMoeda(v) { var c = Math.round(parseFloat(String(v).replace(/\s/g, "")
 function lojaDaFatura(d) { var o = null; Object.keys(FATURAS.NIF_LOJA).forEach(function (k) { if (FATURAS.NIF_LOJA[k] === d.cliente_nif) o = k; }); return o; }
 function desenharFatura() {
   var d = FD.d, loja = lojaDaFatura(d) || EST, B = Object.keys(d.bases);
-  var h = "<div class='card'><div class='cb' style='display:grid;gap:12px'><h3 style='margin:0;display:flex;justify-content:space-between;gap:8px'>🧾 Conferir a fatura<button class='btn' id='digX'>✕ Cancelar</button></h3>" +
+  var h = "<div class='card'><div class='cb pilha'><h3 style='margin:0;display:flex;justify-content:space-between;gap:8px'>🧾 Conferir a fatura<button class='btn' id='digX'>✕ Cancelar</button></h3>" +
     (FD.erro ? "<div class='msgErr' style='padding:8px 10px;border-radius:8px'>⚠ A leitura automática falhou (" + esc(FD.erro) + "). Pode escrever os dados a partir da imagem.</div>" : "") +
-    (d.qr ? "<div class='msgOk' style='padding:8px 10px;border-radius:8px'>✔ QR fiscal lido: fornecedor, cliente, data, número, IVA e total vêm dele.</div>" : "<div class='mut' style='font-size:13px'>Sem QR fiscal lido: confira o número, a data e os totais com atenção.</div>") +
+    (d.qr ? "<div class='msgOk' style='padding:8px 10px;border-radius:8px'>✔ QR fiscal lido: fornecedor, cliente, data, número, IVA e total vêm dele.</div>" : "<div class='mut f13'>Sem QR fiscal lido: confira o número, a data e os totais com atenção.</div>") +
     "<div class='fc-g'><div>" + (FD.url ? "<img class='fc-img' style='max-height:760px' src='" + FD.url + "' alt='fatura'>" : "") + "</div><div style='display:grid;gap:10px;align-content:start'>" +
     "<div class='ff'><label>Fornecedor<select id='dF'><option value=''>Escolher…</option>" + Object.keys(FATURAS.FORN).map(function (k) { return "<option value='" + k + "'" + (d.fornecedor === k ? " selected" : "") + ">" + esc(FATURAS.FORN[k].nome) + "</option>"; }).join("") + "</select></label>" +
     "<label>Estação<select id='dL'>" + Object.keys(FATURAS.NIF_LOJA).map(function (k) { var e = ESTS.find(function (x) { return x.id === k; }); return "<option value='" + k + "'" + (loja === k ? " selected" : "") + ">" + esc(e ? e.name : k) + "</option>"; }).join("") + "</select></label>" +
@@ -132,9 +132,9 @@ async function carregarFaturasDig(msg) {
     var q = await sb.from("msb_faturas_dig").select("fornecedor,numero,dia,total_c,estado,criado,original,visto_por").eq("estacao", EST).order("criado", {ascending: false}).limit(30);
     if (q.error) throw q.error;
     var L = q.data || [];
-    c.innerHTML = (msg ? "<div class='msgOk' style='padding:8px 10px;border-radius:8px'>" + esc(msg) + "</div>" : "") + "<div class='card'><div class='cb' style='display:grid;gap:8px'><h3 style='margin:0'>Faturas enviadas</h3>" +
+    c.innerHTML = (msg ? "<div class='msgOk' style='padding:8px 10px;border-radius:8px'>" + esc(msg) + "</div>" : "") + "<div class='card'><div class='cb pilha8'><h3 class='m0'>Faturas enviadas</h3>" +
       (L.length ? "<div style='overflow-x:auto'><table><thead><tr><th>Data</th><th>Fornecedor</th><th>Número</th><th>Total</th><th>Estado</th><th>Visto</th><th></th></tr></thead><tbody>" + L.map(function (x, i) {
-        return "<tr><td>" + dmy(x.dia) + "</td><td>" + esc((FATURAS.FORN[x.fornecedor] || {}).nome || x.fornecedor) + "</td><td>" + esc(x.numero) + "</td><td>" + FORMATOS.euros(x.total_c || 0) + " €</td><td>" + (x.estado === "no_pc" ? "✔ No PC" : "⏳ A caminho do PC") + "</td><td>" + esc(x.visto_por) + "</td><td><button class='btn' data-o='" + i + "'>📄</button></td></tr>"; }).join("") + "</tbody></table></div>" : "<p class='mut' style='margin:0'>Ainda não há faturas digitalizadas nesta estação.</p>") + "</div></div>";
+        return "<tr><td>" + dmy(x.dia) + "</td><td>" + esc((FATURAS.FORN[x.fornecedor] || {}).nome || x.fornecedor) + "</td><td>" + esc(x.numero) + "</td><td>" + FORMATOS.euros(x.total_c || 0) + " €</td><td>" + (x.estado === "no_pc" ? "✔ No PC" : "⏳ A caminho do PC") + "</td><td>" + esc(x.visto_por) + "</td><td><button class='btn' data-o='" + i + "'>📄</button></td></tr>"; }).join("") + "</tbody></table></div>" : "<p class='mut m0'>Ainda não há faturas digitalizadas nesta estação.</p>") + "</div></div>";
     $$("#digCorpo [data-o]").forEach(function (b) { b.onclick = function () { abrirOriginal(L[+b.dataset.o].original); }; });
   } catch (e) { c.innerHTML = "<div class='bad'>✖ " + esc(falhou(e)) + "</div>"; }
 }

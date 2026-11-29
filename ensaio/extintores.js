@@ -57,14 +57,14 @@ function carregarSeg() {
 /* ---------- colaborador: só a validade ---------- */
 async function extColab(box) {
   var s = document.createElement("section"); s.className = "card"; s.style.cssText = "display:grid;gap:10px;padding:18px";
-  s.innerHTML = "<h2 style='margin:0'>🧯 Extintores</h2><p class='mut' style='margin:0'>A carregar…</p>"; box.appendChild(s);
+  s.innerHTML = "<h2 class='m0'>🧯 Extintores</h2><p class='mut m0'>A carregar…</p>"; box.appendChild(s);
   try { await extLer(); } catch (e) { s.querySelector("p").textContent = "❌ " + (e.message || "Erro"); return; }
-  if (!EXT.lista.length) { s.innerHTML = "<h2 style='margin:0'>🧯 Extintores</h2><p class='mut' style='margin:0'>Ainda não há extintores registados nesta estação.</p>"; return; }
+  if (!EXT.lista.length) { s.innerHTML = "<h2 class='m0'>🧯 Extintores</h2><p class='mut m0'>Ainda não há extintores registados nesta estação.</p>"; return; }
   var atencao = EXT.lista.filter(function (e) { var x = extEstado(e); return x === "a_vencer" || x === "expirado"; }).length;
-  s.innerHTML = "<h2 style='margin:0'>🧯 Extintores</h2><p class='mut' style='margin:0'>Onde estão e até quando são válidos. Depois da revisão pela empresa, carregue em «Revisto».</p>" +
+  s.innerHTML = "<h2 class='m0'>🧯 Extintores</h2><p class='mut m0'>Onde estão e até quando são válidos. Depois da revisão pela empresa, carregue em «Revisto».</p>" +
     (atencao ? "<p style='margin:0;background:#FEF3C7;color:#92400E;border-radius:10px;padding:8px 10px'>⚠️ " + atencao + " extintor(es) precisam de revisão.</p>" : "") + "<div id='extMsg' role='status'></div>" +
     extGrupos().map(function (g) {
-      return "<div style='display:grid;gap:8px'><div style='font-weight:600'>" + esc(g.local) + "</div>" + g.itens.map(function (e) {
+      return "<div class='pilha8'><div style='font-weight:600'>" + esc(g.local) + "</div>" + g.itens.map(function (e) {
         return "<div style='display:flex;gap:12px;align-items:center'>" + extFotoHtml(e, 64) + "<div style='display:grid;gap:4px'>" +
           "<div>Válido até <b>" + FS_REGRAS.mesAno(e.proxima_manutencao) + "</b></div><div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center'>" + extEtiqueta(e) +
           (extEstado(e) === "em_dia" ? "" : "<button class='btn p' data-extrev='" + e.id + "' style='min-height:40px'>✔ Revisto</button>") + "</div></div></div>";
@@ -79,17 +79,17 @@ async function extAdmin() {
   try { await extLer(); } catch (e) { box.innerHTML = "<section class='card'>❌ " + esc(e.message || "Erro") + "</section>"; return; }
   var n = {em_dia: 0, a_vencer: 0, expirado: 0, sem_data: 0};
   EXT.lista.forEach(function (e) { n[extEstado(e)]++; });
-  box.innerHTML = "<section class='card' style='display:grid;gap:12px;padding:18px'>" +
-    "<h2 style='margin:0'>🧯 Extintores · " + esc(extNomeEst(EST)) + "</h2>" +
-    "<p class='mut' style='margin:0'>Revisão anual pela empresa externa. Depois de cada revisão, carregue em «Revisto» e indique o mês e o ano da etiqueta: a validade passa para o mesmo mês do ano seguinte.</p>" +
-    (EXT.lista.length ? "<p style='margin:0'>" + EXT.lista.length + " extintores · ✅ " + n.em_dia + " em dia" + (n.a_vencer ? " · ⚠️ " + n.a_vencer + " a terminar" : "") +
+  box.innerHTML = "<section class='card cx18l'>" +
+    "<h2 class='m0'>🧯 Extintores · " + esc(extNomeEst(EST)) + "</h2>" +
+    "<p class='mut m0'>Revisão anual pela empresa externa. Depois de cada revisão, carregue em «Revisto» e indique o mês e o ano da etiqueta: a validade passa para o mesmo mês do ano seguinte.</p>" +
+    (EXT.lista.length ? "<p class='m0'>" + EXT.lista.length + " extintores · ✅ " + n.em_dia + " em dia" + (n.a_vencer ? " · ⚠️ " + n.a_vencer + " a terminar" : "") +
         (n.expirado ? " · ❌ " + n.expirado + " fora da validade" : "") + (n.sem_data ? " · ℹ️ " + n.sem_data + " sem data" : "") + "</p>" : "") +
-    "<div id='extMsg' role='status'></div><button class='btn p' id='extNovo' style='min-height:46px'>＋ Novo extintor</button></section>" +
+    "<div id='extMsg' role='status'></div><button class='btn p g' id='extNovo'>＋ Novo extintor</button></section>" +
     extGrupos().map(function (g) {
-      return "<section class='card' style='display:grid;gap:10px;padding:18px'><h3 style='margin:0'>📍 " + esc(g.local) + " · " + g.itens.length + "</h3>" + g.itens.map(function (e) {
+      return "<section class='card cx18'><h3 class='m0'>📍 " + esc(g.local) + " · " + g.itens.length + "</h3>" + g.itens.map(function (e) {
         return "<div style='display:flex;gap:12px;align-items:flex-start;border-top:1px solid #E5E7EB;padding-top:10px'>" + extFotoHtml(e, 72) +
           "<div style='display:grid;gap:6px;flex:1;min-width:0'><div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center'><b>Válido até " + FS_REGRAS.mesAno(e.proxima_manutencao) + "</b>" + extEtiqueta(e) + "</div>" +
-          "<div class='mut' style='font-size:13px'>" + esc([extDesc(e), "revisto " + FS_REGRAS.mesAno(e.ultima_manutencao) + ((e.detalhes || {}).revisto_por ? " (marcado por " + e.detalhes.revisto_por + ")" : ""),
+          "<div class='mut f13'>" + esc([extDesc(e), "revisto " + FS_REGRAS.mesAno(e.ultima_manutencao) + ((e.detalhes || {}).revisto_por ? " (marcado por " + e.detalhes.revisto_por + ")" : ""),
             "aviso " + e.aviso_dias + " dias antes"].filter(Boolean).join(" · ")) + "</div>" +
           "<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='btn p' data-extrev='" + e.id + "' style='min-height:42px'>✔ Revisto</button>" +
           "<button class='btn' data-extedit='" + e.id + "' style='min-height:42px'>✏️ Alterar</button></div></div></div>";
@@ -118,22 +118,22 @@ async function extRevisto(id, depois) {
 
 function extFormulario(id) {
   var e = id ? EXT.lista.find(function (x) { return x.id === id; }) : null, d = (e && e.detalhes) || {}, box = $("#segCorpo");
-  box.innerHTML = "<section class='card' style='display:grid;gap:12px;padding:18px'><button class='btn' id='extVoltar' style='justify-self:start;min-height:40px'>← Extintores</button>" +
-    "<h2 style='margin:0'>" + (e ? "✏️ Alterar extintor" : "＋ Novo extintor") + " · " + esc(extNomeEst(EST)) + "</h2>" +
+  box.innerHTML = "<section class='card cx18l'><button class='btn' id='extVoltar' style='justify-self:start;min-height:40px'>← Extintores</button>" +
+    "<h2 class='m0'>" + (e ? "✏️ Alterar extintor" : "＋ Novo extintor") + " · " + esc(extNomeEst(EST)) + "</h2>" +
     "<label style='display:grid;gap:4px'><b>Local *</b><input id='extLocal' list='extLocais' value='" + esc((e && e.localizacao) || "") + "' placeholder='Escolha ou escreva' style='min-height:44px'>" +
       "<datalist id='extLocais'>" + EXT_LOCAIS.map(function (l) { return "<option value='" + esc(l) + "'>"; }).join("") + "</datalist></label>" +
     "<div style='display:flex;gap:8px;flex-wrap:wrap'>" + EXT_LOCAIS.map(function (l) { return "<button type='button' class='btn' data-extloc='" + esc(l) + "' style='min-height:38px'>" + esc(l) + "</button>"; }).join("") + "</div>" +
     (e ? "" : "<label style='display:grid;gap:4px'><b>Revisto em (mês e ano da etiqueta) *</b><input id='extMes' type='month' max='" + extMesAtual() + "' value='" + extMesAtual() + "' style='min-height:44px'>" +
-      "<span class='mut' style='font-size:13px' id='extValTxt'></span></label>") +
+      "<span class='mut f13' id='extValTxt'></span></label>") +
     "<label style='display:grid;gap:4px'><b>Avisar quantos dias antes do fim da validade</b><input id='extAviso' type='number' min='0' max='365' value='" + ((e && e.aviso_dias) != null ? e.aviso_dias : 30) + "' style='min-height:44px'></label>" +
     "<details" + (e && (e.serie || d.agente || d.kg) ? " open" : "") + "><summary style='cursor:pointer'>Mais dados (opcional)</summary><div style='display:grid;gap:10px;margin-top:8px'>" +
       "<label style='display:grid;gap:4px'>Número na etiqueta<input id='extSerie' value='" + esc((e && e.serie) || "") + "' style='min-height:44px'></label>" +
       "<label style='display:grid;gap:4px'>Tipo<select id='extAgente' style='min-height:44px'><option value=''>—</option>" + EXT_AGENTES.map(function (a) { return "<option" + (d.agente === a ? " selected" : "") + ">" + esc(a) + "</option>"; }).join("") + "</select></label>" +
       "<label style='display:grid;gap:4px'>Peso (kg)<input id='extKg' inputmode='decimal' value='" + esc(d.kg != null ? String(d.kg).replace(".", ",") : "") + "' style='min-height:44px'></label></div></details>" +
-    "<div style='display:grid;gap:6px'><b>Fotografia do sítio</b>" + (e ? extFotoHtml(e, 120) : "") +
+    "<div class='pilha6'><b>Fotografia do sítio</b>" + (e ? extFotoHtml(e, 120) : "") +
       "<label class='btn' style='min-height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer'>📷 " + (e && e.foto ? "Trocar a fotografia" : "Tirar ou escolher fotografia") +
-      "<input id='extFoto' type='file' accept='image/*' capture='environment' hidden></label><span class='mut' id='extFotoTxt' style='font-size:13px'></span></div>" +
-    "<button class='btn p' id='extGravar' style='min-height:50px'>Gravar</button>" +
+      "<input id='extFoto' type='file' accept='image/*' capture='environment' hidden></label><span class='mut f13' id='extFotoTxt'></span></div>" +
+    "<button class='btn p g' id='extGravar'>Gravar</button>" +
     (e ? "<button class='btn' id='extRetirar' style='min-height:44px;color:#B42318'>Retirar este extintor (deixou de existir)</button>" : "") +
     "<div id='extMsgF' role='status'></div></section>";
   $("#extVoltar").onclick = extAdmin;

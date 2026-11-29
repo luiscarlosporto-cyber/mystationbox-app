@@ -47,16 +47,16 @@ function desenharNucleo() {
   var h = "<div class='bar'><button class='btn' id='nucAnt' aria-label='Mês anterior'>‹</button><input type='month' id='nucMes' min='" + NUC_INICIO + "' value='" + esc(NUC.mes) + "'><button class='btn' id='nucSeg' aria-label='Mês seguinte'>›</button>" +
     "<button class='btn p' id='nucGerar'" + (fechado ? " disabled title='Mês fechado'" : "") + ">Atualizar a partir das fontes</button>" +
     (NUC.movs.length && !window.GESTOR ? "<button class='btn' id='nucFechar'>" + (fechado ? "Reabrir o mês" : "Fechar o mês") + "</button>" : "") + "<span id='nucSt' class='st'></span></div>";
-  h += "<div class='card' style='padding:14px'><b>" + esc(nucMesPt(NUC.mes)) + "</b> · " + (fechado ? "🔒 fechado por " + esc(NUC.per.alterado_por || "") + " em " + dmy(NUC.per.alterado_em) : "aberto") +
+  h += "<div class='card p14'><b>" + esc(nucMesPt(NUC.mes)) + "</b> · " + (fechado ? "🔒 fechado por " + esc(NUC.per.alterado_por || "") + " em " + dmy(NUC.per.alterado_em) : "aberto") +
     (NUC.per && NUC.per.gerado_em ? " · atualizado em " + dmy(NUC.per.gerado_em) + " " + NUC.per.gerado_em.slice(11, 16) : "") +
     "<p class='mut' style='margin:6px 0 0;font-size:13px'>O livro junta numa só lista os turnos, os créditos da Repsol, o banco e as despesas confirmadas. Atualize depois de carregar documentos novos. Um mês fechado já não muda.</p></div>";
-  if (!NUC.movs.length) { h += "<div class='card' style='padding:14px'>Ainda não há movimentos deste mês. Carregue em «Atualizar a partir das fontes».</div>"; }
+  if (!NUC.movs.length) { h += "<div class='card p14'>Ainda não há movimentos deste mês. Carregue em «Atualizar a partir das fontes».</div>"; }
   else {
-    h += "<div class='card' style='padding:14px;display:grid;gap:8px'><h2 style='margin:0'>" + (falhas ? "❌ Conferência: " + falhas + " diferença(s)" : "✅ Conferência: tudo igual às fontes") + "</h2>" +
+    h += "<div class='card' style='padding:14px;display:grid;gap:8px'><h2 class='m0'>" + (falhas ? "❌ Conferência: " + falhas + " diferença(s)" : "✅ Conferência: tudo igual às fontes") + "</h2>" +
       "<div class='sc'><table><thead><tr><th class='l'>Indicador</th><th>Nas fontes</th><th>No livro</th><th></th></tr></thead><tbody>" +
       NUC.conf.map(function (c) { var ok = Number(c.fonte_c) === Number(c.nucleo_c); return "<tr><td class='l'>" + esc(c.indicador) + "</td><td>" + fmt(Number(c.fonte_c)) + "</td><td>" + fmt(Number(c.nucleo_c)) + "</td><td>" + (ok ? "✅" : "❌") + "</td></tr>"; }).join("") +
-      "</tbody></table></div>" + (falhas ? "<p class='bad' style='margin:0'>Uma diferença quer dizer que a fonte mudou depois da última atualização: carregue em «Atualizar a partir das fontes».</p>" : "") + "</div>";
-    var bloco = function (t, conteudo) { return conteudo ? "<div class='card' style='padding:14px;display:grid;gap:8px'><h2 style='margin:0'>" + esc(t) + "</h2>" + conteudo + "</div>" : ""; };
+      "</tbody></table></div>" + (falhas ? "<p class='bad m0'>Uma diferença quer dizer que a fonte mudou depois da última atualização: carregue em «Atualizar a partir das fontes».</p>" : "") + "</div>";
+    var bloco = function (t, conteudo) { return conteudo ? "<div class='card' style='padding:14px;display:grid;gap:8px'><h2 class='m0'>" + esc(t) + "</h2>" + conteudo + "</div>" : ""; };
     h += bloco("Caixa dos turnos", nucTabela("Recebido por meio", nucSomar(function (m) { return m.tipo === "recebimento" && m.meio !== "banco"; }, function (m) { return m.meio; }), function (k) { return "Recebido em " + (NUC_MEIOS[k] || k); }) +
       nucTabela("Vendas e diferenças", nucSomar(function (m) { return m.tipo === "venda" || m.tipo === "diferenca"; }, function (m) { return m.categoria; }), cat));
     h += bloco("Liquidado pela Repsol (fora do banco)", nucTabela("Meio", nucSomar(function (m) { return m.tipo === "liquidacao" && m.meio !== "banco"; }, function (m) { return m.meio; }), function (k) { return "Créditos " + (NUC_MEIOS[k] || k); }));
@@ -65,8 +65,8 @@ function desenharNucleo() {
     h += bloco("Gastos com documento (despesas confirmadas)", nucTabela("Categoria", nucSomar(function (m) { return m.tipo === "gasto" && !m.meio; }, function (m) { return m.categoria; }), cat));
     var porCl = NUC.movs.filter(function (m) { return m.categoria === "por_classificar"; }).reduce(function (s, m) { return s + m.valor_c; }, 0);
     if (porCl) h += "<div class='aviso'><p>⚠ " + fmt(porCl) + " € do banco ainda estão por classificar. Classifique-os em Tesouraria → Banco e depois atualize aqui.</p></div>";
-    h += "<details class='card' style='padding:14px'><summary><b>Todos os movimentos</b> <span class='mut'>(" + NUC.movs.length + ")</span></summary><div class='sc' style='margin-top:8px'><table><thead><tr><th class='l'>Data</th><th class='l'>Tipo</th><th class='l'>Categoria</th><th class='l'>Descrição</th><th>Valor</th><th class='l'>Origem</th></tr></thead><tbody>" +
-      NUC.movs.map(function (m) { return "<tr" + (m.estorno_de || m.estado === "estornado" ? " class='mut'" : "") + "><td class='l'>" + dmy(m.dia) + "</td><td class='l'>" + esc(NUC_TIPOS[m.tipo] || m.tipo) + (m.meio ? " · " + esc(NUC_MEIOS[m.meio] || m.meio) : "") + "</td><td class='l'>" + esc(cat(m.categoria)) + "</td><td class='l'>" + esc(m.descricao || "") + (m.estorno_de ? " (estorno)" : m.estado === "estornado" ? " (estornado)" : "") + "</td><td>" + fmt(m.valor_c) + "</td><td class='l mut' style='font-size:12px'>" + esc(m.origem.replace("msb_", "")) + "</td></tr>"; }).join("") +
+    h += "<details class='card p14'><summary><b>Todos os movimentos</b> <span class='mut'>(" + NUC.movs.length + ")</span></summary><div class='sc mt8'><table><thead><tr><th class='l'>Data</th><th class='l'>Tipo</th><th class='l'>Categoria</th><th class='l'>Descrição</th><th>Valor</th><th class='l'>Origem</th></tr></thead><tbody>" +
+      NUC.movs.map(function (m) { return "<tr" + (m.estorno_de || m.estado === "estornado" ? " class='mut'" : "") + "><td class='l'>" + dmy(m.dia) + "</td><td class='l'>" + esc(NUC_TIPOS[m.tipo] || m.tipo) + (m.meio ? " · " + esc(NUC_MEIOS[m.meio] || m.meio) : "") + "</td><td class='l'>" + esc(cat(m.categoria)) + "</td><td class='l'>" + esc(m.descricao || "") + (m.estorno_de ? " (estorno)" : m.estado === "estornado" ? " (estornado)" : "") + "</td><td>" + fmt(m.valor_c) + "</td><td class='l mut f12'>" + esc(m.origem.replace("msb_", "")) + "</td></tr>"; }).join("") +
       "</tbody></table></div></details>";
   }
   $("#nucCorpo").innerHTML = h;

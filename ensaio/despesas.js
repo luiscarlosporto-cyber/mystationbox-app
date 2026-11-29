@@ -55,8 +55,8 @@ function desenharDespesas() {
   h += "<div id='dspForm'></div>";
   h += "<section class='totem'><div class='t'>Despesas · " + esc(dspMesPt(DSP.mes)) + "</div><div><div class='k'>Confirmadas</div><div class='v'>" + fmt(R.confirmadas_c) + "<small>€</small></div></div><div><div class='k'>Por tratar</div><div class='v'>" + tratar.length + "</div></div></section>";
   if (!DSP.taxaMes) h += "<div class='aviso'><p>⚠ A aguardar a fatura das taxas de exploração de " + esc(dspMesPt(DSP.mes)) + ". <a href='#' id='dspTaxas'>Escrever em Margens e custos</a>.</p></div>";
-  h += "<div class='card' style='padding:14px;display:grid;gap:10px'><h2 style='margin:0'>Por tratar</h2>" + dspBotaoRecibos(tratar) + (tratar.length ? tratar.map(dspCartao).join("") : "<div class='mut'>Nada por tratar.</div>") + "</div>";
-  h += "<div class='card' style='padding:14px;display:grid;gap:10px'><h2 style='margin:0'>Confirmadas no mês</h2>" + (conf.length ? "<div class='sc'><table><thead><tr><th class='l'>Categoria</th><th class='l'>Fornecedor</th><th class='l'>Documento</th><th>Valor</th><th class='l'></th></tr></thead><tbody>" + conf.map(dspLinha).join("") + "</tbody><tfoot><tr><td class='l' colspan='3'>Total</td><td class='n'><b>" + fmt(R.confirmadas_c) + "</b></td><td></td></tr></tfoot></table></div>" : "<div class='mut'>Ainda sem despesas confirmadas neste mês. No Lucro contam os custos fixos.</div>") + "</div>";
+  h += "<div class='card cx14'><h2 class='m0'>Por tratar</h2>" + dspBotaoRecibos(tratar) + (tratar.length ? tratar.map(dspCartao).join("") : "<div class='mut'>Nada por tratar.</div>") + "</div>";
+  h += "<div class='card cx14'><h2 class='m0'>Confirmadas no mês</h2>" + (conf.length ? "<div class='sc'><table><thead><tr><th class='l'>Categoria</th><th class='l'>Fornecedor</th><th class='l'>Documento</th><th>Valor</th><th class='l'></th></tr></thead><tbody>" + conf.map(dspLinha).join("") + "</tbody><tfoot><tr><td class='l' colspan='3'>Total</td><td class='n'><b>" + fmt(R.confirmadas_c) + "</b></td><td></td></tr></tfoot></table></div>" : "<div class='mut'>Ainda sem despesas confirmadas neste mês. No Lucro contam os custos fixos.</div>") + "</div>";
   h += "<details class='card' style='padding:14px'" + (DSP.aberto ? " open" : "") + " id='dspFontesBox'><summary><b>Fontes do email</b> <span class='mut'>(" + DSP.fontes.filter(function (f) { return f.ativo; }).length + " ativas)</span></summary><div id='dspFontes' style='display:grid;gap:10px;margin-top:10px'>" + dspFontes() + "</div></details>";
   $("#dspCorpo").innerHTML = h;
   $("#dspAnt").onclick = function () { DSP.mes = addMes(DSP.mes, -1); carregarDespesas(); };
@@ -82,14 +82,14 @@ async function dspConfirmarRecibos(b) {
 }
 function dspKms(d) {
   var c = DESPESAS.compararKms(d, DSP.kms[d.mes]); if (!c) return "";
-  if (c.estado === "igual") return "<div class='ok' style='font-size:13px'>✔ Igual ao mapa de kms da app</div>";
-  return "<div class='bad' style='font-size:13px'>⚠ " + (c.estado === "sem_mapa" ? "Não há mapa de kms gravado neste mês" : "Diferente do mapa de kms da app: " + fmt(c.mapa_c) + " €") + "</div>";
+  if (c.estado === "igual") return "<div class='ok f13'>✔ Igual ao mapa de kms da app</div>";
+  return "<div class='bad f13'>⚠ " + (c.estado === "sem_mapa" ? "Não há mapa de kms gravado neste mês" : "Diferente do mapa de kms da app: " + fmt(c.mapa_c) + " €") + "</div>";
 }
 function dspCartao(d) {
   var sem = d.valor_c == null;
   return "<div style='display:grid;gap:8px;border:1px solid var(--line,#d9dee3);border-radius:10px;padding:10px'><div><b>" + esc(d.colaborador || d.fornecedor) + "</b> <span class='mut'>· " + esc(d.categoria) + " · " + esc(dspMesPt(d.mes)) + "</span>" +
-    "<div class='mut' style='font-size:13px'>" + dspData(d.dia) + (d.documento ? " · " + esc(d.documento) : "") + (d.debito ? " · débito a " + dspData(d.debito) : "") + (d.no_dl ? " · incluído na liquidação" : "") + (d.valor_c < 0 ? " · <b>crédito</b>" : "") + "</div></div>" +
-    dspKms(d) + (d.categoria === DESPESAS.IRS_GUIA ? "<div class='mut' style='font-size:13px'>ℹ️ Pagamento ao Estado: não conta no Lucro (o IRS já está na renda, nas faturas e nos salários).</div>" : d.categoria === DESPESAS.SS_RETIDA ? "<div class='mut' style='font-size:13px'>ℹ️ Retida ao trabalhador: já está no salário bruto. Serve para separar a guia (empresa = guia − retida).</div>" : "") + (d.nota ? "<div class='mut' style='font-size:13px'>" + esc(d.nota) + "</div>" : "") +
+    "<div class='mut f13'>" + dspData(d.dia) + (d.documento ? " · " + esc(d.documento) : "") + (d.debito ? " · débito a " + dspData(d.debito) : "") + (d.no_dl ? " · incluído na liquidação" : "") + (d.valor_c < 0 ? " · <b>crédito</b>" : "") + "</div></div>" +
+    dspKms(d) + (d.categoria === DESPESAS.IRS_GUIA ? "<div class='mut f13'>ℹ️ Pagamento ao Estado: não conta no Lucro (o IRS já está na renda, nas faturas e nos salários).</div>" : d.categoria === DESPESAS.SS_RETIDA ? "<div class='mut f13'>ℹ️ Retida ao trabalhador: já está no salário bruto. Serve para separar a guia (empresa = guia − retida).</div>" : "") + (d.nota ? "<div class='mut f13'>" + esc(d.nota) + "</div>" : "") +
     "<div class='bar'><label style='display:grid;gap:2px;font-size:13px'>" + (DESPESAS.emPositivo(d) ? "Crédito (€)" : "Valor (€)") + "<input class='dspVal' data-id='" + d.id + "' inputmode='decimal' value='" + (sem ? "" : fmt(DESPESAS.visto(d.valor_c, d))) + "' placeholder='Por preencher' style='width:130px'></label><label style='display:grid;gap:2px;font-size:13px'>IVA incluído (€)<input class='dspIva' data-id='" + d.id + "' inputmode='decimal' value='" + (d.iva_c == null ? "" : fmt(d.iva_c)) + "' style='width:110px'></label>" +
     "<button class='btn p' data-acao='confirmar' data-id='" + d.id + "'>Confirmar</button>" + (d.original ? "<button class='btn' data-acao='ver' data-id='" + d.id + "'>Ver documento</button>" : "") +
     (d.categoria === DESPESAS.SS && sem && d.original ? "<button class='btn' data-acao='lerguia' data-id='" + d.id + "'>Ler guia</button>" : "") +
@@ -102,8 +102,8 @@ function dspLinha(d) {
 }
 function dspAbrir(d) {
   var v = d || {dia: hojeISO(0), mes: DSP.mes, categoria: "", fornecedor: "", origem: "manual"}; DSP.editar = v;
-  $("#dspForm").innerHTML = "<div class='card' style='padding:14px;display:grid;gap:10px'><h2 style='margin:0'>" + (d ? "Editar despesa" : "Acrescentar despesa") + "</h2><div style='display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))'>" +
-    "<label>Categoria<select id='dfCat' style='width:100%'><option value=''>Escolher…</option>" + dspOpcoes(v.categoria) + "</select></label>" +
+  $("#dspForm").innerHTML = "<div class='card cx14'><h2 class='m0'>" + (d ? "Editar despesa" : "Acrescentar despesa") + "</h2><div style='display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))'>" +
+    "<label>Categoria<select class='w100' id='dfCat'><option value=''>Escolher…</option>" + dspOpcoes(v.categoria) + "</select></label>" +
     "<label>Fornecedor<input id='dfFor' style='width:100%' value='" + esc(v.fornecedor) + "'></label>" +
     "<label>Colaborador (salários)<input id='dfCol' style='width:100%' value='" + esc(v.colaborador || "") + "'></label>" +
     "<label>Data do documento<input id='dfDia' type='date' style='width:100%' value='" + esc(v.dia) + "'></label>" +
@@ -114,7 +114,7 @@ function dspAbrir(d) {
     "<label>Nota<input id='dfNota' style='width:100%' value='" + esc(v.nota || "") + "'></label></div>" +
     "<label style='display:flex;gap:8px;align-items:center'><input type='checkbox' id='dfDl'" + (v.no_dl ? " checked" : "") + "> Incluído na liquidação da Repsol</label>" +
     "<label style='display:flex;gap:8px;align-items:center'><input type='checkbox' id='dfCred'" + (DESPESAS.emPositivo(v) ? " checked" : "") + "> Crédito impresso positivo no documento: abate nos custos</label>" +
-    "<div class='bar'><button class='btn p' id='dfGravar'>Gravar</button><button class='btn' id='dfFechar'>Fechar</button></div><div id='dfHist' class='mut' style='font-size:13px'></div></div>";
+    "<div class='bar'><button class='btn p' id='dfGravar'>Gravar</button><button class='btn' id='dfFechar'>Fechar</button></div><div id='dfHist' class='mut f13'></div></div>";
   $("#dfFechar").onclick = function () { $("#dspForm").innerHTML = ""; };
   $("#dfGravar").onclick = dspGravar;
   $("#dspForm").scrollIntoView({behavior: "smooth", block: "start"});
@@ -179,9 +179,9 @@ async function dspAcao(a, id, b) {
 }
 function dspFontes() {
   return "<div class='sc'><table><thead><tr><th class='l'>Despesa</th><th class='l'>Remetente</th><th class='l'>Assunto contém</th><th class='l'>Ativa</th></tr></thead><tbody>" + DSP.fontes.map(function (f) {
-    return "<tr><td class='l'>" + esc(f.fornecedor) + " <span class='mut'>· " + esc(f.categoria) + "</span>" + (f.nota ? "<div class='mut' style='font-size:12px'>" + esc(f.nota) + "</div>" : "") + "</td><td class='l'>" + esc(f.remetente) + "</td><td class='l'>" + esc(f.assunto) + "</td><td class='l'><input type='checkbox' class='dfAtiva' data-id='" + f.id + "' aria-label='Ativa'" + (f.ativo ? " checked" : "") + "></td></tr>"; }).join("") + "</tbody></table></div>" +
-    "<p class='mut' style='margin:0;font-size:13px'>Fornecedor novo: entra por preencher, com o documento ao lado. A estação é a da conta de email que o recebe.</p>" +
-    "<div style='display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))'><label>Remetente<input id='ffRem' type='email' style='width:100%' placeholder='faturas@fornecedor.pt'></label><label>Assunto contém<input id='ffAss' style='width:100%'></label><label>Fornecedor<input id='ffFor' style='width:100%'></label><label>Categoria<select id='ffCat' style='width:100%'><option value=''>Escolher…</option>" + dspOpcoes("") + "</select></label></div><div class='bar'><button class='btn' id='ffNova'>+ Acrescentar fonte</button></div>";
+    return "<tr><td class='l'>" + esc(f.fornecedor) + " <span class='mut'>· " + esc(f.categoria) + "</span>" + (f.nota ? "<div class='mut f12'>" + esc(f.nota) + "</div>" : "") + "</td><td class='l'>" + esc(f.remetente) + "</td><td class='l'>" + esc(f.assunto) + "</td><td class='l'><input type='checkbox' class='dfAtiva' data-id='" + f.id + "' aria-label='Ativa'" + (f.ativo ? " checked" : "") + "></td></tr>"; }).join("") + "</tbody></table></div>" +
+    "<p class='mut nota'>Fornecedor novo: entra por preencher, com o documento ao lado. A estação é a da conta de email que o recebe.</p>" +
+    "<div style='display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))'><label>Remetente<input class='w100' id='ffRem' type='email' placeholder='faturas@fornecedor.pt'></label><label>Assunto contém<input class='w100' id='ffAss'></label><label>Fornecedor<input class='w100' id='ffFor'></label><label>Categoria<select class='w100' id='ffCat'><option value=''>Escolher…</option>" + dspOpcoes("") + "</select></label></div><div class='bar'><button class='btn' id='ffNova'>+ Acrescentar fonte</button></div>";
 }
 document.addEventListener("click", async function (ev) {
   if (!ev.target.matches || ev.target.id !== "ffNova") return;

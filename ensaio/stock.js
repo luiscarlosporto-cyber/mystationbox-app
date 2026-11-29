@@ -44,7 +44,7 @@ function desenharTabaco() {
   h += "<h2>Encomendas feitas ao fornecedor</h2>";
   var pend = enc.filter(function (o) { return o.status === "pendente"; }), nCanc = enc.filter(function (o) { return o.status === "cancelada"; }).length, nSel = pend.filter(function (o) { return TAB.sel[o.id]; }).length;
   if (ADMIN && pend.length) h += "<div class='bar' style='background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px'><label style='display:flex;gap:6px;align-items:center;font-weight:600'><input type='checkbox' id='encTodas'" + (nSel === pend.length ? " checked" : "") + "> Selecionar todas por aprovar (" + pend.length + ")</label>" +
-    "<button class='btn' id='encElim'" + (nSel ? "" : " disabled") + ">🗑 Eliminar selecionadas (" + nSel + ")</button><span class='mut' style='font-size:12px'>Eliminar = cancelar: não segue nada para o fornecedor e fica no histórico.</span></div>";
+    "<button class='btn' id='encElim'" + (nSel ? "" : " disabled") + ">🗑 Eliminar selecionadas (" + nSel + ")</button><span class='mut f12'>Eliminar = cancelar: não segue nada para o fornecedor e fica no histórico.</span></div>";
   if (nCanc) h += "<div><button class='mini' id='encCanc'>" + (TAB.canceladas ? "Esconder" : "Mostrar") + " canceladas (" + nCanc + ")</button></div>";
   if (!enc.length) h += "<div class='vazio'>Sem encomendas desta estação.</div>";
   enc.filter(function (o) { return TAB.canceladas || o.status !== "cancelada"; }).forEach(function (o) {
@@ -110,4 +110,4 @@ async function aprovarEncomenda(id) {
     await w.msbAbrirEncomenda(id, true);
   } catch (e) { alertaTab("⚠ " + e.message); }
 }
-function alertaTab(m) { var box = NEXP[PAGINA] ? $("#nexBox") : $("#tabCorpo"); if (box) box.insertAdjacentHTML("afterbegin", "<div class='card msgErr' style='padding:12px'>" + esc(m) + "</div>"); }
+function alertaTab(m) { var box = NEXP[PAGINA] ? $("#nexBox") : $("#tabCorpo"); if (box) box.insertAdjacentHTML("afterbegin", "<div class='card msgErr p12'>" + esc(m) + "</div>"); }

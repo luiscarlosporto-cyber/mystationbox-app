@@ -21,7 +21,7 @@ function ptfNomeEst(e) { return (window.AVARIAS && AVARIAS.ESTACAO_NOME[e]) || p
 
 async function carregarPtf() {
   var box = $("#ptfCorpo"); if (!box) return;
-  if (!ADMIN || window.GESTOR) { box.innerHTML = "<div class='card' style='padding:14px'>Só o administrador faz o fecho do mês.</div>"; return; }
+  if (!ADMIN || window.GESTOR) { box.innerHTML = "<div class='card p14'>Só o administrador faz o fecho do mês.</div>"; return; }
   if (!PTF.mes) PTF.mes = ptfMesDefeito();
   if (!PTF.est) PTF.est = EST;
   var mes = PTF.mes, est = PTF.est, de = mes + "-01", ate = ptfUltimoDia(mes);
@@ -73,7 +73,7 @@ async function carregarPtf() {
     D.linhas.sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt"); });
     if (mes !== PTF.mes || est !== PTF.est) return;
     PTF.d = D; ptfDesenhar();
-  } catch (e) { box.innerHTML = "<div class='card msgErr' style='padding:12px'>✖ " + esc(falhouPto(e)) + "</div>"; }
+  } catch (e) { box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhouPto(e)) + "</div>"; }
 }
 
 function ptfDesenhar() {
@@ -87,8 +87,8 @@ function ptfDesenhar() {
   meses.reverse();   // o mais recente primeiro
   var estado = val ? "<span class='chip ptf-val'>✔ Validado pela administração · " + esc(D.fecho.validado_nome || "") + " · " + new Date(D.fecho.validado_em).toLocaleDateString("pt-PT", {timeZone: "Europe/Lisbon"}) + "</span>"
     : terminou ? "<span class='chip ptf-esp'>⏳ À espera da sua validação</span>" : "<span class='chip ptf-esp'>🕒 Mês em curso · valida-se a partir do dia 1</span>";
-  var h = (D.semTabelas ? "<div class='card msgErr' style='padding:12px'>⚠ O fecho do mês ainda não está ativo na base de dados: pode ver a pré-validação, mas ainda não grava escolhas nem valida.</div>" : "") +
-    "<div class='card' style='padding:16px 18px'><div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start'><div><h2 style='margin:0'>Fecho de " + esc(ptfMesTxt(D.mes)) + "</h2><div class='mut'>Ponto Digital · " + esc(ptfNomeEst(D.est)) + "</div></div>" + estado + "</div>" +
+  var h = (D.semTabelas ? "<div class='card msgErr p12'>⚠ O fecho do mês ainda não está ativo na base de dados: pode ver a pré-validação, mas ainda não grava escolhas nem valida.</div>" : "") +
+    "<div class='card' style='padding:16px 18px'><div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start'><div><h2 class='m0'>Fecho de " + esc(ptfMesTxt(D.mes)) + "</h2><div class='mut'>Ponto Digital · " + esc(ptfNomeEst(D.est)) + "</div></div>" + estado + "</div>" +
     "<div class='ptf-passos'><span class='ok'>✔ Pré-validado automaticamente pelo horário</span><span>›</span><span class='" + (val ? "ok" : "at") + "'>" + (val ? "✔ " : "") + "Validar pela administração</span><span>›</span><span class='" + (val ? "ok" : "") + "'>Fechado + PDF</span></div>" +
     "<div class='ptg-filtros' style='margin-top:10px'><label>Mês<select id='ptfMes'>" + meses.map(function (x) { return "<option value='" + x + "'" + (x === sel ? " selected" : "") + ">" + esc(ptfMesTxt(x)) + "</option>"; }).join("") + "</select></label>" +
     "<label>Estação<select id='ptfEst'>" + (ESTS || []).map(function (e) { return "<option value='" + e.id + "'" + (e.id === D.est ? " selected" : "") + ">" + esc(e.short_name || e.name) + "</option>"; }).join("") + "</select></label></div>" +
@@ -115,7 +115,7 @@ function ptfDesenhar() {
           "<button data-ct='picadas' data-d='" + d.dia + "' data-c='" + l.cid + "'" + (d.contar === "picadas" ? " class='on'" : "") + (val || D.semTabelas || d.semPonto ? " disabled" : "") + ">Picadas " + (P.length ? PONTO.hhmm(d.R.trabalhado) : "—") + "</button></div>";
         return "<tr><td class='l'>" + ptgSemana(d.dia) + " " + ptgDataPT(d.dia) + (D.fer[d.dia] ? " <span class='chip ptf-esp' title='" + esc(D.fer[d.dia]) + "'>🎉 Feriado</span>" : "") + "</td><td>" + esc(d.codigo || "—") + "</td><td>" + (P.length ? P.map(function (p) { return PONTO.hm(p.e); }).join("<br>") : "—") + "</td><td>" + (P.length ? P.map(function (p) { return p.s == null ? "—" : PONTO.hm(p.s); }).join("<br>") : "—") + "</td><td class='l'>" + pv + "</td><td class='l'>" + cont + "</td></tr>";
       }).join("") + "</tbody></table></div>" : "") + "</div>";
-  }).join("") : "<p class='mut' style='margin:0'>Sem colaboradores com turnos ou picagens neste mês.</p>") + "</div>";
+  }).join("") : "<p class='mut m0'>Sem colaboradores com turnos ou picagens neste mês.</p>") + "</div>";
   h += "<div class='card' style='padding:14px 16px'><div class='ptf-fim'>" +
     (val ? "<button class='btn' id='ptfReabrir'>Reabrir o mês</button>" : "<button class='btn p' id='ptfValidar'" + (!terminou || D.semTabelas || !D.linhas.length ? " disabled" : "") + ">✅ Validar o mês (" + D.linhas.length + " colaboradores · " + PONTO.hhmm(T.contar) + " h)</button>") +
     "<button class='btn' id='ptfPdf'>⬇ PDF para a contabilidade</button></div>" +

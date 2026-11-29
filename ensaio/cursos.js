@@ -32,7 +32,7 @@ function fsBlocosHtml(blocos) {
     }
     if (b.tipo === "pdf") return "<div class='fsPdf' data-pdf='" + esc(b.caminho) + "' style='border:1px solid var(--bd);border-radius:14px;padding:12px;display:grid;gap:10px'>" +
       "<div style='display:flex;align-items:center;gap:10px'><span style='font-size:26px' aria-hidden='true'>📄</span><b style='flex:1'>" + esc(b.titulo || "Documento") + "</b></div>" +
-      "<button class='btn p fsPdfVer' style='min-height:48px'>Ver o documento</button><div class='fsPdfPags' style='display:grid;gap:8px'></div></div>";
+      "<button class='btn p fsPdfVer' style='min-height:48px'>Ver o documento</button><div class='fsPdfPags pilha8'></div></div>";
     if (b.tipo === "imagem") return "<img data-img='" + esc(b.caminho) + "' alt='" + esc(b.titulo || "") + "' style='width:100%;border-radius:12px'>";
     if (b.tipo === "video") return "<a class='btn' href='" + esc(b.url) + "' target='_blank' rel='noopener' style='min-height:48px;display:flex;align-items:center;justify-content:center;text-decoration:none'>▶ " + esc(b.titulo || "Ver o vídeo") + "</a>";
     if (b.tipo === "aviso") return "<p style='margin:0;background:#FEF3C7;color:#92400E;border-radius:10px;padding:10px 12px'>⚠️ " + esc(b.texto) + "</p>";
@@ -76,7 +76,7 @@ async function carregarFsc() {
 }
 function fscLista() {
   var box = $("#fscCorpo"), D = FSC.d; if (!box) return;
-  if (!D.colaborador) { box.innerHTML = "<section class='card'><h2 style='margin:0 0 6px'>🎓 Formação</h2><p class='mut' style='margin:0'>A sua conta não está ligada a um colaborador. Fale com a gerência.</p></section>"; return; }
+  if (!D.colaborador) { box.innerHTML = "<section class='card'><h2 style='margin:0 0 6px'>🎓 Formação</h2><p class='mut m0'>A sua conta não está ligada a um colaborador. Fale com a gerência.</p></section>"; return; }
   var H = D.horas || {}, feitas = Number(H.feitas) || 0, dev = Number(H.devidas) || 40, pct = Math.min(100, Math.round(feitas * 100 / dev));
   var C = (D.cursos || []), abertos = C.filter(function (c) { return c.estado !== "concluido"; });
   /* percursos juntos; cursos soltos à parte */
@@ -87,31 +87,31 @@ function fscLista() {
     var pode = c.estado !== "aguarda", txt = c.estado === "por_comecar" ? "Começar" : c.estado === "teste" ? "Fazer o teste" : c.estado === "bloqueado" ? "Ver" : "Continuar";
     return "<div style='border:1px solid var(--bd);border-radius:14px;padding:12px;display:grid;gap:8px" + (c.estado === "aguarda" ? ";opacity:.65" : "") + "'>" +
       "<div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b style='font-size:15px'>" + esc(c.titulo) + "</b>" + fsEstado(c.estado, c.fora_prazo) + "</div>" +
-      "<div class='mut' style='font-size:13px'>" + esc(FS_REGRAS.horasTxt(c.horas)) + (c.prazo ? " · até " + esc(fsData(c.prazo)) : "") + (c.nota != null ? " · nota " + c.nota + " %" : "") + "</div>" +
-      (c.estado === "concluido" ? "" : pode ? "<button class='btn p' data-abrir='" + c.id + "' style='min-height:48px'>" + txt + "</button>" : "<div class='mut' style='font-size:13px'>Abre quando terminar o módulo anterior.</div>") + "</div>";
+      "<div class='mut f13'>" + esc(FS_REGRAS.horasTxt(c.horas)) + (c.prazo ? " · até " + esc(fsData(c.prazo)) : "") + (c.nota != null ? " · nota " + c.nota + " %" : "") + "</div>" +
+      (c.estado === "concluido" ? "" : pode ? "<button class='btn p g' data-abrir='" + c.id + "'>" + txt + "</button>" : "<div class='mut f13'>Abre quando terminar o módulo anterior.</div>") + "</div>";
   };
   var gruposHtml = grupos.map(function (g) {
     if (!g.perc) return linha(g.itens[0]);
     var feitos = g.itens.filter(function (c) { return c.estado === "concluido"; }).length;
     return "<div style='border:2px solid #1A63E8;border-radius:16px;padding:12px;display:grid;gap:10px'><div><b style='font-size:16px'>" + esc(g.perc) + "</b>" +
-      "<div class='mut' style='font-size:13px'>Percurso de " + g.itens.length + " módulos · " + feitos + " de " + g.itens.length + " feitos</div>" +
+      "<div class='mut f13'>Percurso de " + g.itens.length + " módulos · " + feitos + " de " + g.itens.length + " feitos</div>" +
       "<div style='height:8px;background:#E2E8F0;border-radius:4px;margin-top:6px'><div style='height:8px;width:" + Math.round(feitos * 100 / g.itens.length) + "%;background:#1A63E8;border-radius:4px'></div></div></div>" +
       g.itens.map(linha).join("") + "</div>";
   }).join("");
   var regs = (D.registos || []).filter(function (r) { return r.estado === "concluida" || r.estado === "por_validar"; });
   box.innerHTML =
-    "<section class='card' style='display:grid;gap:10px;padding:18px'><h2 style='margin:0'>🎓 Formação</h2>" +
+    "<section class='card cx18'><h2 class='m0'>🎓 Formação</h2>" +
       "<div style='display:flex;justify-content:space-between;align-items:baseline'><span class='mut'>Horas de formação em " + esc(H.ano || "") + "</span><b style='font-size:18px'>" + esc(String(feitas).replace(".", ",")) + " de " + esc(String(dev).replace(".", ",")) + " h</b></div>" +
       "<div style='height:10px;background:#E2E8F0;border-radius:5px' role='progressbar' aria-valuenow='" + pct + "' aria-valuemin='0' aria-valuemax='100'><div style='height:10px;width:" + pct + "%;background:#0B6B3A;border-radius:5px'></div></div></section>" +
-    "<section class='card' style='display:grid;gap:10px;padding:18px'><h2 style='margin:0'>Para fazer" + (abertos.length ? " · " + abertos.length : "") + "</h2>" +
-      (gruposHtml || "<p class='mut' style='margin:0'>✔ Não tem formações por fazer.</p>") + "</section>" +
-    "<section class='card' style='display:grid;gap:8px;padding:18px'><h2 style='margin:0'>As minhas formações</h2>" + (regs.length ? regs.map(function (r) {
+    "<section class='card cx18'><h2 class='m0'>Para fazer" + (abertos.length ? " · " + abertos.length : "") + "</h2>" +
+      (gruposHtml || "<p class='mut m0'>✔ Não tem formações por fazer.</p>") + "</section>" +
+    "<section class='card' style='display:grid;gap:8px;padding:18px'><h2 class='m0'>As minhas formações</h2>" + (regs.length ? regs.map(function (r) {
       var cor = FS_REGRAS.estadoMatriz(r, null, colHoje(0));
       return "<div style='border-top:1px solid var(--bd);padding-top:8px;display:grid;gap:4px'><div style='display:flex;justify-content:space-between;gap:8px'><b>" + esc(r.titulo) + "</b>" +
         (r.estado === "por_validar" ? "<span class='mut' style='font-size:13px;white-space:nowrap'>⏳ Por validar</span>" : "<span style='white-space:nowrap'>" + FS_REGRAS.CORES_MATRIZ[cor] + "</span>") + "</div>" +
-        "<div class='mut' style='font-size:13px'>" + esc(fsData(r.data)) + " · " + esc(FS_REGRAS.horasTxt(r.horas)) + (r.validade ? " · válida até " + esc(fsData(r.validade)) : "") + "</div>" +
-        (r.modo === "app" && r.codigo ? "<button class='btn' data-cert='" + r.id + "' style='min-height:44px'>📄 Certificado</button>" : "") + "</div>"; }).join("")
-      : "<p class='mut' style='margin:0'>Ainda não tem formações registadas.</p>") + "</section>";
+        "<div class='mut f13'>" + esc(fsData(r.data)) + " · " + esc(FS_REGRAS.horasTxt(r.horas)) + (r.validade ? " · válida até " + esc(fsData(r.validade)) : "") + "</div>" +
+        (r.modo === "app" && r.codigo ? "<button class='btn g' data-cert='" + r.id + "'>📄 Certificado</button>" : "") + "</div>"; }).join("")
+      : "<p class='mut m0'>Ainda não tem formações registadas.</p>") + "</section>";
   box.querySelectorAll("[data-abrir]").forEach(function (b) { b.onclick = function () { fscAbrir(+b.dataset.abrir); }; });
   box.querySelectorAll("[data-cert]").forEach(function (b) { b.onclick = function () { var r = D.registos.find(function (x) { return x.id === +b.dataset.cert; }); fsCertificado(r, D.nome); }; });
 }
@@ -143,11 +143,11 @@ function fscRelogio() {
 function fscCabecalho() {
   var A = FSC.at, L = A.licoes || [], feitas = L.filter(function (l) { return l.concluida; }).length;
   return "<section class='card' style='display:grid;gap:8px;padding:14px 18px'><button class='btn' id='fscVoltar' style='justify-self:start;min-height:40px'>← Voltar</button>" +
-    "<h2 style='margin:0'>" + esc(A.titulo) + "</h2><div class='mut' style='font-size:13px'>" + esc(FS_REGRAS.horasTxt(A.horas)) + " · " + feitas + " de " + L.length + " lições · " +
+    "<h2 class='m0'>" + esc(A.titulo) + "</h2><div class='mut f13'>" + esc(FS_REGRAS.horasTxt(A.horas)) + " · " + feitas + " de " + L.length + " lições · " +
     "nota mínima " + A.nota_minima + " % · tentativas " + A.tentativas_usadas + " de " + A.tentativas + "</div>" +
     "<div style='display:flex;gap:4px'>" + L.map(function (l, i) { return "<span style='flex:1;height:6px;border-radius:3px;background:" + (l.concluida ? "#0B6B3A" : i === FSC.licao ? "#1A63E8" : "#E2E8F0") + "'></span>"; }).join("") +
     "<span style='flex:1;height:6px;border-radius:3px;background:" + (FSC.licao >= L.length ? "#1A63E8" : "#E2E8F0") + "'></span></div>" +
-    "<div id='fscRel' class='mut' style='font-size:13px'></div></section>";
+    "<div id='fscRel' class='mut f13'></div></section>";
 }
 function fscDesenhar() {
   var box = $("#fscCorpo"), A = FSC.at, L = A.licoes || [];
@@ -155,19 +155,19 @@ function fscDesenhar() {
   if (FSC.teste) { box.innerHTML = fscCabecalho() + fscTesteHtml(); fscLigarTeste(); fscRelogio(); return; }
   if (FSC.licao < L.length) {
     var l = L[FSC.licao];
-    box.innerHTML = fscCabecalho() + "<section class='card' style='display:grid;gap:12px;padding:18px'><div class='mut' style='font-size:13px'>Lição " + (FSC.licao + 1) + " de " + L.length + "</div>" +
-      "<h2 style='margin:0'>" + esc(l.titulo) + "</h2>" + fsBlocosHtml(l.blocos) +
+    box.innerHTML = fscCabecalho() + "<section class='card cx18l'><div class='mut f13'>Lição " + (FSC.licao + 1) + " de " + L.length + "</div>" +
+      "<h2 class='m0'>" + esc(l.titulo) + "</h2>" + fsBlocosHtml(l.blocos) +
       "<div style='display:flex;gap:8px'>" + (FSC.licao > 0 ? "<button class='btn' id='fscAnt' style='flex:1;min-height:50px'>← Anterior</button>" : "") +
       "<button class='btn p' id='fscSeg' style='flex:2;min-height:50px'>" + (FSC.licao + 1 < L.length ? "Concluir e seguir →" : "Concluir e ir ao teste →") + "</button></div><div id='fscMsg' role='status'></div></section>";
     fsLigarBlocos(box);
   } else {
     var falta = Math.max(0, (A.tempo_minimo || 0) - (A.segundos || 0)), sem = A.tentativas_usadas >= A.tentativas;
-    box.innerHTML = fscCabecalho() + "<section class='card' style='display:grid;gap:12px;padding:18px;text-align:center'><div style='font-size:40px' aria-hidden='true'>📝</div><h2 style='margin:0'>Teste final</h2>" +
-      "<p style='margin:0'>" + A.n_perguntas + " perguntas · precisa de " + A.nota_minima + " % para passar" + (A.tempo_limite_min ? " · " + A.tempo_limite_min + " min" : "") + ".</p>" +
+    box.innerHTML = fscCabecalho() + "<section class='card' style='display:grid;gap:12px;padding:18px;text-align:center'><div style='font-size:40px' aria-hidden='true'>📝</div><h2 class='m0'>Teste final</h2>" +
+      "<p class='m0'>" + A.n_perguntas + " perguntas · precisa de " + A.nota_minima + " % para passar" + (A.tempo_limite_min ? " · " + A.tempo_limite_min + " min" : "") + ".</p>" +
       (sem ? "<p style='margin:0;color:#B42318'>⛔ Sem tentativas. A gerência foi avisada e pode dar-lhe mais uma.</p>"
         : falta > 0 ? "<p style='margin:0;background:#FEF3C7;color:#92400E;border-radius:10px;padding:8px 10px'>O teste abre depois de " + Math.ceil(falta / 60) + " min de formação. Reveja as lições enquanto espera.</p>" : "") +
-      "<button class='btn p' id='fscIniciar' style='min-height:54px'" + (sem || falta > 0 ? " disabled" : "") + ">Começar o teste</button>" +
-      (L.length ? "<button class='btn' id='fscRever' style='min-height:46px'>Rever as lições</button>" : "") + "<div id='fscMsg' role='status'></div></section>";
+      "<button class='btn p gg' id='fscIniciar'" + (sem || falta > 0 ? " disabled" : "") + ">Começar o teste</button>" +
+      (L.length ? "<button class='btn g' id='fscRever'>Rever as lições</button>" : "") + "<div id='fscMsg' role='status'></div></section>";
   }
   fscRelogio();
   $("#fscVoltar").onclick = function () { fscParar(); carregarFsc(); };
@@ -191,13 +191,13 @@ function fscTesteHtml() {
   var T = FSC.teste, P = T.perguntas || [];
   return P.map(function (q, n) {
     var esc1 = FSC.resp[q.id] || [], mult = q.tipo === "multipla";
-    return "<section class='card' style='display:grid;gap:10px;padding:18px'><div class='mut' style='font-size:13px'>Pergunta " + (n + 1) + " de " + P.length + (mult ? " · escolha todas as certas" : "") + "</div>" +
+    return "<section class='card cx18'><div class='mut f13'>Pergunta " + (n + 1) + " de " + P.length + (mult ? " · escolha todas as certas" : "") + "</div>" +
       "<b style='font-size:17px;line-height:1.35'>" + esc(q.enunciado) + "</b>" +
       "<div role='" + (mult ? "group" : "radiogroup") + "' style='display:grid;gap:8px'>" + (q.opcoes || []).map(function (o, i) {
         var on = esc1.indexOf(i) >= 0;
         return "<button class='btn' role='" + (mult ? "checkbox" : "radio") + "' aria-checked='" + on + "' data-q='" + q.id + "' data-o='" + i + "' style='min-height:52px;text-align:left;justify-content:flex-start;display:flex;gap:10px;align-items:center;" +
           (on ? "border:2px solid #1A63E8;background:#EAF1FF" : "") + "'><span aria-hidden='true' style='font-size:18px'>" + (mult ? (on ? "☑" : "☐") : (on ? "◉" : "○")) + "</span><span>" + esc(o) + "</span></button>"; }).join("") + "</div></section>";
-  }).join("") + "<section class='card' style='display:grid;gap:8px;padding:18px'><button class='btn p' id='fscEntregar' style='min-height:54px'>Entregar o teste</button><div id='fscMsg' role='status'></div></section>";
+  }).join("") + "<section class='card' style='display:grid;gap:8px;padding:18px'><button class='btn p gg' id='fscEntregar'>Entregar o teste</button><div id='fscMsg' role='status'></div></section>";
 }
 function fscLigarTeste() {
   var box = $("#fscCorpo");
@@ -222,15 +222,15 @@ function fscResultadoHtml() {
   var cor = R.correcao ? {} : null; (R.correcao || []).forEach(function (c) { cor[c.id] = c; });
   return "<section class='card' style='display:grid;gap:10px;padding:22px;text-align:center'>" +
     "<div style='font-size:46px' aria-hidden='true'>" + (R.aprovado ? "🎉" : "📘") + "</div>" +
-    "<h2 style='margin:0'>" + (R.aprovado ? "Passou!" : "Ainda não foi desta") + "</h2>" +
+    "<h2 class='m0'>" + (R.aprovado ? "Passou!" : "Ainda não foi desta") + "</h2>" +
     "<div style='font-size:36px;font-weight:800;color:" + (R.aprovado ? "#0B6B3A" : "#B42318") + "'>" + R.nota + " %</div>" +
     "<div class='mut'>" + R.certas + " de " + R.total + " certas · mínimo " + R.nota_minima + " %</div>" +
     (R.aprovado ? (R.percurso_concluido ? "<p style='margin:0;color:#0B6B3A;font-weight:600'>✔ Concluiu o percurso completo.</p>" : "") +
-        "<button class='btn p' id='fscCert' style='min-height:52px'>📄 Certificado</button>"
-      : (R.tentativas_restantes > 0 ? "<p style='margin:0'>Tem mais " + R.tentativas_restantes + (R.tentativas_restantes === 1 ? " tentativa" : " tentativas") + ". Reveja as lições e tente de novo.</p>"
+        "<button class='btn p gg' id='fscCert'>📄 Certificado</button>"
+      : (R.tentativas_restantes > 0 ? "<p class='m0'>Tem mais " + R.tentativas_restantes + (R.tentativas_restantes === 1 ? " tentativa" : " tentativas") + ". Reveja as lições e tente de novo.</p>"
         : "<p style='margin:0;color:#B42318'>⛔ Sem tentativas. A gerência foi avisada.</p>")) +
-    "<button class='btn' id='fscFim' style='min-height:48px'>Voltar à Formação</button></section>" +
-    (err.length || R.aprovado ? "<section class='card' style='display:grid;gap:10px;padding:18px'><h2 style='margin:0'>" + (R.aprovado ? "Correção" : "A rever") + "</h2>" +
+    "<button class='btn g' id='fscFim'>Voltar à Formação</button></section>" +
+    (err.length || R.aprovado ? "<section class='card cx18'><h2 class='m0'>" + (R.aprovado ? "Correção" : "A rever") + "</h2>" +
       P.map(function (q) {
         var mal = err.indexOf(q.id) >= 0; if (!R.aprovado && !mal) return "";
         return "<div style='border-top:1px solid var(--bd);padding-top:8px;display:grid;gap:4px'><div>" + (mal ? "❌ " : "✅ ") + esc(q.enunciado) + "</div>" +

@@ -197,10 +197,10 @@ function fadLinha(l, i) {
   return "<tr><td class='l'>" + esc(f.codigo) + " · " + esc(f.nome) + "</td><td class='n'>" + f.qtd + "</td><td class='n'>" + fmt(f.total_c) + "</td><td class='l'>" + enc + "</td><td class='l'>" + est + "</td><td class='l'>" + fadPreco(l) + "</td></tr>";
 }
 function fadDetalhe(fat) {
-  if (fat.estado === "recusada") return "<div class='card' style='padding:14px'><b>❌ Não consegui ler esta fatura</b><p>" + esc(fat.erro || "") + "</p><p class='mut'>Nada foi conferido. Abra o PDF e confira à mão, ou envie-me o PDF.</p></div>";
-  if (!fat.dados) return "<div class='card mut' style='padding:14px'>⏳ A ler a fatura…</div>";
+  if (fat.estado === "recusada") return "<div class='card p14'><b>❌ Não consegui ler esta fatura</b><p>" + esc(fat.erro || "") + "</p><p class='mut'>Nada foi conferido. Abra o PDF e confira à mão, ou envie-me o PDF.</p></div>";
+  if (!fat.dados) return "<div class='card mut p14'>⏳ A ler a fatura…</div>";
   var d = fat.dados, c = conferirFad(fat);
-  var h = "<div class='card' style='padding:14px'><h2>🧾 " + esc(d.numero) + " · " + dmy(d.data) + "</h2>" +
+  var h = "<div class='card p14'><h2>🧾 " + esc(d.numero) + " · " + dmy(d.data) + "</h2>" +
     "<p style='margin:4px 0'>Total a pagar: <b>" + fmt(d.total_c) + " €</b> <span class='mut'>(já com o desconto comercial de " + fmt(d.desconto_c) + " €; valor bruto " + fmt(d.bruto_c) + " €) · vence a " + dmy(d.vencimento) + " · " + d.volumes + " volumes</span></p>";
   if (!c) return h + "<p>⚠️ Não encontrei a encomenda desta fatura (nenhuma encomenda de tabaco enviada antes de " + dmy(d.data) + ").</p>" + fadEscolherEnc(fat) + "</div>";
   var s = c.resumo;
@@ -220,7 +220,7 @@ function fadEscolherEnc(fat, atual) {
     return "<option value='" + o.id + "'" + (o.id === atual ? " selected" : "") + ">" + dmy(o.sent_at.slice(0, 10)) + " · " + ADELAIDE_CONF.daAdelaide(o.lines).length + " artigos</option>"; }).join("") + "</select>";
 }
 function fadCatalogo() {
-  var h = "<div class='card' style='padding:14px'><h2>📒 Catálogo do CBOS</h2>";
+  var h = "<div class='card p14'><h2>📒 Catálogo do CBOS</h2>";
   if (FAD.relCat) h += FAD.relCat.map(function (r) { var m = r.m;
     if (r.primeiro) return "<p>✔ " + esc(nomeEstFad(r.est)) + ": primeiro carregamento, " + m.novos.length + " artigos.</p>";
     var lista = function (t, xs, f) { return xs.length ? "<details><summary>" + t + " (" + xs.length + ")</summary><ul>" + xs.map(f).join("") + "</ul></details>" : ""; };
@@ -242,7 +242,7 @@ function fadCatalogo() {
 function desenharFad() {
   var h = "<div class='bar'><button class='btn p' id='fadPdf'>🧾 Carregar fatura da Adelaide (PDF)</button><input type='file' id='fadFPdf' accept='application/pdf' hidden>" +
     "<button class='btn' id='fadCat'>📒 Carregar catálogo do CBOS (Excel)</button><input type='file' id='fadFCat' hidden><span id='fadSt' class='st'></span></div>";
-  if (!FAD.faturas.length) h += "<div class='card' style='padding:14px'><b>Ainda não há faturas da Adelaide nesta estação.</b><p class='mut' style='margin:6px 0 0'>As faturas que chegam por email entram sozinhas. Também pode carregar aqui o PDF.</p></div>";
+  if (!FAD.faturas.length) h += "<div class='card p14'><b>Ainda não há faturas da Adelaide nesta estação.</b><p class='mut' style='margin:6px 0 0'>As faturas que chegam por email entram sozinhas. Também pode carregar aqui o PDF.</p></div>";
   else {
     if (!FAD.faturas.some(function (f) { return f.id === FAD.sel; })) FAD.sel = FAD.faturas[0].id;
     h += "<div class='sc'><table><thead><tr><th class='l'>Fatura</th><th>Data</th><th>Total €</th><th class='l'>Estado</th></tr></thead><tbody>" + FAD.faturas.map(function (f) {

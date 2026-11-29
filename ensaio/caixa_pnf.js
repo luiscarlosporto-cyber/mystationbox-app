@@ -71,7 +71,7 @@ function pnfDesenhar() {
     /* clientes */
     var meus = PNF.div.filter(function (x) { return !(x.origem && x.anulado_em) && ((x.dia === DIA && x.turno === t) || (x.pago_dia === DIA && x.pago_turno === t)); });
     var nAb = CAIXA_PNF.porPagar(PNF.div, DIA, t).length;
-    h += "<div class='lin' style='margin-top:6px'><b>👥 Clientes</b>" + (ADMIN ? "<span><button class='mini' data-pdv='" + t + "'>+ Ficou a dever</button> <button class='mini' data-ppg='" + t + "'" + (nAb ? "" : " disabled") + ">✔ Pagou dívida" + (nAb ? " (" + nAb + ")" : "") + "</button></span>" : "") + "</div>";
+    h += "<div class='lin mt6'><b>👥 Clientes</b>" + (ADMIN ? "<span><button class='mini' data-pdv='" + t + "'>+ Ficou a dever</button> <button class='mini' data-ppg='" + t + "'" + (nAb ? "" : " disabled") + ">✔ Pagou dívida" + (nAb ? " (" + nAb + ")" : "") + "</button></span>" : "") + "</div>";
     meus.forEach(function (x) {
       var pago = x.pago_dia === DIA && x.pago_turno === t, an = !!x.anulado_em;
       h += "<div class='lin" + (an ? " anul" : "") + "'><span><b>" + esc(x.cliente) + "</b>" + (pago ? " pagou (" + esc(x.pago_meio) + ")" : (x.doc ? " · " + esc(x.doc) : "")) + (an ? " <span class='mut'>anulada: " + esc(x.anulado_motivo || "") + "</span>" : "") + "</span>" +
@@ -79,7 +79,7 @@ function pnfDesenhar() {
         (ADMIN && !an ? (pago ? " <button class='mini' data-pdes='" + x.id + "'>desfazer</button>" : (!x.pago_dia ? " <button class='mini' data-pan='" + x.id + "'>anular</button>" : " <span class='mut'>paga " + dmy(x.pago_dia).slice(0, 5) + "</span>")) : "") + "</span></div>";
     });
     var pg = CAIXA_PNF.pagas(PNF.div, DIA, t);
-    if (pg.total) h += "<div class='lin mut' style='font-size:13px'><span>Dívidas antigas pagas neste turno: " + CAIXA_PNF.MEIOS.filter(function (m) { return pg[m]; }).map(function (m) { return m + " " + eur(pg[m]); }).join(" · ") +
+    if (pg.total) h += "<div class='lin mut f13'><span>Dívidas antigas pagas neste turno: " + CAIXA_PNF.MEIOS.filter(function (m) { return pg[m]; }).map(function (m) { return m + " " + eur(pg[m]); }).join(" · ") +
       "</span><b>descontam " + eur(pg.total) + " nas contas do turno</b></div>";
     box.innerHTML = h;
   });
@@ -95,7 +95,7 @@ function pnfDeposito() {
   box.hidden = !d;
   if (!d) { box.innerHTML = ""; return; }
   box.innerHTML = "<div class='lin'><b>🏦 Numerário a depositar no banco</b><b style='font-size:18px'>" + eur(d.valor_c) + "</b></div>" +
-    "<div class='lin mut' style='font-size:13px'><span>Numerário T1 + T2 " + eur(d.num_c) + (d.saidas_c ? " − saídas de caixa " + eur(d.saidas_c) : "") + (d.tab_c ? " − saída TABACO " + eur(d.tab_c) : "") + "</span></div>";
+    "<div class='lin mut f13'><span>Numerário T1 + T2 " + eur(d.num_c) + (d.saidas_c ? " − saídas de caixa " + eur(d.saidas_c) : "") + (d.tab_c ? " − saída TABACO " + eur(d.tab_c) : "") + "</span></div>";
 }
 function pnfLigar() {
   document.querySelectorAll("[data-pnf]").forEach(function (el) { el.onchange = function () { pnfGuardar(el); }; });
@@ -243,6 +243,6 @@ async function carregarClientesDever() {
     box.innerHTML = "<div class='card'><div class='cb'><div class='res'><span>Por receber <b>" + eur(tot) + "</b> · " + ab.length + " dívida(s)</span><span>" + (ab.some(velho) ? "⚠️ há dívidas com mais de 30 dias" : "") + "</span></div></div></div>" +
       "<div class='sc'><table><thead><tr><th class='l'>Cliente</th><th>Turno</th><th class='l'>Documento</th><th class='l'>Estado</th><th>Valor</th></tr></thead><tbody>" +
       (L.length ? ab.sort(ord).map(linha).join("") + L.filter(function (x) { return x.pago_dia || x.anulado_em; }).sort(ord).slice(0, 200).map(linha).join("") : "<tr><td colspan='5' class='mut'>Ainda não há clientes a dever.</td></tr>") +
-      "</tbody></table></div><p class='mut' style='font-size:13px'>Registam-se no Registo diário, em cada turno (👥 Clientes). Nada se apaga: uma dívida anulada fica com o motivo.</p>";
+      "</tbody></table></div><p class='mut f13'>Registam-se no Registo diário, em cada turno (👥 Clientes). Nada se apaga: uma dívida anulada fica com o motivo.</p>";
   } catch (e) { box.innerHTML = "<div class='card'><div class='cb bad'>" + esc(falhou(e)) + "</div></div>"; }
 }

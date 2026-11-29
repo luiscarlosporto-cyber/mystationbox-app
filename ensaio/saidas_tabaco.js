@@ -47,8 +47,8 @@ if (typeof window !== "undefined") (function () {
             : "<span style='display:flex;gap:6px;align-items:center'><input inputmode='decimal' data-stv='" + esc(x.id) + "' value='" + fmt(x.valor_c) + "' style='width:90px;text-align:right'" + (ADMIN ? "" : " disabled") + ">" +
               (ADMIN ? "<button class='mini' data-stan='" + esc(x.id) + "'>anular</button>" : "") + "</span>") + "</div>";
       });
-      if (!L.length) h += "<div class='mut' style='font-size:13px'>Sem saídas TABACO do CBOS neste turno.</div>";
-      if (ADMIN) h += "<div style='margin-top:6px'><button class='mini' data-stnova='" + t + "'>+ Saída TABACO</button></div>";
+      if (!L.length) h += "<div class='mut f13'>Sem saídas TABACO do CBOS neste turno.</div>";
+      if (ADMIN) h += "<div class='mt6'><button class='mini' data-stnova='" + t + "'>+ Saída TABACO</button></div>";
       var c = SAIDAS_TABACO.campo(ST.L, t);
       if (c !== null && r.tab_c != null && r.tab_c !== c)
         h += "<div class='alerta'>⚠️ O campo Saída TABACO (" + eur(r.tab_c) + ") não é a soma das saídas (" + eur(c) + "). " + (ADMIN ? "<button class='mini' data-stuse='" + t + "'>Usar a soma</button>" : "") + "</div>";

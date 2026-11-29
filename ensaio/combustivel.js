@@ -40,25 +40,25 @@ async function carregarEntradasComb() {
     var totKg = {}; L.forEach(function (x) { tot[x.produto] = (tot[x.produto] || 0) + x.qtd; if (x.kg != null) totKg[x.produto] = (totKg[x.produto] || 0) + x.kg; });
     /* uma guia de remessa = uma entrada com todos os produtos descarregados (cada produto fica numa linha da tabela, com a mesma guia) */
     var liq = c.produtos.filter(function (p) { return ENSE_PROD[p].u === "L"; });
-    var h = ADMIN ? "<div class='card'><div class='cb' style='display:grid;gap:10px'><h3 style='margin:0' id='ceTit'>⛽ Registar guia de remessa</h3>" +
+    var h = ADMIN ? "<div class='card'><div class='cb' style='display:grid;gap:10px'><h3 class='m0' id='ceTit'>⛽ Registar guia de remessa</h3>" +
       "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px'>" +
       "<label>Data<input type='date' id='ceDia' value='" + (M === mesHoje() ? hojeISO(0) : M + "-01") + "'></label>" +
       "<label>Nº da guia de remessa<input id='ceGuia' maxlength='40' placeholder='ex.: GR 123456'></label>" +
       "<label>Nota<input id='ceNota' maxlength='200' placeholder='opcional'></label></div>" +
       "<div class='sc'><table><thead><tr><th class='l'>Produto</th><th>Quantidade recebida</th><th class='l'>Unidade</th></tr></thead><tbody>" +
       liq.map(function (p) { return "<tr><td class='l'>" + esc(ENSE_PROD[p].n) + "</td><td class='n'><input class='enseIn ceQ' data-p='" + p + "' inputmode='decimal' placeholder='0'>" + (ENSE_PROD[p].kg ? "<br><small class='mut ceConv' data-p='" + p + "'></small>" : "") + "</td><td class='l'>" + (ENSE_PROD[p].kg ? "kg" : "litros") + "</td></tr>"; }).join("") +
-      "</tbody></table></div><div class='mut' style='font-size:13px'>Preencha só os produtos desta guia; os outros ficam em branco." + (liq.some(function (p) { return ENSE_PROD[p].kg; }) ? " GPL: escreva os kg; 1 kg = " + String(c.gpl_kg_litros).replace(".", ",") + " L." : "") + "</div>" +
+      "</tbody></table></div><div class='mut f13'>Preencha só os produtos desta guia; os outros ficam em branco." + (liq.some(function (p) { return ENSE_PROD[p].kg; }) ? " GPL: escreva os kg; 1 kg = " + String(c.gpl_kg_litros).replace(".", ",") + " L." : "") + "</div>" +
       "<div class='bar'><button class='btn p' id='ceGravar'>✔ Registar guia</button><button class='btn' id='ceCancelar' hidden>Cancelar edição</button><span id='ceMsg'></span></div></div></div>" +
-      "<div class='card'><div class='cb' style='display:grid;gap:8px'><h3 style='margin:0'>📥 Carregar do sistema Repsol</h3><p class='mut' style='margin:0;font-size:13px'>Ficheiro Excel «Histórico de movimentos de carburante» (receções). A app mostra as guias antes de gravar e não repete as que já estão registadas.</p>" +
+      "<div class='card'><div class='cb pilha8'><h3 class='m0'>📥 Carregar do sistema Repsol</h3><p class='mut nota'>Ficheiro Excel «Histórico de movimentos de carburante» (receções). A app mostra as guias antes de gravar e não repete as que já estão registadas.</p>" +
       "<div class='bar'><button class='btn' id='ceHist'>📥 Carregar histórico de movimentos (Excel)</button><input type='file' id='fCeHist' accept='.xlsx,.xls' hidden></div><div id='ceHistMsg'></div></div></div>" : "";
-    h += "<div class='card'><div class='cb'><h3 style='margin:0 0 8px'>Totais recebidos · " + esc(nomeMes(M)) + "</h3><div class='sc'><table><thead><tr><th class='l'>Produto</th><th>Recebido</th><th class='l'>Unidade</th></tr></thead><tbody>" +
+    h += "<div class='card'><div class='cb'><h3 class='mb8'>Totais recebidos · " + esc(nomeMes(M)) + "</h3><div class='sc'><table><thead><tr><th class='l'>Produto</th><th>Recebido</th><th class='l'>Unidade</th></tr></thead><tbody>" +
       c.produtos.filter(function (p) { return ENSE_PROD[p].u === "L"; }).map(function (p) { return "<tr><td class='l'>" + esc(ENSE_PROD[p].n) + "</td><td class='n'>" + (ENSE_PROD[p].kg ? "<b>" + q100(totKg[p] || 0) + "</b> kg = " : "") + "<b>" + (tot[p] ? q100(tot[p]) : "0") + "</b></td><td class='l'>" + unid(p) + "</td></tr>"; }).join("") + "</tbody></table></div></div></div>";
     var G = [], gi = {};
     L.forEach(function (x) { var k = x.dia + "|" + (x.guia || "") + "|" + (x.guia ? "" : String(x.criado).slice(0, 16)); if (!gi[k]) { gi[k] = {dia: x.dia, guia: x.guia, nota: x.nota, it: []}; G.push(gi[k]); } gi[k].it.push(x); if (x.nota && !gi[k].nota) gi[k].nota = x.nota; });
-    h += "<div class='card'><div class='cb'><h3 style='margin:0 0 8px'>Guias registadas (" + G.length + ")</h3>" + (G.length ? "<div class='sc'><table><thead><tr><th>Data</th><th class='l'>Guia</th><th class='l'>Produtos</th><th>Total</th><th class='l'>Nota</th>" + (ADMIN ? "<th></th>" : "") + "</tr></thead><tbody>" +
+    h += "<div class='card'><div class='cb'><h3 class='mb8'>Guias registadas (" + G.length + ")</h3>" + (G.length ? "<div class='sc'><table><thead><tr><th>Data</th><th class='l'>Guia</th><th class='l'>Produtos</th><th>Total</th><th class='l'>Nota</th>" + (ADMIN ? "<th></th>" : "") + "</tr></thead><tbody>" +
       G.map(function (g) { var t = g.it.reduce(function (a, x) { return a + x.qtd; }, 0);
         return "<tr><td>" + dmy(g.dia) + "</td><td class='l'><b>" + (esc(g.guia) || "<span class='mut'>sem nº</span>") + "</b></td><td class='l'>" + g.it.map(function (x) { return esc((ENSE_PROD[x.produto] || {n: x.produto}).n) + ": <b>" + q100(x.qtd) + " L</b>" + (x.kg != null ? " <small class='mut'>(" + q100(x.kg) + " kg)</small>" : ""); }).join("<br>") + "</td><td class='n'><b>" + q100(t) + " L</b></td><td class='l'>" + esc(g.nota || "") + "</td>" +
-          (ADMIN ? "<td style='white-space:nowrap'><button class='btn' data-editar='" + G.indexOf(g) + "' title='Editar esta guia'>✏️</button> <button class='btn' data-apagar='" + g.it.map(function (x) { return x.id; }).join(",") + "' title='Apagar esta guia'>🗑</button></td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>" : "<p class='mut' style='margin:0'>Ainda não há guias neste mês.</p>") + "</div></div>";
+          (ADMIN ? "<td style='white-space:nowrap'><button class='btn' data-editar='" + G.indexOf(g) + "' title='Editar esta guia'>✏️</button> <button class='btn' data-apagar='" + g.it.map(function (x) { return x.id; }).join(",") + "' title='Apagar esta guia'>🗑</button></td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>" : "<p class='mut m0'>Ainda não há guias neste mês.</p>") + "</div></div>";
     box.innerHTML = h;
     if (ADMIN) {
       $$("#combCorpo .ceQ").forEach(function (el) { el.oninput = function () { var p = el.dataset.p, x = $("#combCorpo .ceConv[data-p='" + p + "']"), v = num(el.value);
@@ -102,7 +102,7 @@ async function carregarEntradasComb() {
         b.disabled = true; var g = await sb.from("msb_comb_entradas").delete().in("id", b.dataset.apagar.split(",").map(Number));
         if (g.error) { b.textContent = "✖"; status(false, falhouComb(g.error)); } else carregarEntradasComb(); }; });
     }
-  } catch (e) { box.innerHTML = "<div class='card msgErr' style='padding:12px'>✖ " + esc(falhouComb(e)) + "</div>"; }
+  } catch (e) { box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhouComb(e)) + "</div>"; }
 }
 /* Histórico de movimentos de carburante (Excel do sistema Repsol): colunas Data, Turno, Loja, Tipo, Nº Documento, Fornecedor,
    Tanque, Produto, Volume, Volume a 15 graus, Temperatura, Montante Total. Só as linhas "Recepciones"; Volume em litros
@@ -147,9 +147,9 @@ async function importarHistCarburante(f, c, existentes, mudou) {
     var guias = {}; gravar.forEach(function (x) { var k = x.dia + "|" + x.guia; (guias[k] = guias[k] || []).push(x); });
     var tot = gravar.reduce(function (a, x) { return a + x.qtd; }, 0);
     m("card", (mudou ? "ℹ️ Este ficheiro é de <b>" + esc(est.short_name || est.name) + "</b>: abri essa estação.<br>" : "") + "<b>" + esc(f.name) + "</b>: " + novos.length + " receções, " + (novos.length - gravar.length) + " já registadas" + (fora.length ? ", " + fora.length + " de produtos sem linha na ENSE (" + esc(fora.join(", ")) + ")" : "") + ".<br>" +
-      (gravar.length ? "Vão entrar <b>" + Object.keys(guias).length + " guias</b> (" + gravar.length + " linhas, " + q100(tot) + " L):<div class='sc' style='margin-top:6px'><table><thead><tr><th>Data</th><th class='l'>Guia</th><th class='l'>Produtos</th></tr></thead><tbody>" +
+      (gravar.length ? "Vão entrar <b>" + Object.keys(guias).length + " guias</b> (" + gravar.length + " linhas, " + q100(tot) + " L):<div class='sc mt6'><table><thead><tr><th>Data</th><th class='l'>Guia</th><th class='l'>Produtos</th></tr></thead><tbody>" +
         Object.keys(guias).sort().map(function (k) { var g = guias[k]; return "<tr><td>" + dmy(g[0].dia) + "</td><td class='l'><b>" + esc(g[0].guia) + "</b></td><td class='l'>" + g.map(function (x) { return esc(ENSE_PROD[x.produto].n) + ": " + q100(x.qtd) + " L" + (x.kg != null ? " (" + q100(x.kg) + " kg)" : ""); }).join("<br>") + "</td></tr>"; }).join("") +
-        "</tbody></table></div><div class='bar' style='margin-top:8px'><button class='btn p' id='ceHistOk'>✔ Gravar " + Object.keys(guias).length + " guias</button><button class='btn' id='ceHistNao'>Cancelar</button></div>"
+        "</tbody></table></div><div class='bar mt8'><button class='btn p' id='ceHistOk'>✔ Gravar " + Object.keys(guias).length + " guias</button><button class='btn' id='ceHistNao'>Cancelar</button></div>"
         : "Nada novo para gravar."));
     if (!gravar.length) return;
     $("#ceHistNao").onclick = function () { box.innerHTML = ""; box.className = ""; };
@@ -210,23 +210,23 @@ async function carregarENSE() {
     var val = function (p, k) { return man[p] && man[p][k] != null ? man[p][k] : auto[p][k]; };
     var cel = function (p, k, euro) { var m = man[p] && man[p][k] != null, v = val(p, k), kg = !euro && ENSE_PROD[p].kg ? kgENSE(ENSE_DADOS, p, k) : null;
       return "<td class='n'>" + (ADMIN ? "<input class='enseIn" + (m ? " man" : "") + "' data-p='" + p + "' data-k='" + k + "' inputmode='decimal' value='" + (v == null ? "" : euro ? fmt(v) : q100(v)) + "' placeholder='0' title='" + (m ? "escrito à mão" : "calculado") + "'>" : (v == null ? "—" : euro ? fmt(v) : q100(v))) + (kg != null ? "<br><small class='mut'>= " + q100(kg) + " kg</small>" : "") + "</td>"; };
-    var h = "<div class='card'><div class='cb' style='display:grid;gap:6px'>" +
+    var h = "<div class='card'><div class='cb pilha6'>" +
       (FF ? "<div class='msgOk' style='padding:8px 10px;border-radius:8px'>✔ Vendas totais de combustível: FOLHA DE FECHO TURNO MENSAL de " + dmy(FF.de) + " a " + dmy(FF.ate) + ".</div>"
           : "<div class='msgErr' style='padding:8px 10px;border-radius:8px'>⚠ Falta a FOLHA DE FECHO TURNO MENSAL de " + esc(nomeMes(M)) + " (vendas totais de combustível)." + (V ? " Por agora usam-se os totais do TURNO POR FORMAS DE COBRANÇA MENSAL." : "") + " Carregue-a no botão 📥 acima.</div>") +
       (V ? "<div class='msgOk' style='padding:8px 10px;border-radius:8px'>✔ Vendas Solred (cartão frotista): TURNO POR FORMAS DE COBRANÇA MENSAL de " + dmy(rv.data.de) + " a " + dmy(rv.data.ate) + ".</div>"
          : "<div class='msgErr' style='padding:8px 10px;border-radius:8px'>⚠ Falta o TURNO POR FORMAS DE COBRANÇA MENSAL de " + esc(nomeMes(M)) + " (vendas Solred para o cartão frotista). Carregue-o no botão 📥 acima.</div>") +
-      (semProd.length ? "<div class='mut' style='font-size:13px'>Produtos do relatório sem linha na ENSE (não contados): " + semProd.map(esc).join(", ") + ".</div>" : "") +
+      (semProd.length ? "<div class='mut f13'>Produtos do relatório sem linha na ENSE (não contados): " + semProd.map(esc).join(", ") + ".</div>" : "") +
       (VA ? "<div class='msgOk' style='padding:8px 10px;border-radius:8px'>✔ Garrafas de gás do relatório de vendas por artigo (Excel) de " + dmy(VA.de) + " a " + dmy(VA.ate) + ". Recebidas = vendidas.</div>"
           : "<div class='msgErr' style='padding:8px 10px;border-radius:8px'>⚠ Falta o relatório de vendas por artigo (Excel) do mês inteiro de " + esc(nomeMes(M)) + ". Carregue-o em Vendas → Relatório de vendas (Excel) ou no 📥 Carregar.</div>") +
-      (gasNao.length ? "<div class='mut' style='font-size:13px'>Artigos de gás no Excel sem linha na ENSE: " + gasNao.map(esc).join(", ") + ".</div>" : "") +
-      (gas != null && VA ? "<div class='mut' style='font-size:13px'>Conferência: garrafas na família GAS do relatório de turnos = " + q100(gas) + ".</div>" : "") +
-      "<div class='mut' style='font-size:13px'>Os campos a laranja foram escritos à mão e substituem o valor calculado. Para voltar ao calculado, apague o número.</div></div></div>";
+      (gasNao.length ? "<div class='mut f13'>Artigos de gás no Excel sem linha na ENSE: " + gasNao.map(esc).join(", ") + ".</div>" : "") +
+      (gas != null && VA ? "<div class='mut f13'>Conferência: garrafas na família GAS do relatório de turnos = " + q100(gas) + ".</div>" : "") +
+      "<div class='mut f13'>Os campos a laranja foram escritos à mão e substituem o valor calculado. Para voltar ao calculado, apague o número.</div></div></div>";
     h += "<div class='card'><div class='cb'><div class='sc'><table id='enseTab'><thead><tr><th class='l'>Produto</th><th class='l'>Un.</th><th>Produtos recebidos</th><th>Vendas (quantidade)</th><th>Vendas (€ com IVA)</th><th>Vendas cartão frotista</th></tr></thead><tbody>" +
       c.produtos.map(function (p) { return "<tr><td class='l'>" + esc(ENSE_PROD[p].n) + "</td><td class='l'>" + unid(p) + "</td>" + cel(p, "recebidos") + cel(p, "vendas_qtd") + cel(p, "vendas_valor", true) + cel(p, "frota_qtd") + "</tr>"; }).join("") +
       "</tbody></table></div></div></div>";
     box.innerHTML = h;
     $$("#enseTab .enseIn").forEach(function (el) { el.onchange = function () { gravarENSE(el); }; });
-  } catch (e) { box.innerHTML = "<div class='card msgErr' style='padding:12px'>✖ " + esc(falhouComb(e)) + "</div>"; }
+  } catch (e) { box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhouComb(e)) + "</div>"; }
 }
 /* GPL: kg da guia quando há (recebidos sem correção); senão litros ÷ fator */
 function kgENSE(D, p, k) { var m = D.man[p] && D.man[p][k] != null, v = m ? D.man[p][k] : D.auto[p][k];

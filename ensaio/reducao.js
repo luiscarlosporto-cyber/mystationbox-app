@@ -27,16 +27,16 @@ function redPeriodo(p) {
   h += "</tbody></table></div>";
   h += "<div style='margin-top:4px'>" + (p.mudou ? "" : "✔ Nenhuma redução mudou face ao PDF anterior. ") +
     (p.futuro ? (p.por_dia_c == null ? "" : "Por dia: " + redQuem(p.por_dia_c)) : "Total do período: " + redQuem(p.ganho_c) + " <span class='mut'>(s/IVA " + (p.ganho_siva_c < 0 ? "-" : "") + redEur(p.ganho_siva_c) + ")</span>") +
-    (p.semVendas ? "<div class='aviso' style='margin-top:6px'>⚠ Falta o relatório «Turno por formas de cobrança» para saber os litros: o ganho deste período não está completo.</div>" : "") + "</div></div>";
+    (p.semVendas ? "<div class='aviso mt6'>⚠ Falta o relatório «Turno por formas de cobrança» para saber os litros: o ganho deste período não está completo.</div>" : "") + "</div></div>";
   return h;
 }
 
 function redEstacao(e, C) {
-  var h = "<div class='card' style='padding:14px'><h2>⛽ " + esc(e.short_name || e.name) + "</h2>";
+  var h = "<div class='card p14'><h2>⛽ " + esc(e.short_name || e.name) + "</h2>";
   if (!C.partida) return h + "<p class='mut'>Ainda não há o PDF de preços de " + dmy(C.desde) + " (ponto de partida). Carregue-o em Preços ENSE.</p></div>";
   h += "<p class='mut' style='margin:2px 0 0'>Ponto de partida: PDF de " + dmy(C.partida.dia) + ". Cada PDF novo compara-se com o anterior.</p>";
-  if (C.meses.length) h += "<div style='margin-top:8px'>" + C.meses.map(function (m) { return "<div>" + esc(new Date(m.mes + "-15").toLocaleDateString("pt-PT", {month: "long", year: "numeric"})) + ": " + redQuem(m.ganho_c) + " <span class='mut'>(s/IVA " + (m.ganho_siva_c < 0 ? "-" : "") + redEur(m.ganho_siva_c) + (m.estimado ? ", litros estimados" : "") + ")</span></div>"; }).join("") + "</div>";
-  if (!C.periodos.length) return h + "<p style='margin-top:8px'>Ainda não chegou nenhum PDF depois do ponto de partida.</p></div>";
+  if (C.meses.length) h += "<div class='mt8'>" + C.meses.map(function (m) { return "<div>" + esc(new Date(m.mes + "-15").toLocaleDateString("pt-PT", {month: "long", year: "numeric"})) + ": " + redQuem(m.ganho_c) + " <span class='mut'>(s/IVA " + (m.ganho_siva_c < 0 ? "-" : "") + redEur(m.ganho_siva_c) + (m.estimado ? ", litros estimados" : "") + ")</span></div>"; }).join("") + "</div>";
+  if (!C.periodos.length) return h + "<p class='mt8'>Ainda não chegou nenhum PDF depois do ponto de partida.</p></div>";
   return h + C.periodos.map(redPeriodo).join("") + "</div>";
 }
 
@@ -52,7 +52,7 @@ async function carregarReducao() {
       C.periodos.forEach(function (p) { if (p.futuro) { if (p.por_dia_c != null) { fut += p.por_dia_c; temFut = true; } } else { total += p.ganho_c; totalS += p.ganho_siva_c; } });
       h += redEstacao(e, C);
     }
-    var topo = "<div class='card' style='padding:14px'><h2>📊 Redução Repsol desde " + dmy(desde) + "</h2>" +
+    var topo = "<div class='card p14'><h2>📊 Redução Repsol desde " + dmy(desde) + "</h2>" +
       "<div style='font-size:18px;margin-top:4px'>" + (ESTS.length > 1 ? "As duas estações: " : "") + redQuem(total) + " <span class='mut' style='font-size:14px'>(s/IVA " + (totalS < 0 ? "-" : "") + redEur(totalS) + ")</span></div>" +
       (temFut ? "<div style='margin-top:4px'>PDF que ainda não entrou em vigor, por dia: " + redQuem(fut) + "</div>" : "") +
       "<p class='mut' style='margin:8px 0 0;font-size:13px'>Ganho da Repsol = (redução do PDF anterior − redução do PDF novo) × litros vendidos sem Solred. A redução desce: a Repsol ganha. Sobe: a Repsol perde. " +

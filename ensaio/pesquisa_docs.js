@@ -89,16 +89,16 @@ function pdocMostrar() {
   var nomeEst = function (id) { var e = ESTS.find(function (y) { return y.id === id; }); return e ? (e.short_name || e.name) : id; };
   box.innerHTML = "<div class='mut' style='font-size:14px;margin:4px 0 8px'><b>" + R.length + "</b> documento" + (R.length === 1 ? "" : "s") + (R.length > MAX ? " (a mostrar os " + MAX + " mais recentes; afine a pesquisa)" : "") +
     (porValor && porLer ? " · " + porLer + " documento(s) da Saphety ainda sem valor não entram na pesquisa por valor" : "") + "</div>" +
-    (R.length ? "<div style='display:grid;gap:8px'>" +
+    (R.length ? "<div class='pilha8'>" +
       R.slice(0, MAX).map(function (x) {
         var refs = x.refs.filter(function (r, i, a) { return a.indexOf(r) === i; });
         var val = x.v != null ? fmt(x.v) + " €" : x.s && x.vl ? "<span class='mut' title='" + esc(x.vm || "") + "'>valor por ler</span>" : "<span class='mut'>…</span>";
         return "<div class='card' style='padding:10px 12px;display:grid;gap:3px'>" +
           "<div style='display:flex;gap:10px;align-items:baseline'><b style='flex:1;min-width:0;overflow-wrap:anywhere'>" + esc(x.n || "—") + "</b><b style='white-space:nowrap;font-variant-numeric:tabular-nums'>" + val + "</b></div>" +
-          "<div class='mut' style='font-size:13px'>" + esc(x.tn) + " · " + (x.d ? dmy(x.d) : "sem data") + (ESTS.length > 1 ? " · " + esc(nomeEst(x.e)) : "") + (x.ent ? " · " + esc(x.ent) : "") + "</div>" +
+          "<div class='mut f13'>" + esc(x.tn) + " · " + (x.d ? dmy(x.d) : "sem data") + (ESTS.length > 1 ? " · " + esc(nomeEst(x.e)) : "") + (x.ent ? " · " + esc(x.ent) : "") + "</div>" +
           "<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'>" +
             (refs.length ? "<span style='font-size:12px;flex:1;min-width:0'>" + refs.slice(0, 6).map(function (r) { return "<a href='#' data-n='" + esc(r) + "'>↳ " + esc(r) + "</a>"; }).join(" ") + (refs.length > 6 ? " <span class='mut'>+" + (refs.length - 6) + "</span>" : "") + "</span>" : "<span style='flex:1'></span>") +
-            (x.o ? "<button class='mini' data-o='" + esc(x.o) + "' data-b='" + x.b + "'>📄 Abrir PDF</button>" : "<span class='mut' style='font-size:12px'>sem PDF</span>") +
+            (x.o ? "<button class='mini' data-o='" + esc(x.o) + "' data-b='" + x.b + "'>📄 Abrir PDF</button>" : "<span class='mut f12'>sem PDF</span>") +
           "</div></div>";
       }).join("") + "</div>" : pdocNaoEncontrado(est, $("#pdocNum").value.trim()));
   box.querySelectorAll("[data-o]").forEach(function (b) { b.onclick = function () { if (b.dataset.b === "desp") verDocumentoDespesa(b.dataset.o); else abrirOriginal(b.dataset.o); }; });
@@ -109,12 +109,12 @@ function pdocMostrar() {
 function pdocNaoEncontrado(est, num) {
   if (!num) return "<div class='vazio'>Nenhum documento com estes critérios.</div>";
   var ests = est ? [est] : ESTS.map(function (e) { return e.id; });
-  return "<div class='aviso' style='display:grid;gap:8px'><b>Não encontrei o documento «" + esc(num) + "» na app.</b>" +
+  return "<div class='aviso pilha8'><b>Não encontrei o documento «" + esc(num) + "» na app.</b>" +
     "<span style='font-size:14px'>Se veio num aviso «Documento da Saphety não lido», o OCTAN AI ainda não o conseguiu descarregar. Pode pedir uma nova recolha ou abrir o email original da Saphety.</span>" +
     "<div class='bar'>" + (ADMIN ? "<button class='btn p' id='pdocRepetir'>🔁 Tentar de novo</button>" : "") +
     ests.filter(function (e) { return PDOC_GMAIL[e]; }).map(function (e) { var nm = (ESTS.find(function (x) { return x.id === e; }) || {}).short_name || e;
       return "<a class='btn' target='_blank' rel='noopener' href='https://mail.google.com/mail/?authuser=" + encodeURIComponent(PDOC_GMAIL[e]) + "#search/" + encodeURIComponent("from:saphety " + num.replace(/^0+/, "")) + "'>✉️ Email original" + (ests.length > 1 ? " · " + esc(nm) : "") + "</a>"; }).join("") +
-    "</div><span id='pdocRepMsg' class='mut' style='font-size:13px'></span></div>";
+    "</div><span id='pdocRepMsg' class='mut f13'></span></div>";
 }
 /* pede ao OCTAN AI nova recolha da Saphety (últimos 120 dias) da estação escolhida, ou das duas */
 async function pdocRepetir() {
@@ -132,9 +132,9 @@ function pdocMontar(caixa) {
   if ($("#pdocNum")) { pdocAplicarLink(); pdocMostrar(); return; }   // já montada: só o link direto, se houver
   caixa.innerHTML = "<div class='card' style='padding:12px;display:grid;gap:8px'>" +
     "<div style='display:flex;gap:8px'><input id='pdocNum' type='text' inputmode='search' placeholder='🔎 Procurar em todos os meses: n.º do documento (ex.: 8439313)' autocomplete='off' style='flex:1;min-width:0;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;font-size:16px'>" +
-    "<button class='btn' id='pdocLimpar' hidden title='Limpar a pesquisa'>✕</button></div><span id='pdocProg' class='mut' style='font-size:13px'></span>" +
+    "<button class='btn' id='pdocLimpar' hidden title='Limpar a pesquisa'>✕</button></div><span id='pdocProg' class='mut f13'></span>" +
     "<details id='pdocMais'><summary class='mut' style='cursor:pointer;font-size:14px'>Mais filtros: tipo, estação, datas e valores</summary>" +
-    "<div class='ff' style='margin-top:8px'><label>Tipo<select id='pdocTipo'>" + PDOC_TIPOS.map(function (t) { return "<option value='" + t[0] + "'>" + t[1] + "</option>"; }).join("") + "</select></label>" +
+    "<div class='ff mt8'><label>Tipo<select id='pdocTipo'>" + PDOC_TIPOS.map(function (t) { return "<option value='" + t[0] + "'>" + t[1] + "</option>"; }).join("") + "</select></label>" +
     "<label>Estação<select id='pdocEst'><option value=''>Todas</option>" + ESTS.map(function (e) { return "<option value='" + e.id + "'>" + esc(e.short_name || e.name) + "</option>"; }).join("") + "</select></label>" +
     "<label>Data de<input id='pdocDe' type='date'></label><label>Data até<input id='pdocAte' type='date'></label>" +
     "<label>Valor de (€)<input id='pdocVmin' class='n' inputmode='decimal' placeholder='0,00'></label><label>Valor até (€)<input id='pdocVmax' class='n' inputmode='decimal' placeholder='0,00'></label></div>" +

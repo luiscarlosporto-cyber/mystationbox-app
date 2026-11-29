@@ -55,9 +55,9 @@
     if (!L.length && !S.length) return "";
     var nome = function (k) { return (X.C[+k.split("|")[0]] || {}).curto || ""; };
     return "<div class='aviso hinv' role='alert'>" + (L.length ? "<ul class='hl'>" + L.slice(0, 5).map(function (t) { return "<li>❌ " + esc(t) + "</li>"; }).join("") + "</ul>" + (L.length > 5 ? "<p>E mais " + (L.length - 5) + ".</p>" : "") : "") +
-      (S.length ? "<p><b>A app sugere " + S.length + (S.length === 1 ? " mudança" : " mudanças") + "</b> (a laranja na grelha). Nada muda sem o seu ✔:</p><div style='display:grid;gap:6px'>" + S.map(function (k) { var g = X.SUG[k];
+      (S.length ? "<p><b>A app sugere " + S.length + (S.length === 1 ? " mudança" : " mudanças") + "</b> (a laranja na grelha). Nada muda sem o seu ✔:</p><div class='pilha6'>" + S.map(function (k) { var g = X.SUG[k];
         return "<div class='bar'><span>" + esc(nome(k)) + ", dia " + k.split("|")[1] + ": " + esc(g.de || "vazio") + " → <b>" + esc(g.para || "vazio") + "</b></span><button class='btn' data-sok='" + k + "'>✔ Aceitar</button><button class='btn' data-sno='" + k + "'>Ignorar</button></div>"; }).join("") +
-        "</div>" + (S.length > 1 ? "<div class='bar' style='margin-top:6px'><button class='btn p' id='sugTodas'>✔ Aceitar todas</button><button class='btn' id='sugNada'>Ignorar todas</button></div>" : "")
+        "</div>" + (S.length > 1 ? "<div class='bar mt6'><button class='btn p' id='sugTodas'>✔ Aceitar todas</button><button class='btn' id='sugNada'>Ignorar todas</button></div>" : "")
         : L.length ? "<p>Pode deixar assim (o administrador pode quebrar as regras), mudar outro turno, ou carregar em ✨ Propor horário.</p>" : "") + "</div>";
   }
   function aceitarSug(k) { var g = X.SUG[k], a = k.split("|"); delete X.SUG[k]; if (g) { pôr(+a[0], +a[1], g.para, false); X.P.forEach(function (l) { if (l.espelho === +a[0] && !(X.FX[l.colaborador_id] || {})[+a[1]] && !foraDe(l.colaborador_id, +a[1])) pôr(l.colaborador_id, +a[1], g.para, false); }); } }
@@ -76,7 +76,7 @@
     var M = r.metas.filter(function (m) { return m.extra; }).map(function (m) { return m.nome + " " + (m.extra > 0 ? "+" : "") + m.extra + " h"; });
     h += linha(M.length ? "⚠️" : "✅", "Horas do mês: 40 h por semana, 8 h por turno; cada feriado em dia útil desconta 8 h", M);
     h += "</table></div><p class='rod'>❌ crítico: a app pergunta antes de gravar ou aprovar, mas pode fazê-lo na mesma. ⚠️ só aviso.</p>";
-    if (ADMIN) h += "<div class='sc' style='margin-top:8px'><table><thead><tr><th class='l'>Horas</th><th>Previstas no mês</th><th>Ausências</th><th>A realizar</th><th>Extra</th></tr></thead><tbody>" +
+    if (ADMIN) h += "<div class='sc mt8'><table><thead><tr><th class='l'>Horas</th><th>Previstas no mês</th><th>Ausências</th><th>A realizar</th><th>Extra</th></tr></thead><tbody>" +
       r.metas.map(function (m) { return "<tr><td class='l'>" + esc(m.nome) + "</td><td class='n'>" + r.base * 8 + " h</td><td class='n'>" + (m.ausencias ? "−" + m.ausencias * 8 + " h" : "—") + "</td><td class='n'>" + m.turnos * 8 + " h</td><td class='n'>" + (m.extra ? (m.extra > 0 ? "+" : "") + m.extra + " h" : "—") + "</td></tr>"; }).join("") +
       "</tbody></table></div><p class='rod'>Previstas: dias úteis do mês sem feriados × 8 h (" + r.base + " dias). Ausências: férias, baixa, falta justificada, formação e dias fora da equipa (a falta injustificada não desconta). A realizar: turnos marcados × 8 h. Extra = a realizar − (previstas − ausências).</p>";
     return h + "</div>";
@@ -263,8 +263,8 @@
   function cartaoEsp() {
     var f = X.espF, op = X.P.map(function (l) { var c = X.C[l.colaborador_id] || {}; return "<option value='" + l.colaborador_id + "'" + (+f.c === l.colaborador_id ? " selected" : "") + ">" + esc(c.curto || "") + "</option>"; }).join(""), ti = Object.keys(TIPOS).map(function (k) { return "<option value='" + k + "'" + (f.t === k ? " selected" : "") + ">" + TIPOS[k][0] + "</option>"; }).join("");
     return "<div class='bl'><h3>Especiais</h3><div class='ff'><label>Funcionário<select id='espC'><option value=''></option>" + op + "</select></label><label>Tipo<select id='espT'>" + ti + "</select></label><label>De<input type='date' id='espDe' value='" + esc(f.de) + "'></label><label>Até<input type='date' id='espAte' value='" + esc(f.ate) + "'></label><label>Nota<input id='espN' value='" + esc(f.n) + "'></label></div>" +
-      "<div class='bar' style='margin-top:8px'><button class='btn p' id='espOk'>" + (f.id ? "Guardar alteração" : "Marcar") + "</button>" + "<button class='btn' id='espFecha'>Fechar</button>" + (f.id ? "<button class='btn' id='espLimpa'>Cancelar</button><button class='btn' id='espDel'>Apagar</button>" : "") + "</div>" +
-      (X.ESP.length ? "<div class='sc' style='margin-top:8px'><table><thead><tr><th class='l'>Funcionário</th><th class='l'>Tipo</th><th>De</th><th>Até</th><th class='l'>Nota</th></tr></thead><tbody>" + X.ESP.map(function (e) { return "<tr><td class='l'><a href='#' data-esp='" + e.id + "'>" + esc((X.C[e.colaborador_id] || {}).curto || "") + "</a></td><td class='l'>" + TIPOS[e.tipo][0] + "</td><td>" + dmy(e.de) + "</td><td>" + dmy(e.ate) + "</td><td class='l'>" + esc(e.nota || "") + "</td></tr>"; }).join("") + "</tbody></table></div><p class='rod'>Toca no nome para mudar ou apagar.</p>" : "<p class='rod'>Sem dias especiais neste mês.</p>") + "</div>";
+      "<div class='bar mt8'><button class='btn p' id='espOk'>" + (f.id ? "Guardar alteração" : "Marcar") + "</button>" + "<button class='btn' id='espFecha'>Fechar</button>" + (f.id ? "<button class='btn' id='espLimpa'>Cancelar</button><button class='btn' id='espDel'>Apagar</button>" : "") + "</div>" +
+      (X.ESP.length ? "<div class='sc mt8'><table><thead><tr><th class='l'>Funcionário</th><th class='l'>Tipo</th><th>De</th><th>Até</th><th class='l'>Nota</th></tr></thead><tbody>" + X.ESP.map(function (e) { return "<tr><td class='l'><a href='#' data-esp='" + e.id + "'>" + esc((X.C[e.colaborador_id] || {}).curto || "") + "</a></td><td class='l'>" + TIPOS[e.tipo][0] + "</td><td>" + dmy(e.de) + "</td><td>" + dmy(e.ate) + "</td><td class='l'>" + esc(e.nota || "") + "</td></tr>"; }).join("") + "</tbody></table></div><p class='rod'>Toca no nome para mudar ou apagar.</p>" : "<p class='rod'>Sem dias especiais neste mês.</p>") + "</div>";
   }
   function novoEspF() { return {id: null, c: "", t: "ferias", de: "", ate: "", n: ""}; }
   function ligarEsp() {
@@ -452,10 +452,10 @@
   }
   function cartaoEnvio() {
     var u = X.ultEnv, E = {pendente: "Na fila: sai dentro de minutos, com o PC ligado.", a_enviar: "A enviar.", enviado: "Enviado.", erro: "Falhou: "};
-    return "<div class='aviso' style='display:grid;gap:8px'><b>Enviar o horário de " + esc(nomeMes(X.M)) + "</b><div class='mut' style='font-size:13px'>O PDF leva os turnos extra assinalados. Quem tem conta também vê o horário na app.</div>" +
+    return "<div class='aviso pilha8'><b>Enviar o horário de " + esc(nomeMes(X.M)) + "</b><div class='mut f13'>O PDF leva os turnos extra assinalados. Quem tem conta também vê o horário na app.</div>" +
       linhasEnvio().map(function (l) { var c = X.C[l.colaborador_id] || {}, m = X.MAIL[l.colaborador_id] || ""; return "<label style='display:grid;grid-template-columns:24px minmax(90px,150px) minmax(0,1fr);gap:8px;align-items:center;margin:0'><input type='checkbox' class='envSim' data-c='" + l.colaborador_id + "'" + (m ? " checked" : "") + " aria-label='Enviar a " + esc(c.curto || "") + "'><span>" + esc(c.curto || "") + "</span><input type='email' class='envMail' data-c='" + l.colaborador_id + "' value='" + esc(m) + "' placeholder='email' autocomplete='off' title='" + ((X.CONTA || {})[l.colaborador_id] ? "Email da conta da app" : "") + "'></label>"; }).join("") +
       "<div class='bar'><button class='btn p' id='envMail'>Enviar por email</button><button class='btn' id='envPdf'>Partilhar PDF</button><button class='btn' id='envFim'>Fechar</button></div>" +
-      (u ? "<div class='mut' style='font-size:13px'>Último envio: " + u.para.length + " pessoa(s) · " + esc(E[u.estado] || "") + (u.estado === "erro" ? esc(u.erro || "") : "") + "</div>" : "") + "</div>";
+      (u ? "<div class='mut f13'>Último envio: " + u.para.length + " pessoa(s) · " + esc(E[u.estado] || "") + (u.estado === "erro" ? esc(u.erro || "") : "") + "</div>" : "") + "</div>";
   }
   function ligarEnvio() {
     $("#envFim").onclick = function () { X.envio = false; pintar(); };

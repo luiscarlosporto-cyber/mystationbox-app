@@ -13,8 +13,8 @@ function senhaSugerida() { var c = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVW
  * Por isso mostram-se UMA vez, no momento em que se criam ou se repõem, com botões para copiar ou enviar. */
 function mostrarCredenciais(titulo, nome, email, senha) {
   var txt = "mystationbox · " + (nome || "") + "\nEndereço: https://luiscarlosporto-cyber.github.io/mystationbox-app/\nEmail: " + email + "\nPalavra-passe: " + senha;
-  $("#eqMsg").innerHTML = "<div class='aviso' style='display:grid;gap:6px'><b>✅ " + esc(titulo) + "</b><div>Email: <b>" + esc(email) + "</b></div><div>Palavra-passe: <b style='font:600 20px var(--f-num);letter-spacing:.04em;user-select:all'>" + esc(senha) + "</b></div>" +
-    "<div class='mut' style='font-size:13px'>Aponte ou envie agora: depois de sair deste ecrã já não é possível ver esta palavra-passe (fica guardada cifrada). Se se perder, crie uma nova.</div>" +
+  $("#eqMsg").innerHTML = "<div class='aviso pilha6'><b>✅ " + esc(titulo) + "</b><div>Email: <b>" + esc(email) + "</b></div><div>Palavra-passe: <b style='font:600 20px var(--f-num);letter-spacing:.04em;user-select:all'>" + esc(senha) + "</b></div>" +
+    "<div class='mut f13'>Aponte ou envie agora: depois de sair deste ecrã já não é possível ver esta palavra-passe (fica guardada cifrada). Se se perder, crie uma nova.</div>" +
     "<div class='bar'><button class='btn' id='crCop'>📋 Copiar</button><a class='btn' id='crWa' target='_blank' rel='noopener' href='https://wa.me/?text=" + encodeURIComponent(txt) + "'>💬 Enviar por WhatsApp</a></div></div>";
   $("#crCop").onclick = function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { b.textContent = "✔ Copiado"; }, function () { b.textContent = "Selecione e copie à mão"; }); };
 }
@@ -42,7 +42,7 @@ function desenharEquipa() {
   else {
     var eu = p.user_id === EQ.eu;
     box.hidden = false;
-    box.innerHTML = "<h3 style='margin:0 0 4px'>✏️ " + esc(p.display_name || "—") + "</h3><div class='mut' style='font-size:13px;margin-bottom:8px'>" + esc(p.email || "") + "</div>" +
+    box.innerHTML = "<h3 class='mb4'>✏️ " + esc(p.display_name || "—") + "</h3><div class='mut' style='font-size:13px;margin-bottom:8px'>" + esc(p.email || "") + "</div>" +
       "<div class='ff'><label>Nome<input id='eqN' value='" + esc(p.display_name || "") + "'></label><label>Função<select id='eqP'" + (eu ? " disabled" : "") + ">" + optsPapel(p.role) + "</select></label><label>Estação<select id='eqE'>" + optsEst(p.company_id) + "</select></label></div>" +
       "<label style='display:grid;gap:4px;margin-top:10px;font-size:13px;color:var(--mut)'>Nova palavra-passe <span>(deixe vazio para manter a atual; mínimo 8 caracteres)</span>" +
       "<span style='display:flex;gap:6px'><input id='eqS' autocomplete='new-password' autocapitalize='off' spellcheck='false' style='flex:1;min-width:0;padding:10px;border:1px solid var(--bd);border-radius:9px;background:var(--in);font:600 17px var(--f-num)'><button type='button' class='btn' id='eqGer'>🎲 Gerar</button></span></label>" +
@@ -77,7 +77,7 @@ function desenharEquipa() {
 }
 function formNovo() {
   var f = $("#eqNovo"); f.hidden = !f.hidden; if (f.hidden) return;
-  f.innerHTML = "<div class='ff'><label>Nome<input id='nvN' placeholder='Ex.: Carina'></label><label>Email<input id='nvM' type='email' placeholder='email@exemplo.pt' autocomplete='off'></label><label>Palavra-passe inicial<input id='nvS' value='" + senhaSugerida() + "' autocomplete='new-password'></label><label>Função<select id='nvP'>" + optsPapel("staff") + "</select></label><label>Estação<select id='nvE'>" + optsEst(EST) + "</select></label></div><div class='bar' style='margin-top:8px'><button class='btn p' id='nvOk'>Criar conta</button></div>";
+  f.innerHTML = "<div class='ff'><label>Nome<input id='nvN' placeholder='Ex.: Carina'></label><label>Email<input id='nvM' type='email' placeholder='email@exemplo.pt' autocomplete='off'></label><label>Palavra-passe inicial<input id='nvS' value='" + senhaSugerida() + "' autocomplete='new-password'></label><label>Função<select id='nvP'>" + optsPapel("staff") + "</select></label><label>Estação<select id='nvE'>" + optsEst(EST) + "</select></label></div><div class='bar mt8'><button class='btn p' id='nvOk'>Criar conta</button></div>";
   $("#nvOk").onclick = async function () { var b = this; b.disabled = true; $("#eqMsg").textContent = "";
     try { var s = $("#nvS").value.trim(), m = $("#nvM").value.trim();
       await equipa("criar", {nome: $("#nvN").value, email: m, password: s, role: $("#nvP").value, company_id: $("#nvE").value});

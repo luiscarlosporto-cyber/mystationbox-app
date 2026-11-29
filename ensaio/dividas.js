@@ -14,14 +14,14 @@ async function carregarDividas() {
   try {
     var r = await sb.from("msb_dividas").select("*").order("id"); if (r.error) throw r.error;
     DIV.acordos = r.data || [];
-    if (!DIV.acordos.length) { box.innerHTML = "<div class='card' style='padding:14px'>Não há acordos de dívida registados.</div>"; return; }
+    if (!DIV.acordos.length) { box.innerHTML = "<div class='card p14'>Não há acordos de dívida registados.</div>"; return; }
     var ids = DIV.acordos.map(function (a) { return a.id; });
     var p = await sb.from("msb_dividas_pagamentos").select("*").in("divida_id", ids).order("data").order("id"); if (p.error) throw p.error;
     DIV.pag = {}; (p.data || []).forEach(function (x) { (DIV.pag[x.divida_id] = DIV.pag[x.divida_id] || []).push(x); });
     var k = await sb.from("msb_kms_config").select("assinatura").eq("id", 1).maybeSingle(); DIV.assin = k.data ? k.data.assinatura : null;
     await Promise.all(DIV.acordos.map(lerExtratoDiv).concat(DIV.acordos.map(lerDocsDiv)));
     desenharDividas();
-  } catch (e) { box.innerHTML = "<div class='card msgErr' style='padding:12px'>✖ " + esc(falhouDiv(e)) + "</div>"; }
+  } catch (e) { box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhouDiv(e)) + "</div>"; }
 }
 /* créditos do banco com o apelido do devedor, desde o primeiro mês (sugestões; o dono confirma) */
 async function lerExtratoDiv(a) {
@@ -42,12 +42,12 @@ function desenharDividas() {
     var nomeEst = {paga: "✅ paga", parcial: "◐ parcial", atraso: "❌ em atraso", "por pagar": "por pagar"};
     var sug = DIV.mov[a.id] || [];
     return "<div class='card' style='padding:14px;display:grid;gap:12px'>" +
-      "<div class='bar' style='justify-content:space-between'><div><b style='font-size:17px'>" + esc(a.devedor) + "</b><div class='mut' style='font-size:13px'>" + esc(nomeLojaDiv(a.estacao)) + " · acordo desde " + esc(nomeMes(a.primeiro_mes)) + " · vence ao dia " + a.dia_venc + "</div></div>" + est + "</div>" +
+      "<div class='bar' style='justify-content:space-between'><div><b style='font-size:17px'>" + esc(a.devedor) + "</b><div class='mut f13'>" + esc(nomeLojaDiv(a.estacao)) + " · acordo desde " + esc(nomeMes(a.primeiro_mes)) + " · vence ao dia " + a.dia_venc + "</div></div>" + est + "</div>" +
       "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px'>" +
-        [["Dívida", a.total_c], ["Pago", E.pago_c], ["Em falta", E.falta_c]].map(function (m) { return "<div class='card' style='padding:10px'><div class='mut' style='font-size:12px'>" + m[0] + "</div><b style='font-size:17px'>" + eurDiv(m[1]) + "</b></div>"; }).join("") +
-        (prox ? "<div class='card' style='padding:10px'><div class='mut' style='font-size:12px'>Próxima</div><b style='font-size:15px'>n.º " + prox.n + " · " + dmy(prox.vence) + "</b><div class='mut' style='font-size:12px'>" + eurDiv(prox.valor_c - prox.pago_c) + "</div></div>" : "") + "</div>" +
+        [["Dívida", a.total_c], ["Pago", E.pago_c], ["Em falta", E.falta_c]].map(function (m) { return "<div class='card' style='padding:10px'><div class='mut f12'>" + m[0] + "</div><b style='font-size:17px'>" + eurDiv(m[1]) + "</b></div>"; }).join("") +
+        (prox ? "<div class='card' style='padding:10px'><div class='mut f12'>Próxima</div><b style='font-size:15px'>n.º " + prox.n + " · " + dmy(prox.vence) + "</b><div class='mut f12'>" + eurDiv(prox.valor_c - prox.pago_c) + "</div></div>" : "") + "</div>" +
       (sug.length ? "<div class='card' style='padding:10px;border:1px solid #f0b429'><b>ℹ️ No extrato do banco há " + (sug.length === 1 ? "1 entrada" : sug.length + " entradas") + " que parece" + (sug.length === 1 ? "" : "m") + " do " + esc(a.devedor.split(" ")[0]) + "</b>" +
-        sug.map(function (m) { return "<div class='bar' style='margin-top:6px'><span>" + dmy(m.dia) + " · <b>" + eurDiv(m.valor_c) + "</b> · <span class='mut'>" + esc((m.descricao || "") + " " + (m.contraparte || "")) + "</span></span><button class='btn divUsar' data-a='" + a.id + "' data-m='" + m.id + "'>Usar no pagamento</button></div>"; }).join("") + "</div>" : "") +
+        sug.map(function (m) { return "<div class='bar mt6'><span>" + dmy(m.dia) + " · <b>" + eurDiv(m.valor_c) + "</b> · <span class='mut'>" + esc((m.descricao || "") + " " + (m.contraparte || "")) + "</span></span><button class='btn divUsar' data-a='" + a.id + "' data-m='" + m.id + "'>Usar no pagamento</button></div>"; }).join("") + "</div>" : "") +
       docsDiv(a) +
       (E.falta_c > 0 ? formPagDiv(a, prox) : "") +
       "<div class='sc'><table><thead><tr><th class='l'>N.º</th><th class='l'>Mês</th><th class='l'>Vence</th><th>Valor</th><th>Pago</th><th class='l'>Estado</th></tr></thead><tbody>" +
@@ -57,7 +57,7 @@ function desenharDividas() {
       "<b>Pagamentos validados</b>" + (P.length ? "<div class='sc'><table><thead><tr><th class='l'>Recibo</th><th class='l'>Data</th><th>Valor</th><th class='l'>Meio</th><th class='l'>Validado</th><th class='l'></th></tr></thead><tbody>" +
         P.slice().reverse().map(function (p) { var n = DIVIDAS.numeroRecibo(p.recibo_ano, p.recibo_seq), an = !!p.anulado_em;
           return "<tr" + (an ? " style='opacity:.6'" : "") + "><td class='l'><b>" + n + "</b>" + (an ? " <span class='b bad'>ANULADO</span>" : "") + "</td><td class='l'>" + dmy(p.data) + "</td><td class='n'>" + eurDiv(p.valor_c) + "</td><td class='l'>" + (p.meio === "numerario" ? "Numerário" : "Transferência") + (p.nota ? " · <span class='mut'>" + esc(p.nota) + "</span>" : "") + "</td>" +
-            "<td class='l mut' style='font-size:12px'>" + esc(p.validado_por) + "<br>" + new Date(p.validado_em).toLocaleString("pt-PT") + (an ? "<br>anulado por " + esc(p.anulado_por) + ": " + esc(p.anulado_motivo) : "") + "</td>" +
+            "<td class='l mut f12'>" + esc(p.validado_por) + "<br>" + new Date(p.validado_em).toLocaleString("pt-PT") + (an ? "<br>anulado por " + esc(p.anulado_por) + ": " + esc(p.anulado_motivo) : "") + "</td>" +
             "<td class='l'><div class='bar'><button class='btn az divPart' data-p='" + p.id + "'>" + (navigator.canShare ? "📤 Partilhar" : "📄 Recibo") + "</button>" + (navigator.canShare ? "<button class='btn divPdf' data-p='" + p.id + "'>📄</button>" : "") + (an ? "" : "<button class='btn divAnular' data-p='" + p.id + "'>Anular</button>") + "</div></td></tr>"; }).join("") +
         "</tbody></table></div>" : "<div class='mut'>Ainda não há pagamentos validados.</div>") +
       "<div id='divMsg" + a.id + "'></div>" +
@@ -92,7 +92,7 @@ function docsDiv(a) {
     (a.declaracao ? "<span class='b ok'>✅ Declaração assinada guardada</span>" : "<span class='b wn'>⚠️ Falta a declaração assinada</span>") + "</div>" +
     (L === null ? "<div class='mut'>Não consegui ler a lista de documentos.</div>" : !L || !L.length ? "<div class='mut'>Ainda não há documentos.</div>" :
       L.map(function (f) { var d = nomeDocDiv(f.name), kb = f.metadata && f.metadata.size ? Math.round(f.metadata.size / 1024) : 0;
-        return "<div class='bar' style='justify-content:space-between'><span>📄 <b>" + esc(d.tipo || "Documento") + "</b> · " + esc(d.nome) + " <span class='mut' style='font-size:12px'>" + esc(d.data) + (kb ? " · " + (kb > 1024 ? (kb / 1024).toFixed(1).replace(".", ",") + " MB" : kb + " KB") : "") + "</span></span>" +
+        return "<div class='bar' style='justify-content:space-between'><span>📄 <b>" + esc(d.tipo || "Documento") + "</b> · " + esc(d.nome) + " <span class='mut f12'>" + esc(d.data) + (kb ? " · " + (kb > 1024 ? (kb / 1024).toFixed(1).replace(".", ",") + " MB" : kb + " KB") : "") + "</span></span>" +
           "<button class='btn divDocAbrir' data-c='" + esc(pastaDocsDiv(a) + "/" + f.name) + "'>Abrir</button></div>"; }).join("")) +
     "<div class='bar'><select id='divDocT" + a.id + "'>" + TIPOS_DOC_DIV.map(function (t) { return "<option value='" + t[0] + "'" + (!a.declaracao && t[0] === "declaracao" ? " selected" : a.declaracao && t[0] === "comprovativo" ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") + "</select>" +
     "<button class='btn divDocBtn' data-a='" + a.id + "'>⬆️ Carregar documento (PDF ou fotografia)</button><input type='file' class='divDocF' id='divDocF" + a.id + "' data-a='" + a.id + "' accept='application/pdf,image/*' multiple hidden></div>" +
