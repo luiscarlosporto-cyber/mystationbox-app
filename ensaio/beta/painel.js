@@ -121,19 +121,19 @@
     var L = [], loja = function (id) { var e = ESTS.find(function (x) { return x.id === id; }); return e ? nomeLoja(e) : id; };
     (X.avi || []).filter(function (a) { return !a.lido_em && (a.nivel === "erro" || a.nivel === "atencao") && !PN.avisoAprovado(a, X.pre); }).forEach(function (a) {
       var ense = a.tipo === "ense" && /preç|ENSE/i.test(a.titulo || "");   // ENSE é o único crítico: só sai depois de tratado
-      L.push({o: a.nivel === "erro" ? 0 : 2, t: a.titulo, s: loja(a.estacao) + " · OCTAN AI", e: a.estacao, p: "avi", b: "Ver", arq: ense ? "" : "a" + a.id});
+      L.push({o: a.nivel === "erro" ? 0 : 2, t: a.titulo, s: loja(a.estacao) + " · OCTAN AI", e: a.estacao, p: "avi", b: "Ver", arq: ense ? "" : "a" + a.id, d: a.criado || null});
     });
-    if (X.err && X.err.length) L.push({o: 2, t: X.err.length === 1 ? "1 erro da app por ver" : X.err.length + " erros da app por ver", s: "Telemóveis e computadores · últimos 7 dias", p: "avi", b: "Ver"});
+    if (X.err && X.err.length) L.push({o: 4, tec: 1, t: X.err.length === 1 ? "1 erro da app por ver" : X.err.length + " erros da app por ver", s: "Técnico · telemóveis e computadores · últimos 7 dias", p: "avi", b: "Ver"});
     (X.div || []).forEach(function (d) { L.push({o: 1, t: d.n === 1 ? "Prestação em atraso: " + d.devedor : d.n + " prestações em atraso: " + d.devedor, s: loja(d.estacao) + " · " + fmt(d.valor_c) + " € · Acordos de dívida", e: d.estacao, p: "div", b: "Ver"}); });
     var cop = X.cop && PN.copiaAtrasada(X.cop.length ? X.cop[0].feito : null, Date.now());   // X.cop null = não se conseguiu ler: sem aviso falso
-    if (cop) L.push({o: 0, t: cop.horas ? "Cópia de segurança com " + cop.horas + " horas" : "Nenhuma cópia de segurança registada", s: "Confirma se o PC do escritório esteve ligado esta noite", p: "avi", b: "Ver"});
+    if (cop) L.push({o: 4, tec: 1, t: cop.horas ? "Cópia de segurança com " + cop.horas + " horas" : "Nenhuma cópia de segurança registada", s: "Confirma se o PC do escritório esteve ligado esta noite", p: "avi", b: "Ver"});
     var oc = X.sin ? PN.octan(X.sin, X.cmp && X.cmp[0] && X.cmp[0].criado, Date.now()) : null, par = !X.sin && X.avi && aviParado(X.avi);
-    if (oc && oc.tipo === "sinal") L.push({o: 0, t: "OCTAN AI sem sinal desde " + aviDataHora(oc.desde), s: "Confirma se o PC do escritório está ligado (ENSE às 00:30, compras à 01:00)", p: "avi", b: "Ver"});
-    else if (oc && oc.tipo === "cbos") L.push({o: 1, t: "Sessão do CBOS em baixo desde " + aviDataHora(oc.desde), s: "No PC, entra outra vez com o atalho compras ENTRAR_CBOS", p: "avi", b: "Ver"});
-    else if (oc && oc.tipo === "compras") L.push({o: 1, t: "As compras do OCTAN AI não correm desde " + aviDataHora(oc.desde), s: "Confirma se o PC está ligado à 01:00", p: "avi", b: "Ver"});
-    else if (par) L.push({o: 0, t: "O OCTAN AI não corre desde " + aviDataHora(par.criado), s: "Confirma se o PC está ligado", p: "avi", b: "Ver"});   // antes da tabela do sinal
+    if (oc && oc.tipo === "sinal") L.push({o: 4, tec: 1, t: "OCTAN AI sem sinal desde " + aviDataHora(oc.desde), s: "Confirma se o PC do escritório está ligado (ENSE às 00:30, compras à 01:00)", p: "avi", b: "Ver"});
+    else if (oc && oc.tipo === "cbos") L.push({o: 4, tec: 1, t: "Sessão do CBOS em baixo desde " + aviDataHora(oc.desde), s: "No PC, entra outra vez com o atalho compras ENTRAR_CBOS", p: "avi", b: "Ver"});
+    else if (oc && oc.tipo === "compras") L.push({o: 4, tec: 1, t: "As compras do OCTAN AI não correm desde " + aviDataHora(oc.desde), s: "Confirma se o PC está ligado à 01:00", p: "avi", b: "Ver"});
+    else if (par) L.push({o: 4, tec: 1, t: "O OCTAN AI não corre desde " + aviDataHora(par.criado), s: "Confirma se o PC está ligado", p: "avi", b: "Ver"});   // antes da tabela do sinal
     (X.pre || []).filter(function (x) { return x.estado === "lido" && (!x.aprovado_em || x.ense_erro); }).forEach(function (x) {
-      L.push({o: 1, t: x.ense_erro ? "Preços ENSE por gravar" : "Preços ENSE por aprovar", s: loja(x.estacao) + " · em vigor a " + dmy(x.dia), e: x.estacao, p: "pre", b: "Ver"});
+      L.push({o: 1, u: 1, d: x.dia, t: x.ense_erro ? "Preços ENSE por gravar" : "Preços ENSE por aprovar", s: loja(x.estacao) + " · em vigor a " + dmy(x.dia), e: x.estacao, p: "pre", b: "Ver"});
     });
     (X.enc || []).forEach(function (o) {
       L.push({o: 1, t: "Encomenda por aprovar", s: loja(o.company_id) + " · " + (o.lines || []).length + " artigos", e: o.company_id, p: "enc", b: "Ver"});
@@ -144,7 +144,7 @@
     if (X.pend) PN.pendencias(X.pend, X.hoje, loja).forEach(function (x) { L.push(x); });   // avarias, ponto, faturas, despesas, listas em falta
     /* diferenças de caixa de ontem e de hoje abaixo de −0,50 € (a regra da Caixa) */
     ESTS.forEach(function (e) { PN.caixaDias(X.tur, e.id, [hojeISO(-1), X.hoje], dif).forEach(function (d) { d.turnos.forEach(function (t) {
-      if (t && t.falta) L.push({o: 0.5, t: "Diferença de caixa de " + fmt(t.dif_c) + " €", s: loja(e.id) + " · Turno " + t.turno.slice(1) + " de " + (d.dia === X.hoje ? "hoje" : "ontem"), e: e.id, p: "reg", b: "Ver", dia: d.dia}); }); }); });
+      if (t && t.falta) L.push({o: 0.5, d: d.dia, t: "Diferença de caixa de " + fmt(t.dif_c) + " €", s: loja(e.id) + " · Turno " + t.turno.slice(1) + " de " + (d.dia === X.hoje ? "hoje" : "ontem"), e: e.id, p: "reg", b: "Ver", dia: d.dia}); }); }); });
     return L.filter(function (x) { return LOJA_V === "todas" || !x.e || x.e === LOJA_V; }).sort(function (a, b) { return a.o - b.o; });
   }
 
@@ -352,14 +352,20 @@
   }
   /* Zona 1 do Painel (layout aprovado a 28/11/2026): «Precisa de ti agora», à largura toda, a mais urgente primeiro.
      Mostra 6 linhas; «Ver todas» abre o resto. Junta o antigo «Por decidir» com as pendências dos outros módulos. */
-  var DEC_MAX = 6, DEC_TODAS = false;
+  var DEC_MAX = 6, DEC_TODAS = false, DEC_ADIADAS = false;
   function pintarDecidir(X) {
-    var L = porDecidir(X), V = DEC_TODAS ? L : L.slice(0, DEC_MAX);
+    var T = porDecidir(X), AD = pendAdiadas(), hoje = X.hoje, C = PN.contarPend(T, [], AD, hoje);
+    var L = T.filter(function (x) { return DEC_ADIADAS ? PN.adiada(x, AD, hoje) : !PN.adiada(x, AD, hoje); }), V = DEC_TODAS ? L : L.slice(0, DEC_MAX);
     var arq = L.filter(function (x) { return x.arq; }).map(function (x) { return x.arq; });
-    var urg = L.filter(function (x) { return x.o <= 1; }).length;
-    return "<section class='bl pnC12 pnDec'><h3>Precisa de ti agora <span class='nr" + (urg ? " urg" : "") + "'>" + L.length + "</span>" + (arq.length > 1 ? "<button class='btn pnArqT' data-arq='" + arq.join(",") + "'>Arquivar tudo (" + arq.length + ")</button>" : "") + "</h3>" + (L.length ? V.map(function (x) {
-      return "<div class='fila" + (x.o <= 1 ? " urg" : "") + "'><div>" + (x.o === 0 ? "<b class='pnUrg'>Crítico</b> " : "") + esc(x.t) + "<small>" + esc(x.s) + "</small></div><span class='pnBt'>" + (x.arq ? "<button class='btn' data-arq='" + x.arq + "' aria-label='" + esc("Arquivar: " + x.t) + "'>Arquivar</button>" : "") + "<button class='btn' data-e='" + (x.e || "") + "' data-p='" + x.p + "'" + (x.dia ? " data-dia='" + x.dia + "'" : "") + (x.avaria ? " data-av='" + x.avaria + "'" : "") + " aria-label='" + esc(x.b + ": " + x.t) + "'>" + x.b + "</button></span></div>";
-    }).join("") + (L.length > DEC_MAX ? "<button class='lk pnDecMais' id='pnDecMais'>" + (DEC_TODAS ? "Mostrar só as " + DEC_MAX + " primeiras" : "Ver todas (" + L.length + ")") + "</button>" : "") : "<p class='vz'>✔ Nada à espera da tua decisão.</p>") + "</section>";
+    return "<section class='bl pnC12 pnDec'><h3>" + (DEC_ADIADAS ? "Adiadas" : "Precisa de ti agora") + " <span class='nr" + (C.urgentes && !DEC_ADIADAS ? " urg" : "") + "' title='Tarefas por resolver'>" + (DEC_ADIADAS ? C.adiadas : C.painel) + "</span>" +
+      (arq.length > 1 ? "<button class='btn pnArqT' data-arq='" + arq.join(",") + "'>Marcar avisos como lidos (" + arq.length + ")</button>" : "") + "</h3>" +
+      "<p class='mut nota pnDecLeg'>O número conta as tarefas por resolver" + (C.urgentes ? " (" + C.urgentes + " urgente" + (C.urgentes > 1 ? "s" : "") + ")" : "") + ". Os avisos do OCTAN AI saem quando os lê; as tarefas saem quando ficam resolvidas.</p>" + (L.length ? V.map(function (x) {
+      var tp = PN.tipoPend(x), ida = PN.idade(x.d, Date.now()), urg = PN.urgente(x) && tp === "tarefa";
+      return "<div class='fila" + (urg ? " urg" : "") + (tp !== "tarefa" ? " " + tp : "") + "'><div>" + (x.o === 0 && tp === "tarefa" ? "<b class='pnUrg'>Crítico</b> " : tp === "aviso" ? "<b class='pnTipo'>Aviso</b> " : tp === "tecnico" ? "<b class='pnTipo'>Técnico</b> " : "") + esc(x.t) +
+        "<small>" + esc(x.s) + (ida ? " · " + ida : "") + "</small></div><span class='pnBt'>" + (x.arq ? "<button class='btn' data-arq='" + x.arq + "' aria-label='" + esc("Marcar como lido: " + x.t) + "'>Lido</button>" : "") +
+        (tp === "tarefa" ? "<button class='lk' data-adiar='" + esc(PN.chavePend(x)) + "'>" + (DEC_ADIADAS ? "Repor" : "Amanhã") + "</button>" : "") + "<button class='btn' data-e='" + (x.e || "") + "' data-p='" + x.p + "'" + (x.dia ? " data-dia='" + x.dia + "'" : "") + (x.avaria ? " data-av='" + x.avaria + "'" : "") + " aria-label='" + esc(x.b + ": " + x.t) + "'>" + x.b + "</button></span></div>";
+    }).join("") + (L.length > DEC_MAX ? "<button class='lk pnDecMais' id='pnDecMais'>" + (DEC_TODAS ? "Mostrar só as " + DEC_MAX + " primeiras" : "Ver todas (" + L.length + ")") + "</button>" : "") : "<p class='vz'>✔ Nada à espera da tua decisão.</p>") +
+      (C.adiadas || DEC_ADIADAS ? "<button class='lk' id='pnAdiadas'>" + (DEC_ADIADAS ? "← Voltar ao que precisa de ti" : "Adiadas para amanhã (" + C.adiadas + ")") + "</button>" : "") + "</section>";
   }
   /* Zona 3 (nova): Hoje, por estação — os turnos de ontem e de hoje na Caixa e a equipa do dia (horário + Ponto Digital) */
   function horaPt(h) { return new Date(h).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon"}); }
@@ -450,6 +456,8 @@
       "<p class='rod'>" + (falta ? "A ler no CBOS pelo OCTAN AI: os valores aparecem daqui a uns minutos, com o PC ligado." : M === X.mes ? "Vendas com IVA, lidas no CBOS pelo OCTAN AI, até ontem. O ritmo por dia e a estimativa do mês são contas simples, não são valores do CBOS." : "Vendas com IVA, do mês inteiro.") + "</p>";
     box.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { MSB_NAV.irPend({e: b.dataset.e, p: b.dataset.p, dia: b.dataset.dia, avaria: b.dataset.av}); }; });
     if ($("#pnDecMais")) $("#pnDecMais").onclick = function () { DEC_TODAS = !DEC_TODAS; desenhar(X); };
+    if ($("#pnAdiadas")) $("#pnAdiadas").onclick = function () { DEC_ADIADAS = !DEC_ADIADAS; desenhar(X); };
+    box.querySelectorAll("[data-adiar]").forEach(function (b) { b.onclick = function () { pendAdiar(b.dataset.adiar, !DEC_ADIADAS); pendGuardar(pendTodas(X)); desenhar(X); }; });
     box.querySelectorAll("[data-arq]").forEach(function (b) { b.onclick = function () { b.disabled = true; arquivar(X, b.dataset.arq.split(",")); }; });
     box.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function () { LOJA_V = b.dataset.ver; desenhar(X); }; });
     box.querySelectorAll("[data-arqe]").forEach(function (b) { b.onclick = function () {
@@ -464,8 +472,20 @@
   /* Um só sítio para os avisos (Bloco 1, 29/11/2026, «Siga. Aprovo»): o sino e o número do Painel contam a mesma lista do
      «Precisa de ti agora», sempre das duas estações (o filtro de estação do Painel não muda o número). Guardada 2 minutos. */
   var PEND = {t: 0, L: null};
+  /* Sino e Painel com lógica (29/11/2026): o que já se viu ao abrir o sino e as tarefas adiadas ficam neste aparelho */
+  function hojeL() { return new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Lisbon"}); }
+  function pendAdiadas() { var a = ler("msb_pend_adiadas") || {}, h = hojeL(), o = {}; Object.keys(a).forEach(function (k) { if (a[k] > h) o[k] = a[k]; }); return o; }
+  function pendAdiar(k, sim) { var a = pendAdiadas(); if (sim) a[k] = hojeISO(1); else delete a[k]; gravar("msb_pend_adiadas", a); }
+  function pendVistos() { return ler("msb_sino_vistos") || []; }
   function pendTodas(X) { var v = LOJA_V; LOJA_V = "todas"; try { return porDecidir(X); } finally { LOJA_V = v; } }
-  function pendGuardar(L) { PEND.L = L; PEND.t = Date.now(); MSB_NAV.selo(L.length); if (window.notifContador) notifContador(); }
+  function pendContas() { return PEND.L ? PN.contarPend(PEND.L, pendVistos(), pendAdiadas(), hojeL()) : null; }
+  function pendGuardar(L) { PEND.L = L; PEND.t = Date.now(); var c = pendContas(); MSB_NAV.selo(c.painel, c.urgentes > 0); if (window.notifContador) notifContador(); }
+  MSB_NAV.pendContas = pendContas;
+  MSB_NAV.pendAdiada = function (x) { return PN.adiada(x, pendAdiadas(), hojeL()); };
+  MSB_NAV.pendNova = function (x) { return pendVistos().indexOf(PN.chavePend(x)) < 0; };
+  /* abrir o sino = ver as novidades: guarda as chaves atuais (só estas, para a lista não crescer) */
+  MSB_NAV.pendVer = function () { if (!PEND.L) return; gravar("msb_sino_vistos", PEND.L.map(PN.chavePend)); if (window.notifContador) notifContador(); };
+  MSB_NAV.arquivar = async function (chaves) { var X = await dados(); await arquivar(X, chaves); MSB_NAV.pendencias(true).catch(function () {}); };
   MSB_NAV.pendencias = async function (forcar) {
     if (!forcar && PEND.L && Date.now() - PEND.t < 120000) return PEND.L;
     var X = await dados(); pendGuardar(pendTodas(X)); return PEND.L;

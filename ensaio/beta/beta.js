@@ -37,8 +37,8 @@
   function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function gravar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento: vale só nesta sessão */ } }
 
-  var SELO = 0;
-  function seloH(x) { return x.id === "ini" && SELO ? "<i class='selo'>" + SELO + "</i>" : ""; }
+  var SELO = 0, SELO_URG = false;   // número do Painel = tarefas por resolver; vermelho só se houver urgentes (29/11/2026)
+  function seloH(x) { return x.id === "ini" && SELO ? "<i class='selo" + (SELO_URG ? "" : " calmo") + "'>" + SELO + "</i>" : ""; }
   /* números sempre agrupados, também com 4 algarismos: 4 174,50 € */
   /* o Registo do dia só se lê quando se abre: no arranque abre-se o Painel */
   var irDiaReal = window.irDia, DIA_ADIADO = false;
@@ -330,7 +330,7 @@
   window.MSB_NAV = {estInfo: estInfo, 
     montar: montar, marcar: marcar, limpar: limpar, confirma: confirma,
     fechado: function (t, h) { return h ? "<details class='card p1214'><summary><b>" + t + "</b></summary><div style='display:grid;gap:10px;margin-top:10px'>" + h + "</div></details>" : ""; },
-    selo: function (n) { if (n === SELO) return; SELO = n; marcar(PAGINA, areaDe(PAGINA) || AREAS[0]); },
+    selo: function (n, urg) { urg = urg !== false; if (n === SELO && urg === SELO_URG) return; SELO = n; SELO_URG = urg; marcar(PAGINA, areaDe(PAGINA) || AREAS[0]); },
     nexCss: ":root{--g:#003B5C;--g2:#003B5C;--acc:#D9570F;--txt:#172430;--mut:#566878;--bd:#DCE3E9}" +
       "body{font-family:Inter,'Segoe UI',system-ui,sans-serif!important;font-size:15px}main{max-width:900px!important;margin:0!important}" +
       ".card{border-radius:10px;padding:12px 14px}h2{font-size:16px;font-weight:600}.btn,input,select{border-radius:8px}.btn{font-weight:600}.btn.acc{color:#fff}.stat{border-radius:10px}.bigscan{font-size:20px;padding:14px}.ordCat{border-radius:6px;font-weight:600}.product{border-radius:8px}" +

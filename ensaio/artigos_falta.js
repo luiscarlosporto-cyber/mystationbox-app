@@ -148,7 +148,7 @@ async function carregarSugeridas() {
   if (SUG.est !== EST) { SUG.est = EST; SUG.sel = null; }
   var ests = [EST];
   try {
-    var q = sb.from("msb_faltas_listas").select("id,estacao,quem,estado,nota,enviada_em,vista_em,vista_por,reenvios,primeiro_envio,msb_faltas_itens(id,poscode,texto,nome,decisao,decidido_por,fornecedor_id)")
+    var q = sb.from("msb_faltas_listas").select("id,estacao,quem,estado,nota,enviada_em,vista_em,vista_por,reenvios,primeiro_envio,msb_faltas_itens(id,poscode,texto,nome,decisao,decidido_por,fornecedor_id,compra_item_id)")
       .in("estacao", ests).order("enviada_em", {ascending: false}).limit(60);
     q = SUG.estado === "enviada" ? q.eq("estado", "enviada") : q.eq("estado", "vista");
     var r = await q; if (r.error) throw r.error;
@@ -162,9 +162,14 @@ async function carregarSugeridas() {
    Antes da migração 20261129_msb_fornecedores as tabelas não existem: a página continua a funcionar, só sem a coluna. */
 async function sugFornecedores() {
   var cods = []; SUG.L.forEach(function (l) { l.msb_faltas_itens.forEach(function (i) { if (i.poscode && cods.indexOf(i.poscode) < 0) cods.push(i.poscode); }); });
-  var q = await Promise.all([sb.from("msb_fornecedores").select("id,nome,produtos,contacto,ativo,ordem,envio,email,whatsapp").eq("estacao", EST).order("ordem").order("nome"),
+  var q = await Promise.all([sb.from("msb_fornecedores").select("id,nome,produtos,contacto,ativo,ordem,envio,email,whatsapp,ligacao,dados_empresa").eq("estacao", EST).order("ordem").order("nome"),
     cods.length ? sb.from("msb_artigo_fornecedor").select("poscode,fornecedor_id").eq("estacao", EST).in("poscode", cods) : Promise.resolve({data: []})]);
   SUG.forn = q[0].error ? null : (q[0].data || []); SUG.pref = {};
+  /* Adelaide e Logista (29/11/2026): o email é o das encomendas de tabaco (companies.email_tabaco / email_aquecido), um só sítio */
+  if (SUG.forn && SUG.forn.some(function (f) { return f.ligacao; })) {
+    var c = await sb.from("companies").select("email_tabaco,email_aquecido").eq("id", EST).maybeSingle();
+    SUG.forn.forEach(function (f) { if (f.ligacao) f.email = (c.data || {})[f.ligacao] || ""; });
+  }
   (q[1].data || []).forEach(function (x) { SUG.pref[x.poscode] = x.fornecedor_id; });
 }
 function sugFornSelect(i) {
@@ -221,11 +226,20 @@ function sugDesenhar() {
   if ($("#sugVista")) $("#sugVista").onclick = sugVista;
   box.querySelectorAll("[data-forn]").forEach(function (sel) { sel.onchange = function () { sugGuardarForn(+sel.dataset.forn, sel.value ? +sel.value : null); }; });
   if ($("#sugFornBtn")) $("#sugFornBtn").onclick = sugJanelaFornecedores;
+  if ($("#sugIrLcf")) $("#sugIrLcf").onclick = function () { ir("lcf"); };
+  if (SUG.juntou) { msbAviso("Juntado à lista de " + SUG.juntou + " (Compras → Listas por fornecedor).", false); SUG.juntou = null; }
 }
 /* Enviar aos fornecedores (29/11/2026): os artigos marcados «Encomendar», por fornecedor, com o botão que abre o email ou o
    WhatsApp com a mensagem escrita (fornecedores_regras.js). Nada é enviado sozinho: o dono revê e envia na sua app. */
 function sugEnviarHtml(s) {
   if (!SUG.forn) return "";
+  if (window.lcfJuntar) {   // 29/11/2026: o envio faz-se nas Listas por fornecedor, que juntam artigos de várias listas
+    var no = s.msb_faltas_itens.filter(function (i) { return i.decisao === "encomendar"; });
+    if (!no.length) return "";
+    var por = {}; no.forEach(function (i) { var f = SUG.forn.find(function (x) { return x.id === i.fornecedor_id; }); var k = f ? f.nome : "Sem fornecedor"; por[k] = (por[k] || 0) + 1; });
+    return "<div class='sugEnv'><h3 class='mb4'>Nas listas dos fornecedores</h3><div class='mut f13'>" + Object.keys(por).map(function (k) { return esc(k) + ": " + por[k]; }).join(" · ") + "</div>" +
+      "<button class='btn p mt8' id='sugIrLcf'>🧾 Abrir as listas por fornecedor</button></div>";
+  }
   var g = FORN.porFornecedor(s.msb_faltas_itens), ks = Object.keys(g);
   if (!ks.length) return "";
   var loja = (ESTS.find(function (e) { return e.id === s.estacao; }) || {}).name || s.estacao;
@@ -233,7 +247,7 @@ function sugEnviarHtml(s) {
     ks.map(function (k) {
       var f = SUG.forn.find(function (x) { return x.id === +k; }), itens = g[k];
       if (!f) return "<div class='sugEnvG'><b>⚠️ Sem fornecedor escolhido</b> · " + itens.map(function (i) { return esc(i.nome); }).join(", ") + "</div>";
-      var l = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, itens));
+      var l = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, itens, null, f.dados_empresa ? FORN.EMPRESA[s.estacao] : null));
       return "<div class='sugEnvG'><div><b>" + esc(f.nome) + "</b> · " + itens.length + (itens.length === 1 ? " artigo" : " artigos") + "<div class='mut f13'>" + itens.map(function (i) { return esc(i.nome); }).join(" · ") + "</div></div>" +
         (l ? "<a class='btn p' href='" + esc(l.url) + "' target='_blank' rel='noopener'>" + l.rotulo + "</a>" : "<span class='mut f13'>Sem " + (f.envio === "whatsapp" ? "número de WhatsApp" : f.envio === "email" ? "email" : "contacto") + ": acrescente em Fornecedores</span>") + "</div>";
     }).join("") + "</div>";
@@ -256,9 +270,15 @@ async function sugGuardarForn(item, forn) {
 }
 function sugQuem() { return (window.EU && (EU.email || (EU.user && EU.user.email))) || "administrador"; }
 async function sugDecidir(item, dec) {
-  var i = sugItem(item), sel = $("[data-forn='" + item + "']"), forn = sel && sel.value ? +sel.value : null;
+  var i = sugItem(item), sel = $("[data-forn='" + item + "']"), forn = sel && sel.value ? +sel.value : null, extra = {};
+  if (dec === "encomendar" && SUG.forn && !forn) { SUG.msg = "Escolha o fornecedor de «" + (i ? i.nome : "") + "» antes de encomendar."; return sugDesenhar(); }
   if (dec === "encomendar" && i && forn && forn !== i.fornecedor_id) await sugGuardarForn(item, forn);   // fica gravado o preferido que estava escolhido
-  try { var r = await sb.from("msb_faltas_itens").update({decisao: dec, decidido_em: new Date().toISOString(), decidido_por: sugQuem()}).eq("id", item); if (r.error) throw r.error; }
+  /* 29/11/2026: «Encomendar» junta o artigo à lista do fornecedor (Compras → Listas por fornecedor); uma vez, mesmo que se carregue duas vezes */
+  if (dec === "encomendar" && i && forn && !i.compra_item_id && window.lcfJuntar) {
+    try { extra.compra_item_id = await lcfJuntar(EST, forn, i); SUG.juntou = (SUG.forn.find(function (f) { return f.id === forn; }) || {}).nome; }
+    catch (e) { if (!/msb_compras|does not exist|42P01|schema cache/i.test(falhou(e) + (e.code || ""))) { SUG.msg = falhou(e); return sugDesenhar(); } }   // sem as tabelas: só marca, como antes
+  }
+  try { var r = await sb.from("msb_faltas_itens").update(Object.assign({decisao: dec, decidido_em: new Date().toISOString(), decidido_por: sugQuem()}, extra)).eq("id", item); if (r.error) throw r.error; }
   catch (e) { SUG.msg = falhou(e); }
   carregarSugeridas();
 }
@@ -291,10 +311,10 @@ function fornDesenhar(caixa, msg, pagina) {
       "<label class='fC fN'><span>Nome</span><input class='fNome' maxlength='80' placeholder='Nome do fornecedor' value='" + esc(f.nome || "") + "'></label>" +
       "<label class='fC fP'><span>O que fornece</span><input class='fProd' maxlength='200' placeholder='ex.: café, águas' value='" + esc(f.produtos || "") + "'></label>" +
       "<label class='fC'><span>Enviar pedidos por</span><select class='fEnvio'>" + Object.keys(FORN.ENVIO).map(function (k) { return "<option value='" + k + "'" + (k === env ? " selected" : "") + ">" + FORN.ENVIO[k] + "</option>"; }).join("") + "</select></label>" +
-      "<label class='fC'><span>Email</span><input class='fEmail' type='email' maxlength='200' placeholder='encomendas@fornecedor.pt' value='" + esc(f.email || "") + "'></label>" +
-      "<label class='fC'><span>WhatsApp</span><input class='fWa' inputmode='tel' maxlength='20' placeholder='912 345 678' value='" + esc(f.whatsapp || "") + "'></label>" +
+      "<label class='fC'><span>Email" + (f.ligacao ? " · também o das encomendas de tabaco" : "") + "</span><input class='fEmail' type='email' maxlength='200' placeholder='encomendas@fornecedor.pt' value='" + esc(f.email || "") + "'></label>" +
+      "<label class='fC'><span>Telemóvel (WhatsApp ou SMS)</span><input class='fWa' inputmode='tel' maxlength='20' placeholder='912 345 678' value='" + esc(f.whatsapp || "") + "'></label>" +
       "<label class='fC'><span>Telefone ou notas</span><input class='fCont' maxlength='200' placeholder='255 000 000 · vendedor…' value='" + esc(f.contacto || "") + "'></label>" +
-      "<div class='fA'><label class='fAt'><input type='checkbox' class='fAtivo'" + (f.ativo !== false ? " checked" : "") + "> Ativo</label>" +
+      "<div class='fA'><label class='fAt'><input type='checkbox' class='fEmp'" + (f.dados_empresa ? " checked" : "") + "> Pôr empresa, estação e NIF na mensagem</label><label class='fAt'><input type='checkbox' class='fAtivo'" + (f.ativo !== false ? " checked" : "") + "> Ativo</label>" +
       "<button class='btn" + (f.id ? "" : " p") + " fGuardar'>" + (f.id ? "Guardar" : "+ Acrescentar") + "</button></div></div>";
   };
   var est = esc((ESTS.find(function (e) { return e.id === EST; }) || {}).short_name || EST);
@@ -310,10 +330,17 @@ function fornDesenhar(caixa, msg, pagina) {
       var L = b.closest(".fornL"), id = L.dataset.f ? +L.dataset.f : null, nome = L.querySelector(".fNome").value.trim().toUpperCase();
       if (nome.length < 2) return fornDesenhar(caixa, {ok: false, t: "Escreva o nome do fornecedor."}, pagina);
       var v = {nome: nome, produtos: L.querySelector(".fProd").value.trim() || null, contacto: L.querySelector(".fCont").value.trim() || null, ativo: L.querySelector(".fAtivo").checked,
-        envio: L.querySelector(".fEnvio").value, email: L.querySelector(".fEmail").value.trim() || null, whatsapp: L.querySelector(".fWa").value.trim() || null};
+        envio: L.querySelector(".fEnvio").value, email: L.querySelector(".fEmail").value.trim() || null, whatsapp: L.querySelector(".fWa").value.trim() || null, dados_empresa: L.querySelector(".fEmp").checked};
       if (v.envio === "email" && !v.email) return fornDesenhar(caixa, {ok: false, t: nome + ": para enviar por email, escreva o email."}, pagina);
-      if (v.envio === "whatsapp" && !FORN.numeroWa(v.whatsapp)) return fornDesenhar(caixa, {ok: false, t: nome + ": para enviar por WhatsApp, escreva o número (9 algarismos)."}, pagina);
+      if ((v.envio === "whatsapp" || v.envio === "sms") && !FORN.numeroWa(v.whatsapp)) return fornDesenhar(caixa, {ok: false, t: nome + ": para enviar por " + (v.envio === "sms" ? "SMS" : "WhatsApp") + ", escreva o telemóvel (9 algarismos)."}, pagina);
       b.disabled = true;
+      var lig = id && ((SUG.forn || []).find(function (x) { return x.id === id; }) || {}).ligacao;
+      if (lig) {   // o email destes vive nas definições das encomendas de tabaco
+        var c = {}; c[lig] = v.email;
+        var rc = await sb.from("companies").update(c).eq("id", EST);
+        if (rc.error) return fornDesenhar(caixa, {ok: false, t: falhou(rc.error)}, pagina);
+        v.email = null;
+      }
       var r = id ? await sb.from("msb_fornecedores").update(v).eq("id", id) : await sb.from("msb_fornecedores").insert(Object.assign({estacao: EST, ordem: 100}, v));
       if (r.error) return fornDesenhar(caixa, {ok: false, t: /duplicate|23505/.test(r.error.message + r.error.code) ? "Já existe um fornecedor com esse nome." : /check constraint|23514/.test(r.error.message + r.error.code) ? "Confira o email ou o número de WhatsApp." : falhou(r.error)}, pagina);
       await sugFornecedores();

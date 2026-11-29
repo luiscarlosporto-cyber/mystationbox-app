@@ -705,3 +705,15 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .sugEnv{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}
 .sugEnvG{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;margin-top:8px}
 @media (max-width:760px){.fornL{grid-template-columns:1fr}.fA{justify-content:space-between}}
+/* Sino e Painel com lógica (29/11/2026): número do Painel cinzento sem urgentes; ponto azul nas novidades do sino */
+.selo.calmo{background:#64748B}
+.np-ponto{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1A63E8;margin-right:6px;vertical-align:middle}
+.np-pend.nova{background:#EEF4FF}
+.pnTipo{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--mut);margin-right:4px}
+.pnDec .fila.tecnico{opacity:.75}.pnDecLeg{margin:-2px 0 6px}
+/* Listas por fornecedor (29/11/2026): app/compras_listas.js */
+.lcf-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lcf-itens{margin-top:10px}.lcf-i{display:grid;grid-template-columns:1fr 90px 80px auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}
+.lcf-i input,.lcf-i select,.lcf-mais input,.lcf-nota{min-height:40px;border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font:inherit;min-width:0;background:var(--card);color:var(--fg)}
+.lcf-mais{display:flex;gap:8px;margin-top:10px}.lcf-mais input{flex:1}
+@media (max-width:760px){.lcf-i{grid-template-columns:1fr 80px 70px}.lcf-i>div{grid-column:1/-1}}
