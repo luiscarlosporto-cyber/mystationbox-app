@@ -319,9 +319,7 @@ async function ptoLembretesAtivar() {
     if (perm !== "granted") { o.textContent = "❌ Sem autorização não é possível enviar lembretes."; return; }
     var reg = await navigator.serviceWorker.ready;
     var sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: ptoChaveBytes(PTO_VAPID)});
-    var j = sub.toJSON();
-    var r = await sb.from("msb_ponto_push").upsert({user_id: EU.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, aparelho: navigator.userAgent.slice(0, 160)}, {onConflict: "endpoint"});
-    if (r.error) { o.textContent = "❌ " + (r.error.code === "42501" ? "Este telemóvel já está inscrito com outra conta. Desligue-o nessa conta primeiro." : falhouPto(r.error)); return; }
+    try { await notifGuardarSub(sub); } catch (e) { o.textContent = "❌ " + falhouPto(e); return; }   // a mesma gravação das notificações (msb_push_guardar, 29/11/2026)
     await carregarPonto();
   } catch (e) { o.textContent = "❌ Não foi possível ativar: " + (e && e.message || e); }
 }

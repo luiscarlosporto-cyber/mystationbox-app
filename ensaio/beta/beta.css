@@ -693,3 +693,10 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .codBarra.on{display:flex}.codBarra .btn{min-height:44px}
 @media (max-width:760px){.codBarra{left:12px;right:12px;transform:none;bottom:84px;justify-content:space-between}}
 .codEsp{height:84px}
+/* Fornecedores nas Compras sugeridas (29/11/2026): app/artigos_falta.js */
+.sugForn{min-height:38px;max-width:220px;border:1px solid var(--bd);border-radius:10px;padding:4px 8px;font:500 14px var(--f-body);background:var(--card);color:var(--fg)}
+.sugForn.pre{border-color:#16A34A;background:#F0FDF4}.sugPre{font-size:12px;color:#166534;margin-top:2px}
+.fornL{display:grid;grid-template-columns:1.2fr 1.6fr 1.2fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+.fornL input[type=text],.fornL input:not([type]){min-height:40px;border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font:inherit;min-width:0}
+.fAt{display:flex;gap:6px;align-items:center;white-space:nowrap}
+@media (max-width:760px){.fornL{grid-template-columns:1fr}.fornL .fAt,.fornL .fGuardar{justify-self:start}}

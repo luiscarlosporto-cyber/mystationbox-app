@@ -140,7 +140,7 @@ function falEnviar() {
 }
 
 /* ---------- Compras → Sugeridas pelos funcionários (administrador) ---------- */
-var SUG = {est: "", estado: "enviada", L: null, sel: null, msg: ""};
+var SUG = {est: "", estado: "enviada", L: null, sel: null, msg: "", forn: [], pref: {}};
 async function carregarSugeridas() {
   var box = $("#sugCorpo"); if (!box) return;
   if (!SUG.L) box.innerHTML = "<section class='card'><div class='mut'>A carregar…</div></section>";
@@ -148,21 +148,40 @@ async function carregarSugeridas() {
   if (SUG.est !== EST) { SUG.est = EST; SUG.sel = null; }
   var ests = [EST];
   try {
-    var q = sb.from("msb_faltas_listas").select("id,estacao,quem,estado,nota,enviada_em,vista_em,vista_por,reenvios,primeiro_envio,msb_faltas_itens(id,poscode,texto,nome,decisao,decidido_por)")
+    var q = sb.from("msb_faltas_listas").select("id,estacao,quem,estado,nota,enviada_em,vista_em,vista_por,reenvios,primeiro_envio,msb_faltas_itens(id,poscode,texto,nome,decisao,decidido_por,fornecedor_id)")
       .in("estacao", ests).order("enviada_em", {ascending: false}).limit(60);
     q = SUG.estado === "enviada" ? q.eq("estado", "enviada") : q.eq("estado", "vista");
     var r = await q; if (r.error) throw r.error;
     SUG.L = r.data || []; SUG.msg = "";
+    await sugFornecedores();
     if (!SUG.L.some(function (l) { return l.id === SUG.sel; })) SUG.sel = SUG.L.length ? SUG.L[0].id : null;
   } catch (e) { SUG.L = []; SUG.msg = falFalhou(e); }
   sugDesenhar();
+}
+/* Fornecedores (dono, 29/11/2026): a lista da estação e o fornecedor preferido de cada artigo (o último escolhido aqui).
+   Antes da migração 20261129_msb_fornecedores as tabelas não existem: a página continua a funcionar, só sem a coluna. */
+async function sugFornecedores() {
+  var cods = []; SUG.L.forEach(function (l) { l.msb_faltas_itens.forEach(function (i) { if (i.poscode && cods.indexOf(i.poscode) < 0) cods.push(i.poscode); }); });
+  var q = await Promise.all([sb.from("msb_fornecedores").select("id,nome,produtos,contacto,ativo,ordem").eq("estacao", EST).order("ordem").order("nome"),
+    cods.length ? sb.from("msb_artigo_fornecedor").select("poscode,fornecedor_id").eq("estacao", EST).in("poscode", cods) : Promise.resolve({data: []})]);
+  SUG.forn = q[0].error ? null : (q[0].data || []); SUG.pref = {};
+  (q[1].data || []).forEach(function (x) { SUG.pref[x.poscode] = x.fornecedor_id; });
+}
+function sugFornSelect(i) {
+  if (!SUG.forn) return "";
+  var v = i.fornecedor_id || (i.poscode && SUG.pref[i.poscode]) || "", pre = !i.fornecedor_id && v;
+  var ops = SUG.forn.filter(function (f) { return f.ativo || f.id === v; });
+  return "<select class='sugForn" + (pre ? " pre" : "") + "' data-forn='" + i.id + "' aria-label='Fornecedor de " + esc(i.nome) + "'><option value=''>— escolher —</option>" +
+    ops.map(function (f) { return "<option value='" + f.id + "'" + (f.id === v ? " selected" : "") + ">" + esc(f.nome) + "</option>"; }).join("") + "</select>" +
+    (pre ? "<div class='sugPre'>★ preferido deste artigo</div>" : "");
 }
 function sugDesenhar() {
   var box = $("#sugCorpo"); if (!box) return;
   var nomeEst = function (id) { var e = ESTS.find(function (x) { return x.id === id; }); return e ? (e.short_name || e.name) : id; };
   var bt = function (v, t, on, k) { return "<button class='btn" + (on ? " p" : "") + "' data-" + k + "='" + v + "' style='min-height:40px'>" + t + "</button>"; };
   var h = "<section class='card'><div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between'><h2 class='m0'>🛒 Compras sugeridas · " + esc(nomeEst(EST)) + "</h2>" +
-    "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + bt("enviada", "Por ver", SUG.estado === "enviada", "estado") + bt("vista", "Vistas", SUG.estado === "vista", "estado") + "</div></div>" +
+    "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + bt("enviada", "Por ver", SUG.estado === "enviada", "estado") + bt("vista", "Vistas", SUG.estado === "vista", "estado") +
+    (SUG.forn ? "<button class='btn' id='sugFornBtn' style='min-height:40px'>🏢 Fornecedores</button>" : "") + "</div></div>" +
     "<p class='mut' style='margin:6px 0 0'>Listas de artigos em falta enviadas pelos colaboradores. «Encomendar» marca o artigo; a quantidade e a encomenda fazem-se em Compras como sempre.</p>" +
     (SUG.msg ? "<div class='bad mt8'>" + esc(SUG.msg) + "</div>" : "") + "</section>";
   if (!SUG.msg && !SUG.L.length) h += "<section class='card'><div class='mut'>" + (SUG.estado === "enviada" ? "Não há listas por ver." : "Ainda não há listas vistas.") + "</div></section>";
@@ -182,12 +201,12 @@ function sugDesenhar() {
         "<div style='display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start'><div><h2 class='m0'>" + esc(nomeEst(s.estacao)) + " · " + esc(s.quem || "—") + "</h2><div class='mut'>" + (s.reenvios ? "Alterada pelo colaborador " + falData(s.enviada_em) + " (1.º envio " + falData(s.primeiro_envio) + ")" : "Enviada " + falData(s.enviada_em)) + " · " + s.msb_faltas_itens.length + " artigos" + (s.vista_em ? " · vista " + falData(s.vista_em) + " por " + esc(s.vista_por || "") : "") + "</div></div>" +
         (s.estado === "enviada" ? "<button class='btn p g' id='sugVista'>✅ Marcar lista como vista</button>" : "") + "</div>" +
         (s.nota ? "<div style='margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg2, #F1F5FA)'><span class='mut'>Nota:</span> «" + esc(s.nota) + "»</div>" : "") +
-        "<div style='overflow-x:auto;margin-top:10px'><table class='t w100'><thead><tr><th>Artigo</th><th>CBOS</th><th>Família</th><th style='text-align:right'>Decisão</th></tr></thead><tbody>" +
+        "<div style='overflow-x:auto;margin-top:10px'><table class='t w100'><thead><tr><th>Artigo</th><th>CBOS</th><th>Família</th>" + (SUG.forn ? "<th>Fornecedor</th>" : "") + "<th style='text-align:right'>Decisão</th></tr></thead><tbody>" +
         s.msb_faltas_itens.slice().sort(function (a, b) { return a.id - b.id; }).map(function (i) {
           var dup = i.poscode && hoje[s.estacao + d + i.poscode] > 1;
           var dec = i.decisao === "encomendar" ? "<span class='b'>🛒 Encomendar</span> " : i.decisao === "nao" ? "<span class='b'>✋ Não encomendar</span> " : "";
           return "<tr><td><b>" + esc(i.nome) + "</b>" + (i.poscode ? "" : " <span class='mut'>(escrito à mão)</span>") + (dup ? "<div style='font-size:13px;color:#92400E;font-weight:600'>⚠️ Também noutra lista desse dia</div>" : "") + "</td>" +
-            "<td>" + esc(i.poscode || "—") + "</td><td>" + esc(i.poscode ? CATALOGO_CBOS.familia(i.poscode) : "—") + "</td>" +
+            "<td>" + esc(i.poscode || "—") + "</td><td>" + esc(i.poscode ? CATALOGO_CBOS.familia(i.poscode) : "—") + "</td>" + (SUG.forn ? "<td>" + sugFornSelect(i) + "</td>" : "") +
             "<td style='text-align:right;white-space:nowrap'>" + dec + (i.decisao !== "encomendar" ? "<button class='btn' data-dec='encomendar' data-item='" + i.id + "' style='min-height:36px'>Encomendar</button> " : "") +
             (i.decisao !== "nao" ? "<button class='btn' data-dec='nao' data-item='" + i.id + "' style='min-height:36px'>Não</button>" : "") + "</td></tr>";
         }).join("") + "</tbody></table></div></section>";
@@ -200,9 +219,29 @@ function sugDesenhar() {
   box.querySelectorAll("[data-lista]").forEach(function (b) { b.onclick = function () { SUG.sel = +b.dataset.lista; sugDesenhar(); }; });
   box.querySelectorAll("[data-dec]").forEach(function (b) { b.onclick = function () { sugDecidir(+b.dataset.item, b.dataset.dec); }; });
   if ($("#sugVista")) $("#sugVista").onclick = sugVista;
+  box.querySelectorAll("[data-forn]").forEach(function (sel) { sel.onchange = function () { sugGuardarForn(+sel.dataset.forn, sel.value ? +sel.value : null); }; });
+  if ($("#sugFornBtn")) $("#sugFornBtn").onclick = sugJanelaFornecedores;
+}
+function sugItem(id) { var r = null; SUG.L.forEach(function (l) { l.msb_faltas_itens.forEach(function (i) { if (i.id === id) r = i; }); }); return r; }
+/* grava o fornecedor do artigo nesta lista e passa a ser o preferido desse artigo (da próxima vez já vem escolhido) */
+async function sugGuardarForn(item, forn) {
+  var i = sugItem(item); if (!i) return;
+  try {
+    var r = await sb.from("msb_faltas_itens").update({fornecedor_id: forn}).eq("id", item); if (r.error) throw r.error;
+    i.fornecedor_id = forn;
+    if (forn && i.poscode) {
+      var p = await sb.from("msb_artigo_fornecedor").upsert({estacao: EST, poscode: i.poscode, fornecedor_id: forn, definido_em: new Date().toISOString(), definido_por: EU.id}, {onConflict: "estacao,poscode"});
+      if (p.error) throw p.error;
+      SUG.pref[i.poscode] = forn;
+    }
+    SUG.msg = "";
+  } catch (e) { SUG.msg = falhou(e); }
+  sugDesenhar();
 }
 function sugQuem() { return (window.EU && (EU.email || (EU.user && EU.user.email))) || "administrador"; }
 async function sugDecidir(item, dec) {
+  var i = sugItem(item), sel = $("[data-forn='" + item + "']"), forn = sel && sel.value ? +sel.value : null;
+  if (dec === "encomendar" && i && forn && forn !== i.fornecedor_id) await sugGuardarForn(item, forn);   // fica gravado o preferido que estava escolhido
   try { var r = await sb.from("msb_faltas_itens").update({decisao: dec, decidido_em: new Date().toISOString(), decidido_por: sugQuem()}).eq("id", item); if (r.error) throw r.error; }
   catch (e) { SUG.msg = falhou(e); }
   carregarSugeridas();
@@ -211,4 +250,40 @@ async function sugVista() {
   try { var r = await sb.from("msb_faltas_listas").update({estado: "vista", vista_em: new Date().toISOString(), vista_por: sugQuem()}).eq("id", SUG.sel).eq("estado", "enviada"); if (r.error) throw r.error; }
   catch (e) { SUG.msg = falhou(e); }
   carregarSugeridas();
+}
+
+/* ---------- janela dos fornecedores (dono, 29/11/2026) ----------
+   Nome, o que fornece e contacto; «Ativo» desligado tira-o das listas sem o apagar (fica no histórico dos artigos). */
+function sugJanelaFornecedores() {
+  var d = document.createElement("dialog"); d.className = "avDlg"; d.id = "sugFornDlg";
+  document.body.appendChild(d); d.showModal();
+  d.onclose = function () { d.remove(); carregarSugeridas(); };
+  var linha = function (f) {
+    return "<div class='fornL' data-f='" + (f.id || "") + "'><input class='fNome' maxlength='80' placeholder='Nome do fornecedor' value='" + esc(f.nome || "") + "'>" +
+      "<input class='fProd' maxlength='200' placeholder='O que fornece (ex.: café, águas)' value='" + esc(f.produtos || "") + "'>" +
+      "<input class='fCont' maxlength='200' placeholder='Contacto (telefone ou email)' value='" + esc(f.contacto || "") + "'>" +
+      "<label class='fAt'><input type='checkbox' class='fAtivo'" + (f.ativo !== false ? " checked" : "") + "> Ativo</label>" +
+      "<button class='btn" + (f.id ? "" : " p") + " fGuardar'>" + (f.id ? "Guardar" : "+ Acrescentar") + "</button></div>";
+  };
+  var desenhar = function (msg) {
+    d.innerHTML = "<div class='avDlg-cab'><b>🏢 Fornecedores · " + esc((ESTS.find(function (e) { return e.id === EST; }) || {}).short_name || EST) + "</b><button class='np-x' aria-label='Fechar'>✕</button></div>" +
+      "<div class='avDlg-corpo'><p class='mut nota'>A lista que aparece em Compras sugeridas. Desligar «Ativo» tira o fornecedor das listas sem o apagar.</p>" +
+      (msg ? "<p class='" + (msg.ok ? "ok" : "bad") + "'>" + esc(msg.t) + "</p>" : "") +
+      "<div class='pilha'>" + (SUG.forn || []).map(linha).join("") + "</div>" +
+      "<h3 class='mt8'>Novo fornecedor</h3>" + linha({ativo: true}) + "</div>";
+    d.querySelector(".np-x").onclick = function () { d.close(); };
+    d.querySelectorAll(".fGuardar").forEach(function (b) {
+      b.onclick = async function () {
+        var L = b.closest(".fornL"), id = L.dataset.f ? +L.dataset.f : null, nome = L.querySelector(".fNome").value.trim().toUpperCase();
+        if (nome.length < 2) return desenhar({ok: false, t: "Escreva o nome do fornecedor."});
+        var v = {nome: nome, produtos: L.querySelector(".fProd").value.trim() || null, contacto: L.querySelector(".fCont").value.trim() || null, ativo: L.querySelector(".fAtivo").checked};
+        b.disabled = true;
+        var r = id ? await sb.from("msb_fornecedores").update(v).eq("id", id) : await sb.from("msb_fornecedores").insert(Object.assign({estacao: EST, ordem: 100}, v));
+        if (r.error) return desenhar({ok: false, t: /duplicate|23505/.test(r.error.message + r.error.code) ? "Já existe um fornecedor com esse nome." : falhou(r.error)});
+        await sugFornecedores();
+        desenhar({ok: true, t: (id ? "Guardado: " : "Acrescentado: ") + nome});
+      };
+    });
+  };
+  desenhar();
 }
