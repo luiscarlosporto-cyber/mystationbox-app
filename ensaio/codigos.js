@@ -111,30 +111,55 @@ async function codigosNovos(recarregar) {
       "<label style='display:flex;gap:8px;align-items:center;margin:4px 0'><input type='radio' name='cod" + c.id + "' value='outro'><span>Outro código</span></label>" +
       "<div style='display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))'>" +
       "<input inputmode='numeric' maxlength='8' placeholder='Código Repsol (8 algarismos)' data-codnum='" + c.id + "'><input placeholder='Nome do artigo' data-codnome='" + c.id + "'></div>" +
-      "<div class='bar mt8'><button class='btn p' data-codok='" + c.id + "'>✔ Confirmar</button></div></div>";
+      "<label class='codVal'><input type='checkbox' data-codval='" + c.id + "'><span>✔ Validar este</span></label></div>";
   };
   var html = "<div class='card p1214'><b>🏷️ Códigos novos por confirmar (" + L.length + ")</b>" +
     "<div class='mut'>A fatura fica à espera até confirmares a que artigo Repsol corresponde cada código. Confirma só quando tiveres a certeza: a fatura é gravada no CBOS com esse artigo. O preço de venda vem da última leitura do CBOS da estação; a margem é sobre o preço de venda.</div>" +
-    "<div style='display:grid;gap:10px;margin-top:10px'>" + L.map(linha).join("") + "</div></div>";
+    "<div style='display:grid;gap:10px;margin-top:10px'>" + L.map(linha).join("") + "</div>" +
+    "<div class='codEsp'></div><div class='codBarra'><span id='codN'>Nenhum validado</span><button class='btn p' id='codOk' disabled>✔ Confirmar</button></div></div>";
+  /* Validar vários e confirmar de uma vez (dono, 29/11/2026): cada cartão tem «Validar este»; escolher outro artigo ou escrever
+     um código também o marca. O botão de baixo confirma todos os validados, um a um, e diz no fim o que ficou e o que falhou. */
   var ligar = function (raiz) {
-    Array.prototype.slice.call(raiz.querySelectorAll("[data-codnum]")).forEach(function (i) { i.oninput = function () { var o = raiz.querySelector("input[name='cod" + i.dataset.codnum + "'][value='outro']"); if (o) o.checked = true; }; });
-    Array.prototype.slice.call(raiz.querySelectorAll("[data-codok]")).forEach(function (b) {
-      b.onclick = async function () {
-        var id = Number(b.dataset.codok), esc1 = raiz.querySelector("input[name='cod" + id + "']:checked");
-        if (!esc1) return status(false, "⚠ Escolhe um artigo ou escreve o código");
-        var cod = esc1.value, nome = esc1.dataset.nome || "";
-        if (cod === "outro") { cod = (raiz.querySelector("[data-codnum='" + id + "']").value || "").trim(); nome = (raiz.querySelector("[data-codnome='" + id + "']").value || "").trim(); }
-        if (!/^\d{8}$/.test(cod)) return status(false, "⚠ O código Repsol tem 8 algarismos");
-        P = juntosDe((L.find(function (x) { return x.id === id; }) || {}).estacao);
-        if (!nome) { var p = P.find(function (x) { return x.repsol_code === cod; }); nome = p ? p.name : ""; }
-        if (!nome) return status(false, "⚠ Falta o nome do artigo");
-        b.disabled = true;
-        var x = await sb.rpc("msb_confirmar_codigo", {p_id: id, p_codigo_repsol: cod, p_nome: nome});
-        if (x.error) { b.disabled = false; return status(false, "⚠ " + falhou(x.error)); }
-        status(true, "✅ Confirmado: " + cod + " " + nome + ". O OCTAN AI aplica dentro de minutos; a fatura grava-se na corrida seguinte.");
-        if (recarregar) recarregar();
-      };
-    });
+    var val = function (id) { var v = raiz.querySelector("[data-codval='" + id + "']"); if (v && !v.checked) { v.checked = true; contar(); } };
+    var contar = function () {
+      var n = raiz.querySelectorAll("[data-codval]:checked").length, b = raiz.querySelector("#codOk"), t = raiz.querySelector("#codN");
+      Array.prototype.slice.call(raiz.querySelectorAll("[data-codval]")).forEach(function (v) { var c = raiz.querySelector("[data-codcard='" + v.dataset.codval + "']"); if (c) c.classList.toggle("codSim", v.checked); });
+      if (b) { b.disabled = !n; b.textContent = "✔ Confirmar" + (n ? " " + n : ""); }
+      if (t) t.textContent = n ? n + (n === 1 ? " validado" : " validados") + " de " + L.length : "Nenhum validado";
+      var br = raiz.querySelector(".codBarra"); if (br) br.classList.toggle("on", n > 0);   // fica sempre à vista enquanto houver validados
+    };
+    Array.prototype.slice.call(raiz.querySelectorAll("[data-codval]")).forEach(function (v) { v.onchange = contar; });
+    Array.prototype.slice.call(raiz.querySelectorAll("[data-codcard] input[type='radio']")).forEach(function (r) { r.addEventListener("change", function () { val(r.name.slice(3)); }); });
+    Array.prototype.slice.call(raiz.querySelectorAll("[data-codnum]")).forEach(function (i) { i.oninput = function () { var o = raiz.querySelector("input[name='cod" + i.dataset.codnum + "'][value='outro']"); if (o) o.checked = true; val(i.dataset.codnum); }; });
+    /* o que está escolhido num cartão: {cod, nome} ou {erro} */
+    var escolha = function (id) {
+      var e = raiz.querySelector("input[name='cod" + id + "']:checked");
+      if (!e) return {erro: "escolhe um artigo ou escreve o código"};
+      var cod = e.value, nome = e.dataset.nome || "";
+      if (cod === "outro") { cod = (raiz.querySelector("[data-codnum='" + id + "']").value || "").trim(); nome = (raiz.querySelector("[data-codnome='" + id + "']").value || "").trim(); }
+      if (!/^\d{8}$/.test(cod)) return {erro: "o código Repsol tem 8 algarismos"};
+      P = juntosDe((L.find(function (x) { return x.id === id; }) || {}).estacao);
+      if (!nome) { var p = P.find(function (x) { return x.repsol_code === cod; }); nome = p ? p.name : ""; }
+      if (!nome) return {erro: "falta o nome do artigo"};
+      return {cod: cod, nome: nome};
+    };
+    var ok = raiz.querySelector("#codOk");
+    if (ok) ok.onclick = async function () {
+      var ids = Array.prototype.slice.call(raiz.querySelectorAll("[data-codval]:checked")).map(function (v) { return Number(v.dataset.codval); });
+      var falhas = [], feitos = [];
+      ids.forEach(function (id) { var x = escolha(id); if (x.erro) falhas.push(((L.find(function (c) { return c.id === id; }) || {}).codigo || id) + ": " + x.erro); });
+      if (falhas.length) return msbAviso("⚠ Corrige antes de confirmar:\n" + falhas.join("\n"), true);
+      ok.disabled = true; ok.textContent = "A confirmar…";
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i], x = escolha(id), c = L.find(function (y) { return y.id === id; }) || {};
+        var r = await sb.rpc("msb_confirmar_codigo", {p_id: id, p_codigo_repsol: x.cod, p_nome: x.nome});
+        if (r.error) falhas.push(c.codigo + ": " + falhou(r.error)); else feitos.push(c.codigo + " → " + x.cod + " " + x.nome);
+      }
+      msbAviso((feitos.length ? "✅ Confirmados " + feitos.length + ". O OCTAN AI aplica dentro de minutos; as faturas gravam-se na corrida seguinte." : "") +
+        (falhas.length ? (feitos.length ? "\n" : "") + "⚠ Não ficaram: " + falhas.join("; ") : ""), !!falhas.length);
+      if (recarregar) recarregar(); else contar();
+    };
+    contar();
   };
   return {html: html, ligar: ligar};
 }
