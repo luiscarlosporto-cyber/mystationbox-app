@@ -170,23 +170,56 @@ async function notifSubscricaoAtual() {
   if (!notifPushSuportado()) return null;
   var reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription();
 }
+/* Grava a inscrição deste aparelho em nome de quem tem a sessão aberta (msb_push_guardar, 29/11/2026): se outra conta já a
+   tinha neste telemóvel, passa para esta (antes era recusado em silêncio pela regra «msb push proprio»). */
 async function notifGuardarSub(s) {
   var j = s.toJSON();
-  var r = await sb.from("msb_ponto_push").upsert({user_id: EU.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, aparelho: navigator.userAgent.slice(0, 160)}, {onConflict: "endpoint"});
+  var r = await sb.rpc("msb_push_guardar", {p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_aparelho: navigator.userAgent.slice(0, 160)});
   if (r.error) throw r.error;
+  return r.data;
 }
-/* o navegador pode renovar a subscrição sozinho: volta a guardá-la em cada arranque (só se já tinha autorização) */
+/* [DIAG-push] registo temporário (29/11/2026, autorizado pelo dono): «ativo as notificações no telemóvel e elas desaparecem».
+   Grava em msb_erros (só o administrador lê) o que o telemóvel respondeu em cada passo. Sem dados pessoais; tirar quando se souber a causa. */
+var NOTIF_DIAG_N = 0;
+function notifDiag(passo, extra) {
+  try {
+    if (!window.sb || NOTIF_DIAG_N++ > 25) return;
+    var sw = navigator.serviceWorker, info = {perm: window.Notification ? Notification.permission : "-", inst: notifInstalada(), ctrl: !!(sw && sw.controller), pag: location.pathname};
+    sb.from("msb_erros").insert({mensagem: ("[DIAG-push] " + passo + " · " + JSON.stringify(Object.assign(info, extra || {}))).slice(0, 500), pagina: "notificacoes",
+      estacao: window.EST === "sto" || window.EST === "pnf" ? window.EST : null, versao: window.VERSAO_APP ? String(window.VERSAO_APP).slice(0, 20) : null, agente: navigator.userAgent.slice(0, 300)}).then(function () {}, function () {});
+  } catch (e) { /* o diagnóstico nunca atrapalha */ }
+}
+function notifComPrazo(p, ms, msg) { return Promise.race([p, new Promise(function (_, ko) { setTimeout(function () { ko(new Error(msg)); }, ms); })]); }
+async function notifNovaSub() {
+  var k = await sb.rpc("msb_push_vapid_publica"); if (k.error) throw k.error; if (!k.data) throw new Error("O servidor de notificações ainda não está preparado.");
+  var reg = await notifComPrazo(navigator.serviceWorker.ready, 10000, "A app ainda não terminou de se instalar neste aparelho. Feche-a, abra de novo e tente outra vez.");
+  var s = await reg.pushManager.getSubscription();
+  if (!s) s = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: notifChave(k.data)});
+  return s;
+}
+/* Em cada arranque: com autorização dada, volta a guardar a inscrição; se o telemóvel a perdeu, refaz-se sozinha (29/11/2026),
+   sem ter de voltar a carregar em «Ativar». */
 async function notifPushRenovar() {
-  try { if (!notifPushSuportado() || Notification.permission !== "granted") return; var s = await notifSubscricaoAtual(); if (s) await notifGuardarSub(s); } catch (e) { /* tenta-se no próximo arranque */ }
+  try {
+    if (!notifPushSuportado() || Notification.permission !== "granted") { if (notifPushSuportado()) notifDiag("arranque sem autorização"); return; }
+    var s = await notifSubscricaoAtual(), refeita = false;
+    if (!s) { s = await notifNovaSub(); refeita = true; }
+    var r = await notifGuardarSub(s);
+    notifDiag("arranque", {tinha: !refeita, refeita: refeita, gravada: r, ep: String(s.endpoint).split("/")[2]});
+  } catch (e) { notifDiag("arranque falhou", {erro: String(e && e.message || e).slice(0, 160)}); }
 }
 async function notifAtivarPush() {
+  notifDiag("ativar: início");
   if (!notifPushSuportado()) throw new Error(notifIOS() && !notifInstalada() ? "No iPhone, primeiro instale a app: no Safari, botão Partilhar → «Adicionar ao ecrã principal». Depois abra a app pelo ícone e ative aqui." : "Este navegador não recebe notificações push.");
-  var perm = await Notification.requestPermission();
-  if (perm !== "granted") throw new Error("As notificações estão bloqueadas neste aparelho. Autorize-as nas definições do navegador para o mystationbox e tente de novo.");
-  var k = await sb.rpc("msb_push_vapid_publica"); if (k.error) throw k.error; if (!k.data) throw new Error("O servidor de notificações ainda não está preparado.");
-  var reg = await navigator.serviceWorker.ready, s = await reg.pushManager.getSubscription();
-  if (!s) s = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: notifChave(k.data)});
-  await notifGuardarSub(s);
+  try {
+    var perm = await notifComPrazo(Notification.requestPermission(), 60000, "O telemóvel não respondeu ao pedido de autorização. Tente outra vez.");
+    notifDiag("ativar: autorização", {resposta: perm});
+    if (perm !== "granted") throw new Error("As notificações estão bloqueadas neste aparelho. Autorize-as nas definições do navegador para o mystationbox e tente de novo.");
+    var s = await notifNovaSub();
+    var r = await notifGuardarSub(s);
+    var depois = await notifSubscricaoAtual();
+    notifDiag("ativar: fim", {gravada: r, ep: String(s.endpoint).split("/")[2], confirma: !!depois});
+  } catch (e) { notifDiag("ativar falhou", {erro: String(e && e.message || e).slice(0, 160)}); throw e; }
 }
 async function notifDesativarPush() {
   var s = await notifSubscricaoAtual(); if (!s) return;
@@ -202,6 +235,7 @@ async function notifPreferencias() {
     var r = await sb.from("msb_notif_prefs").select("tipo,app,push"), P = {};
     (r.data || []).forEach(function (x) { P[x.tipo] = x; });
     var sub = null; try { sub = await notifSubscricaoAtual(); } catch (e) { /* sem service worker */ }
+    if (!msg) notifDiag("abriu o ecrã", {inscrito: !!sub});
     var est = !notifPushSuportado() ? (notifIOS() && !notifInstalada() ? "⚠️ No iPhone, as notificações com a app fechada só funcionam com a app instalada: Safari → Partilhar → «Adicionar ao ecrã principal»." : "ℹ️ Este navegador não recebe notificações com a app fechada.")
       : Notification.permission === "denied" ? "❌ Bloqueadas neste aparelho. Autorize nas definições do navegador."
       : sub ? "✅ Ativas neste aparelho (avarias e lembretes do Ponto Digital)." : "⚪ Desligadas neste aparelho.";
