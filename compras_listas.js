@@ -53,7 +53,7 @@ function lcfDesenhar() {
   var est = (ESTS.find(function (e) { return e.id === EST; }) || {}), loja = est.name || EST;
   var forn = function (id) { return LCF.F.find(function (f) { return f.id === id; }) || {nome: "?"}; };
   var dt = function (t) { return t ? new Date(t).toLocaleString("pt-PT", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : ""; };
-  var h = "<section class='card p14'><div class='lcf-topo'><h2 class='m0'>🧾 Listas por fornecedor · " + esc(est.short_name || EST) + "</h2><div class='bar'>" +
+  var h = "<section class='card p14'><div class='lcf-topo'><h2 class='m0'>🧾 Lista compras por fornecedor · " + esc(est.short_name || EST) + "</h2><div class='bar'>" +
     "<button class='btn" + (LCF.enviadas ? "" : " p") + "' data-ver='0'>Por enviar</button><button class='btn" + (LCF.enviadas ? " p" : "") + "' data-ver='1'>Enviadas</button></div></div>" +
     "<p class='mut nota'>«Adicionar à lista» nas Compras sugeridas junta o artigo à lista do fornecedor escolhido. Acerte as quantidades e, quando decidir, «Validar e enviar»: abre o email ou o WhatsApp com o pedido escrito.</p>" +
     (LCF.msg ? "<p class='" + (LCF.msg.ok ? "ok" : "bad") + "'>" + esc(LCF.msg.t) + "</p>" : "") + "</section>";
