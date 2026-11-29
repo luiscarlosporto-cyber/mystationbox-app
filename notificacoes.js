@@ -49,11 +49,15 @@ async function notifCarregar() {
     NOTIF.lista = r.data || []; NOTIF.porLer = c.count || 0; notifContador();
   } catch (e) { /* tabela ainda não ativa ou sem rede: o sino fica a zero, a app continua */ }
 }
+/* Administrador (29/11/2026): o número do sino é o do Painel, «Precisa de ti agora» (que já inclui avarias, ponto e listas em falta).
+   Os outros perfis continuam a contar as suas notificações por ler. */
+function notifPend() { return notifEuAdmin() && window.MSB_NAV && MSB_NAV.pendCache ? MSB_NAV.pendCache() : null; }
 function notifContador() {
   var n = document.getElementById("bSinoN"); if (!n) return;
-  n.hidden = !NOTIF.porLer; n.textContent = NOTIF.porLer > 99 ? "99+" : String(NOTIF.porLer);
-  var b = document.getElementById("bSino"); if (b) b.setAttribute("aria-label", "Notificações" + (NOTIF.porLer ? ", " + NOTIF.porLer + " por ler" : ""));
-  try { if (navigator.setAppBadge) NOTIF.porLer ? navigator.setAppBadge(NOTIF.porLer) : navigator.clearAppBadge(); } catch (e) { /* sem emblema no ícone */ }
+  var P = notifPend(), k = P ? P.length : NOTIF.porLer;
+  n.hidden = !k; n.textContent = k > 99 ? "99+" : String(k);
+  var b = document.getElementById("bSino"); if (b) b.setAttribute("aria-label", "Notificações" + (k ? ", " + k + (P ? " a precisar de si" : " por ler") : ""));
+  try { if (navigator.setAppBadge) k ? navigator.setAppBadge(k) : navigator.clearAppBadge(); } catch (e) { /* sem emblema no ícone */ }
 }
 /* tempo real: a nova notificação aparece já, sem recarregar */
 function notifLigar() {
@@ -81,13 +85,18 @@ function notifAlternar() {
   var p = document.getElementById("notifPainel"); if (p) return p.remove();
   NOTIF.verLidas = false; p = document.createElement("div"); p.id = "notifPainel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Notificações");
   document.body.appendChild(p); notifDesenhar(); notifCarregar().then(function () { if (document.getElementById("notifPainel")) notifDesenhar(); });
+  if (notifEuAdmin() && window.MSB_NAV && MSB_NAV.pendencias) MSB_NAV.pendencias().then(function () { if (document.getElementById("notifPainel")) notifDesenhar(); }).catch(function () { /* fica só a lista pessoal */ });
 }
 function notifDesenhar() {
   var p = document.getElementById("notifPainel"); if (!p) return;
   /* as lidas saem da lista e ficam guardadas em «Ver lidas» (dono, 28/11/2026) */
   var L = NOTIF.lista.filter(function (x) { return NOTIF.verLidas ? x.lida_em : !x.lida_em; }), nLidas = NOTIF.lista.filter(function (x) { return x.lida_em; }).length;
+  var P = NOTIF.verLidas ? null : notifPend(), PM = 6;
+  var pend = P ? "<div class='np-sec'><b>Precisa de ti agora</b>" + (P.length ? P.slice(0, PM).map(function (x, i) {
+      return "<button class='np-item np-pend" + (x.o < 1 ? " crit" : "") + "' data-pend='" + i + "'><b>" + notifEsc(x.t) + "</b><span>" + notifEsc(x.s || "") + "</span></button>"; }).join("") +
+      (P.length > PM ? "<button class='lk np-tudo' id='npPainel'>Ver todas (" + P.length + ") no Painel</button>" : "") : "<p class='mut np-vazio'>Nada à espera da tua decisão. ✅</p>") + "</div><div class='np-sec'><b>As suas notificações</b></div>" : "";
   p.innerHTML = "<div class='np-cab'><b>" + (NOTIF.verLidas ? "Notificações lidas" : "Notificações") + "</b>" + (NOTIF.porLer && !NOTIF.verLidas ? "<button class='lk' id='npTodas'>Marcar todas como lidas</button>" : "") + "<button class='np-x' aria-label='Fechar'>✕</button></div>" +
-    "<div class='np-lista'>" + (L.length ? L.map(function (x) {
+    pend + "<div class='np-lista'>" + (L.length ? L.map(function (x) {
       return "<button class='np-item" + (x.lida_em ? "" : " nova") + (x.tipo === "critica" ? " crit" : "") + "' data-id='" + x.id + "'><b>" + notifEsc(x.titulo) + "</b><span>" + notifEsc(x.corpo) + "</span><small>" + (x.estacao && (window.ESTS || []).length > 1 ? notifEsc(notifEstNome(x.estacao)) + " · " : "") + notifEsc(notifQuando(x.criado_em)) + (x.lida_em ? "" : " · por ler") + "</small></button>";
     }).join("") : "<p class='mut np-vazio'>" + (NOTIF.verLidas ? "Sem notificações lidas." : "Está tudo lido. ✅") + "</p>") + "</div>" +
     (nLidas || NOTIF.verLidas ? "<div class='np-pe' style='padding-bottom:0'><button class='btn' id='npLidas'>" + (NOTIF.verLidas ? "← Voltar às por ler" : "Ver lidas (" + nLidas + ")") + "</button></div>" : "") +
@@ -96,7 +105,9 @@ function notifDesenhar() {
   var vl = document.getElementById("npLidas"); if (vl) vl.onclick = function () { NOTIF.verLidas = !NOTIF.verLidas; notifDesenhar(); };
   var t = document.getElementById("npTodas"); if (t) t.onclick = async function () { await notifLidas(null); notifDesenhar(); };
   document.getElementById("npPrefs").onclick = function () { p.remove(); notifPreferencias(); };
-  p.querySelectorAll(".np-item").forEach(function (b) { b.onclick = function () { var x = NOTIF.lista.find(function (y) { return y.id === +b.dataset.id; }); p.remove(); notifClicar(x); }; });
+  p.querySelectorAll("[data-pend]").forEach(function (b) { b.onclick = function () { p.remove(); MSB_NAV.irPend(P[+b.dataset.pend]); }; });
+  var vp = document.getElementById("npPainel"); if (vp) vp.onclick = function () { p.remove(); ir("ini"); };
+  p.querySelectorAll(".np-item:not(.np-pend)").forEach(function (b) { b.onclick = function () { var x = NOTIF.lista.find(function (y) { return y.id === +b.dataset.id; }); p.remove(); notifClicar(x); }; });
 }
 async function notifLidas(ids) {
   try {

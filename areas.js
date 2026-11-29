@@ -4,23 +4,23 @@
  * escolhe-se o separador e mostram-se só os cartões dessa página. Nada foi apagado: tudo mudou de sítio. */
 "use strict";
 var AREAS = [
-  {id: "col", n: "🏠 Início", func: 1, p: [["col", "Início"], ["fsc", "Formação"], ["seg", "Segurança"], ["per", "Perfil"], ["far", "Fardamento"]]},   // Área do Colaborador (26/11/2026, «sim» do dono): só contas de colaborador (func), app/colaborador.js
+  {id: "col", n: "Início", func: 1, p: [["col", "Início"], ["fsc", "Formação"], ["seg", "Segurança"], ["per", "Perfil"], ["far", "Fardamento"]]},   // Área do Colaborador (26/11/2026, «sim» do dono): só contas de colaborador (func), app/colaborador.js
   // reorganização de 10/11/2026 (dono, «avança com tudo»): campo b = bloco do menu (Dia a dia · Controlo · Gestão). Terceiro campo de cada página: g = subgrupo, adm = só administrador.
-  {id: "ini", n: "🏠 Painel", b: "Dia a dia", adm: 1, p: [["ini", "Painel de Gestão"], ["avi", "OCTAN AI"]]},
-  {id: "cx", n: "💶 Caixa", adm: 1, p: [["reg", "Registo diário"], ["sai", "Saídas de caixa", {g: "Saídas e dívidas"}], ["cdv", "Clientes a dever", {g: "Saídas e dívidas"}], ["div", "Acordos de dívida", {g: "Saídas e dívidas"}], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Por colaborador", {g: "Mês"}], ["his", "Histórico"]]},   // «Mês dia a dia» e «Por colaborador» vieram de Resultados e «Acordos de dívida» de Equipa (auditoria de 28/11/2026, «siga» do dono)   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js
-  {id: "cmb", n: "⛽ Combustível", adm: 1, p: [["comb", "Entradas de combustível"], ["pre", "Preços ENSE", {g: "ENSE"}], ["ense", "Reporte mensal ENSE", {g: "ENSE"}], ["red", "Redução Repsol", {g: "Preços"}]]},   // «Redução Repsol» 16/11/2026: app/reducao.js
-  {id: "stk", n: "📦 Stock", p: [["contar", "Contar"], ["art", "Artigos"], ["fal", "Em falta"], ["ler", "Ler código"], ["stock", "Stock atual", {nfunc: 1}], ["inv", "Inventário"], ["mov", "Movimentos"]]},
-  {id: "cpr", n: "🛒 Compras", adm: 1, p: [["enc", "Por aprovar"], ["nova", "Nova encomenda"], ["comh", "Encomendas feitas"], ["sug", "Sugeridas pelos funcionários"], ["ent", "Entrada de mercadoria", {g: "Receções"}], ["dig", "Digitalizar fatura", {g: "Receções"}], ["fad", "Faturas da Adelaide", {g: "Receções"}], ["forn", "Por fornecedor", {g: "Fornecedores"}]]},   // «Por fornecedor» veio da área Fornecedores (28/11/2026)
-  {id: "avr", n: "🛠️ Avarias", p: [["avn", "Comunicar avaria"], ["avg", "Gestão de avarias"]]},   // 25/11/2026, aprovado pelo dono: app/avarias.js (todos os perfis)
+  {id: "ini", n: "Painel", b: "Dia a dia", adm: 1, p: [["ini", "Painel de Gestão"], ["avi", "OCTAN AI"]]},
+  {id: "cx", n: "Caixa", adm: 1, p: [["reg", "Registo diário"], ["sai", "Saídas de caixa", {g: "Saídas e dívidas"}], ["cdv", "Clientes a dever", {g: "Saídas e dívidas"}], ["div", "Acordos de dívida", {g: "Saídas e dívidas"}], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Por colaborador", {g: "Mês"}], ["his", "Histórico"]]},   // «Mês dia a dia» e «Por colaborador» vieram de Resultados e «Acordos de dívida» de Equipa (auditoria de 28/11/2026, «siga» do dono)   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js
+  {id: "cmb", n: "Combustível", adm: 1, p: [["comb", "Entradas de combustível"], ["pre", "Preços ENSE", {g: "ENSE"}], ["ense", "Reporte mensal ENSE", {g: "ENSE"}], ["red", "Redução Repsol", {g: "Preços"}]]},   // «Redução Repsol» 16/11/2026: app/reducao.js
+  {id: "stk", n: "Stock", p: [["contar", "Contar"], ["art", "Artigos"], ["fal", "Em falta"], ["stock", "Stock atual", {nfunc: 1}], ["inv", "Inventário"], ["mov", "Movimentos"]]},   // «Ler código» saiu do menu a 29/11/2026 («tira já», dono): «Artigos» faz o mesmo e funciona no iPhone; NEXP.ler fica para se poder voltar
+  {id: "cpr", n: "Compras", adm: 1, p: [["enc", "Por aprovar"], ["nova", "Nova encomenda"], ["comh", "Encomendas feitas"], ["sug", "Sugeridas pelos funcionários"], ["ent", "Entrada de mercadoria", {g: "Receções"}], ["dig", "Digitalizar fatura", {g: "Receções"}], ["fad", "Faturas da Adelaide", {g: "Receções"}], ["forn", "Por fornecedor", {g: "Fornecedores"}]]},   // «Por fornecedor» veio da área Fornecedores (28/11/2026)
+  {id: "avr", n: "Avarias", p: [["avn", "Comunicar avaria"], ["avg", "Gestão de avarias"]]},   // 25/11/2026, aprovado pelo dono: app/avarias.js (todos os perfis)
   /* Controlo e resultados (Fase 2 da auditoria de 28/11/2026, «sim» do dono): junta as antigas áreas Conferências, Fornecedores (Despesas),
      Resultados, Fraude e Documentos. As páginas são as mesmas, com os mesmos endereços; só mudaram de sítio. */
-  {id: "ctl", n: "💰 Controlo e resultados", b: "Controlo", adm: 1, p: [["fcm", "Fechar o mês"], ["rep", "Repsol e Multibanco", {g: "Conferências"}], ["tms", "Fecho mensal TMS", {g: "Conferências"}], ["ban", "Banco", {g: "Conferências"}], ["liv", "Livro de movimentos", {g: "Conferências"}],
+  {id: "ctl", n: "Controlo e resultados", b: "Controlo", adm: 1, p: [["fcm", "Fechar o mês"], ["rep", "Repsol e Multibanco", {g: "Conferências"}], ["tms", "Fecho mensal TMS", {g: "Conferências"}], ["ban", "Banco", {g: "Conferências"}], ["liv", "Livro de movimentos", {g: "Conferências"}],
     ["cdm", "Conta do mês", {g: "Resultados"}], ["luc", "Lucro (margens)", {g: "Resultados"}], ["dsp", "Despesas", {g: "Resultados"}],
     ["ven", "Vendas e margens", {g: "Vendas"}], ["va", "Relatório de vendas", {g: "Vendas"}], ["maq", "Máquina de tabaco", {g: "Vendas"}], ["cmp", "Comparar estações", {g: "Vendas"}],
     ["fra", "Fraude", {g: "Análise"}],
     ["car", "Carregar documentos", {g: "Contabilidade"}], ["doc", "Documentos e procura", {g: "Contabilidade"}], ["kms", "Mapa de kms do gerente", {g: "Contabilidade"}]]},   // Fraude: só administrador, como desde 12/11/2026
-  {id: "eqp", n: "👥 Equipa", b: "Gestão", p: [["hor", "Horário"], ["eq", "Equipa e acessos", {adm: 1}], ["pto", "Ponto Digital"], ["ptg", "Gestão de Picagens", {adm: 1}], ["ptf", "Fecho do mês", {adm: 1}], ["fdm", "Fardamento", {adm: 1}], ["fsa", "Formação", {adm: 1}], ["sga", "Segurança", {adm: 1}]]},
-  {id: "def", n: "⚙️ Definições", adm: 1, p: [["rgr", "Regras por módulo"], ["mrg", "Margens e custos"], ["prod", "Produtos e códigos"], ["cfg", "Configuração do stock"]]}
+  {id: "eqp", n: "Equipa", b: "Gestão", p: [["hor", "Horário"], ["eq", "Equipa e acessos", {adm: 1}], ["pto", "Ponto Digital"], ["ptg", "Gestão de Picagens", {adm: 1}], ["ptf", "Fecho do mês", {adm: 1}], ["fdm", "Fardamento", {adm: 1}], ["fsa", "Formação", {adm: 1}], ["sga", "Segurança", {adm: 1}]]},
+  {id: "def", n: "Definições", adm: 1, p: [["rgr", "Regras por módulo"], ["mrg", "Margens e custos"], ["prod", "Produtos e códigos"], ["cfg", "Configuração do stock"]]}
 ];
 /* páginas do módulo de stock: separador e cartões (pelo título, ou "#id" do cartão) a mostrar ou esconder.
    O cartão da encomenda muda de título ("Encomenda LOGISTA · Penafiel · por validar"), por isso vai pelo id. */
@@ -68,7 +68,7 @@ function areaDe(pg) { return AREAS.find(function (a) { return a.p.some(function 
 function montarMenu() {
   if (!$("#equipa").parentElement.matches("#v-ges")) $("#v-ges").appendChild($("#equipa"));
   AREAS_TEL = MENU.barraTel();   // colaborador: Avarias na barra do telemóvel (25/11/2026); Início (26/11/2026). Na beta a barra do colaborador é BARRA_COL (beta.js)
-  if (!ADMIN) AREAS.find(function (x) { return x.id === "eqp"; }).n = "👥 Horário e ponto";   // o funcionário tem o Horário e o Ponto Digital (25/11/2026) nesta área
+  if (!ADMIN) AREAS.find(function (x) { return x.id === "eqp"; }).n = "Horário e ponto";   // o funcionário tem o Horário e o Ponto Digital (25/11/2026) nesta área
   /* navegação: beta/beta.js (MSB_NAV). A navegação antiga (#areas, #subnav, «Mais») deixou de ser publicada a 07/11/2026 e foi retirada a 28/11/2026 (Fase 4 da auditoria; fica no ramo «antes-redesign») */
   MSB_NAV.montar(); if (window.notifMontar) notifMontar(); ir(inicio()); if (ADMIN && window.tmsEmail) setTimeout(tmsEmail, 1500); if (window.pdocLink) pdocLink();
 }
@@ -160,6 +160,8 @@ function nexAjustar() {
   var st = d.createElement("style"); st.id = "msb-embed";
   st.textContent = "header,nav,footer{display:none!important}main{padding-top:4px!important}body{background:transparent!important}" + (window.MSB_NAV ? MSB_NAV.nexCss : "");
   d.head.appendChild(st);
+  /* cor da estação no módulo de stock (opção D, 29/11/2026): o módulo usa --g, --g2 e --acc; recarrega quando se troca de estação, por isso basta pintar ao abrir */
+  if (window.MSB_NAV && MSB_NAV.estInfo) { var c = MSB_NAV.estInfo(EST).c; ["--g", "--g2", "--acc"].forEach(function (v) { d.documentElement.style.setProperty(v, c); }); }
   if (window.MSB_NAV) MSB_NAV.limpar(d.body);
 }
 function nexMostrar(pg) {

@@ -602,3 +602,8 @@ body:not(.b-duas) .btn.p,body:not(.b-duas) #bNovo{background:var(--est);border-c
 body:not(.b-duas) #bAreas button.on{background:var(--est);color:#fff}
 body:not(.b-duas) #bTopo{box-shadow:inset 0 -4px 0 var(--est)}
 @media (prefers-color-scheme:dark){body:not(.b-duas){--azul:#B9C8F0;--azul2:#232B45}}
+/* Sino do administrador (29/11/2026): «Precisa de ti agora» no topo, as notificações por baixo */
+#notifPainel{overflow-y:auto}
+.np-sec{padding:10px 14px 4px}.np-sec>b{display:block;font-size:12.5px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.np-pend{border-radius:10px;margin:2px 0}.np-tudo{all:unset;cursor:pointer;color:var(--azul);font:600 13px var(--f-body);padding:6px 0;display:inline-block}
+.np-pend{width:100%;box-sizing:border-box;text-align:left}#notifPainel .np-lista{flex:none}
