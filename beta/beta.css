@@ -685,3 +685,11 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .ptm-d{display:grid}.ptm-d .mut{font-size:13px}.ptm-r{display:grid;justify-items:end;gap:4px;text-align:right}
 @media (max-width:520px){.ptm-dias li{grid-template-columns:1fr auto}.ptm-h{grid-column:1/-1;order:3;color:var(--mut)}}
 @media (max-width:760px){.ptp-grelha{grid-template-columns:1fr 1fr;gap:10px}.ptp-b{padding:12px;border-radius:14px}.ptp-cab{font-size:14px;gap:6px}.ptp-cab b{font-size:22px}.ptp-b .nota{font-size:12px!important}}
+/* Códigos novos do OCTAN AI (29/11/2026): validar vários e confirmar de uma vez (app/codigos.js) */
+.codVal{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px dashed var(--bd);border-radius:12px;font-weight:600;cursor:pointer;min-height:44px}
+.codVal input{width:22px;height:22px}
+[data-codcard].codSim{outline:2px solid #16A34A;outline-offset:-2px}[data-codcard].codSim .codVal{border:1px solid #16A34A;background:#F0FDF4;color:#166534}
+.codBarra{position:fixed;left:calc(50% + 104px);transform:translateX(-50%);bottom:24px;z-index:30;display:none;align-items:center;gap:14px;padding:10px 12px 10px 16px;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 8px 28px rgba(15,23,42,.22);font-weight:600}
+.codBarra.on{display:flex}.codBarra .btn{min-height:44px}
+@media (max-width:760px){.codBarra{left:12px;right:12px;transform:none;bottom:84px;justify-content:space-between}}
+.codEsp{height:84px}
