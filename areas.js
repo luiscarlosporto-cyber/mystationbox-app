@@ -43,6 +43,15 @@ var MENU = {
   icones: {col: "n", avr: "w", ini: "p", cx: "t", cmb: "g", stk: "c", cpr: "h", ctl: "d", eqp: "u", def: "a"},
   /* páginas que no menu são uma só, com separadores em cima */
   grupos: [{n: "Receções", p: ["ent", "dig", "fad"]}, {n: "Vendas", p: ["ven", "va", "maq", "cmp"]}, {n: "Resultado do mês", p: ["cdm", "luc"]}],
+  /* de onde vêm os números de cada separador (Bloco 2, 29/11/2026): as Vendas têm quatro fontes e por isso os totais podem não bater */
+  fontes: {
+    ven: "Fonte: módulo de stock (artigos de tabaco, vendas por mês e margem). Serve para encomendar e ver a margem de cada artigo.",
+    va: "Fonte: relatório de vendas por artigo em Excel, carregado na app. É a fonte das vendas por artigo de todas as famílias.",
+    maq: "Fonte: CBOS, turno a turno (pedido ao OCTAN AI). Serve para conferir o tabaco da máquina em cada turno.",
+    cmp: "Fonte: resumo diário do CBOS (o mesmo do Painel). Serve para comparar as duas estações dia a dia.",
+    cdm: "As mesmas contas do Lucro, arrumadas por famílias de receitas e despesas.",
+    luc: "Lucro por margem: vendas, margens e custos do mês."
+  },
   /* barra do telemóvel do colaborador (Área do Colaborador, 26/11/2026): páginas, não áreas; [página, nome, ícone, área que a acende] */
   barraCol: [["col", "Início", "n"], ["pto", "Ponto", "q"], ["hor", "Horário", "y"], ["art", "Stock", "c", "stk"], ["per", "Perfil", "e"]],
   /* barra do telemóvel dos outros perfis: áreas; as restantes ficam em «Mais» */
@@ -278,9 +287,12 @@ async function carregarFicheiros(fs) {
   var cat = []; if (ADMIN) for (var z = g.vendas.length - 1; z >= 0; z--) if (await ehCatalogo(g.vendas[z])) cat.push(g.vendas.splice(z, 1)[0]);
   var fad = []; if (ADMIN) for (var w = g.pdf.length - 1; w >= 0; w--) if (await ehFaturaAdelaide(g.pdf[w])) fad.push(g.pdf.splice(w, 1)[0]);
   var trf = []; for (var k = g.vendas.length - 1; k >= 0; k--) if (await ehTransferencias(g.vendas[k])) trf.push(g.vendas.splice(k, 1)[0]);
-  if (g[""].length || g.csv.length) ir("reg");      // a mensagem aparece na barra do Registo
-  if (g[""].length) status(false, "⚠ Não reconheço: " + g[""].map(function (f) { return f.name; }).join(", ") + ". Ficheiros aceites: folha de turno (.xls), fotografia do talão, PDF da Repsol, fecho mensal TMS (.csv), relatório de vendas de tabaco (Excel .xlsx), extrato do banco (Excel), histórico de movimentos de carburante (Excel), catálogo do CBOS (Excel «exportCatalog»), fatura da Adelaide (PDF), relatório «Turno por formas de cobrança» (PDF feito com «Guardar como PDF»).");
-  if (g.csv.length) status(false, "⚠ " + g.csv.map(function (f) { return f.name; }).join(", ") + ": o relatório de vendas tem de ser em Excel (.xlsx), porque o CSV não diz de que estação é.");
+  /* resumo ficheiro a ficheiro (Bloco 2, 29/11/2026): o que cada um é e onde se vê; os recusados ficam lá, com o motivo */
+  if (window.CARREGAR) carResumo(CARREGAR.resumo({pdf: g.pdf, precos: g.precos, cbos: g.cbos, folha: g.folha, foto: g.foto, fatura: g.fatura, xls: g.xls, tms: g.tms, vendas: g.vendas,
+    csv: g.csv, "": g[""], trf: trf, ext: ext, cat: cat, fad: fad, hcb: hcb}));
+  else if (g[""].length || g.csv.length) ir("reg");      // sem o resumo, a mensagem aparece na barra do Registo
+  if (!window.CARREGAR && g[""].length) status(false, "⚠ Não reconheço: " + g[""].map(function (f) { return f.name; }).join(", ") + ". Ficheiros aceites: folha de turno (.xls), fotografia do talão, PDF da Repsol, fecho mensal TMS (.csv), relatório de vendas de tabaco (Excel .xlsx), extrato do banco (Excel), histórico de movimentos de carburante (Excel), catálogo do CBOS (Excel «exportCatalog»), fatura da Adelaide (PDF), relatório «Turno por formas de cobrança» (PDF feito com «Guardar como PDF»).");
+  if (!window.CARREGAR && g.csv.length) status(false, "⚠ " + g.csv.map(function (f) { return f.name; }).join(", ") + ": o relatório de vendas tem de ser em Excel (.xlsx), porque o CSV não diz de que estação é.");
   if (g.tms.length) { ir("tms"); for (var j = 0; j < g.tms.length; j++) await importarTMS(g.tms[j]); }
   if (g.pdf.length) { ir("rep"); carregarPdfs(g.pdf); }
   for (var q = 0; q < g.precos.length; q++) await importarPrecos(g.precos[q]);
@@ -296,7 +308,19 @@ async function carregarFicheiros(fs) {
   if (hcb.length) { COMB_PEND = hcb[0]; ir("comb"); }
   if (g.vendas.length) escolherVendas(g.vendas[0]);
   var varios = g.xls.length + g.foto.length + g.vendas.length > (g.xls.length ? 1 : 0) + (g.foto.length ? 1 : 0) + (g.vendas.length ? 1 : 0);
-  if (varios) status(false, "⚠ Só se lê uma folha de turno, um talão e um relatório de vendas de cada vez: carregue os restantes depois.");
+  if (varios && !window.CARREGAR) status(false, "⚠ Só se lê uma folha de turno, um talão e um relatório de vendas de cada vez: carregue os restantes depois.");
+}
+function carResumo(L) {
+  var e = $("#carResumo"); if (e) e.remove(); if (!L.length) return;
+  e = document.createElement("div"); e.id = "carResumo"; e.setAttribute("role", "status");
+  var ok = L.filter(function (x) { return x.tom === "ok"; }).length;
+  e.innerHTML = "<div class='crCab'><b>Carregar · " + ok + " de " + L.length + " reconhecido" + (L.length === 1 ? "" : "s") + "</b><button class='np-x' aria-label='Fechar'>✕</button></div>" +
+    L.map(function (x, i) { return "<div class='crL cr-" + x.tom + "'><div><b>" + esc(x.nome) + "</b><span>" + (x.tom === "ok" ? "✔ " : x.tom === "at" ? "⚠ " : "") + esc(x.tipo) + "</span></div>" +
+      (x.pg ? "<button class='mini' data-i='" + i + "'>Ver em " + esc(x.onde) + "</button>" : "") + "</div>"; }).join("") +
+    "<p class='mut'>Cada documento confirma a estação e é verificado pelo seu leitor; se algum não bater certo, a mensagem aparece na página dele.</p>";
+  document.body.appendChild(e);
+  e.querySelector(".np-x").onclick = function () { e.remove(); };
+  e.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { ir(L[+b.dataset.i].pg); }; });
 }
 $("#bCarregar").onclick = function () { $("#fCarregar").click(); };
 $("#fCarregar").onchange = function () { var fs = Array.from(this.files || []); this.value = ""; if (fs.length) carregarFicheiros(fs); };
