@@ -25,35 +25,41 @@ async function carregarPtg() {
   if (!F.de) { F.de = hoje.slice(0, 8) + "01"; F.ate = hoje; F.est = ""; F.colab = ""; F.estado = ""; }
   box.innerHTML = "<div class='mut'>A carregar…</div>";
   try {
-    var ests = (ESTS || []).map(function (e) { return e.id; });
-    var q = await Promise.all([
-      sb.from("msb_colaboradores").select("id,nome,curto,ativo"),
-      sb.from("msb_colab_lojas").select("colaborador_id,estacao,desde,ate").in("estacao", ests),
-      lerTudo(function () { return sb.from("msb_horario_dias").select("estacao,dia,colaborador_id,codigo").in("estacao", ests).gte("dia", F.de).lte("dia", F.ate); }, ["estacao", "dia", "colaborador_id"]),
-      sb.from("msb_ponto_horas").select("estacao,codigo,parte,inicio,fim").in("estacao", ests),
-      sb.from("msb_ponto_locais").select("*").in("estacao", ests),
-      lerTudo(function () { return sb.from("msb_ponto_registos").select("id,estacao,colaborador_id,dia,tipo,hora,estado,motivo,distancia_m,precisao_m,turno_codigo,origem,anulado_por").in("estacao", ests).eq("teste", false).gte("dia", F.de).lte("dia", F.ate); }, ["id"]),
-      lerTudo(function () { return sb.from("msb_ponto_correcoes").select("id,estacao,registo_original,registo_novo,acao,motivo,feito_por,feito_em").in("estacao", ests).gte("feito_em", F.de); }, ["id"]),
-      sb.from("profiles").select("user_id,display_name"),
-      sb.from("msb_ponto_registos").select("estacao,dia").eq("teste", false).eq("estado", "aceite").order("dia").limit(1000),
-      sb.from("msb_ponto_ocorrencias").select("*").in("estacao", ests).gte("dia", F.de).lte("dia", F.ate)
-    ]);
-    q.slice(0, 9).forEach(function (r) { if (r.error) throw r.error; });
-    var D = {hoje: hoje, colabs: {}, lojas: q[1].data || [], hor: {}, horas: {}, cfg: {}, reg: q[5].data || [], corr: q[6].data || [], quem: {}, inicio: {}, oc: {}};
-    (q[9].error ? [] : q[9].data || []).forEach(function (o) { var k = o.estacao + "|" + o.dia + "|" + o.colaborador_id; (D.oc[k] = D.oc[k] || []).push(o); });
-    (q[0].data || []).forEach(function (c) { D.colabs[c.id] = c; });
-    (q[2].data || []).forEach(function (h) { D.hor[h.estacao + "|" + h.dia + "|" + h.colaborador_id] = h.codigo; });
-    (q[3].data || []).forEach(function (h) { (D.horas[h.estacao + "|" + h.codigo] = D.horas[h.estacao + "|" + h.codigo] || []).push({inicio: ptgMinHora(h.inicio), fim: ptgMinHora(h.fim)}); });
-    (q[4].data || []).forEach(function (l) { D.cfg[l.estacao] = l; });
-    (q[7].data || []).forEach(function (p) { D.quem[p.user_id] = p.display_name; });
-    (q[8].data || []).forEach(function (r) { if (!D.inicio[r.estacao]) D.inicio[r.estacao] = r.dia; });   // 1.º dia com picagens a sério
-    PTG.d = D; ptgCalcular(); ptgDesenhar();
+    PTG.d = await ptgLer(F, hoje); ptgCalcular(); ptgDesenhar();
   } catch (e) { box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhouPto(e)) + "</div>"; }
 }
 
+/* dados das picagens de todas as estações entre F.de e F.ate (também usados pelo Painel do Ponto, 29/11/2026) */
+async function ptgLer(F, hoje) {
+  var ests = (ESTS || []).map(function (e) { return e.id; });
+  var q = await Promise.all([
+    sb.from("msb_colaboradores").select("id,nome,curto,ativo"),
+    sb.from("msb_colab_lojas").select("colaborador_id,estacao,desde,ate").in("estacao", ests),
+    lerTudo(function () { return sb.from("msb_horario_dias").select("estacao,dia,colaborador_id,codigo").in("estacao", ests).gte("dia", F.de).lte("dia", F.ate); }, ["estacao", "dia", "colaborador_id"]),
+    sb.from("msb_ponto_horas").select("estacao,codigo,parte,inicio,fim").in("estacao", ests),
+    sb.from("msb_ponto_locais").select("*").in("estacao", ests),
+    lerTudo(function () { return sb.from("msb_ponto_registos").select("id,estacao,colaborador_id,dia,tipo,hora,estado,motivo,distancia_m,precisao_m,turno_codigo,origem,anulado_por").in("estacao", ests).eq("teste", false).gte("dia", F.de).lte("dia", F.ate); }, ["id"]),
+    lerTudo(function () { return sb.from("msb_ponto_correcoes").select("id,estacao,registo_original,registo_novo,acao,motivo,feito_por,feito_em").in("estacao", ests).gte("feito_em", F.de); }, ["id"]),
+    sb.from("profiles").select("user_id,display_name"),
+    sb.from("msb_ponto_registos").select("estacao,dia").eq("teste", false).eq("estado", "aceite").order("dia").limit(1000),
+    sb.from("msb_ponto_ocorrencias").select("*").in("estacao", ests).gte("dia", F.de).lte("dia", F.ate)
+  ]);
+  q.slice(0, 9).forEach(function (r) { if (r.error) throw r.error; });
+  var D = {hoje: hoje, colabs: {}, lojas: q[1].data || [], hor: {}, horas: {}, cfg: {}, reg: q[5].data || [], corr: q[6].data || [], quem: {}, inicio: {}, oc: {}};
+  (q[9].error ? [] : q[9].data || []).forEach(function (o) { var k = o.estacao + "|" + o.dia + "|" + o.colaborador_id; (D.oc[k] = D.oc[k] || []).push(o); });
+  (q[0].data || []).forEach(function (c) { D.colabs[c.id] = c; });
+  (q[2].data || []).forEach(function (h) { D.hor[h.estacao + "|" + h.dia + "|" + h.colaborador_id] = h.codigo; });
+  (q[3].data || []).forEach(function (h) { (D.horas[h.estacao + "|" + h.codigo] = D.horas[h.estacao + "|" + h.codigo] || []).push({inicio: ptgMinHora(h.inicio), fim: ptgMinHora(h.fim)}); });
+  (q[4].data || []).forEach(function (l) { D.cfg[l.estacao] = l; });
+  (q[7].data || []).forEach(function (p) { D.quem[p.user_id] = p.display_name; });
+  (q[8].data || []).forEach(function (r) { if (!D.inicio[r.estacao]) D.inicio[r.estacao] = r.dia; });   // 1.º dia com picagens a sério
+  return D;
+}
+
 /* linhas: colaborador × estação × dia, desde o início do Ponto na estação */
-function ptgCalcular() {
-  var D = PTG.d, F = PTG.f, linhas = [], agora = ptoMin(new Date().toISOString());
+function ptgCalcular() { PTG.linhas = ptgLinhas(PTG.d, PTG.f); }
+function ptgLinhas(D, F) {
+  var linhas = [], agora = ptoMin(new Date().toISOString());
   var porDia = {}; D.reg.forEach(function (r) { var k = r.estacao + "|" + r.dia + "|" + r.colaborador_id; (porDia[k] = porDia[k] || []).push(r); });
   var corrigidos = {}; D.corr.forEach(function (c) { if (c.registo_original) corrigidos[c.registo_original] = 1; if (c.registo_novo) corrigidos[c.registo_novo] = 1; });
   Object.keys(D.inicio).forEach(function (est) {
@@ -74,7 +80,7 @@ function ptgCalcular() {
     });
   });
   linhas.sort(function (a, b) { return a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : PONTO.ESTADOS[a.st].ord - PONTO.ESTADOS[b.st].ord || a.nome.localeCompare(b.nome, "pt"); });
-  PTG.linhas = linhas;
+  return linhas;
 }
 
 function ptgDesenhar() {
