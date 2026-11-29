@@ -358,7 +358,7 @@
     var arq = L.filter(function (x) { return x.arq; }).map(function (x) { return x.arq; });
     var urg = L.filter(function (x) { return x.o <= 1; }).length;
     return "<section class='bl pnC12 pnDec'><h3>Precisa de ti agora <span class='nr" + (urg ? " urg" : "") + "'>" + L.length + "</span>" + (arq.length > 1 ? "<button class='btn pnArqT' data-arq='" + arq.join(",") + "'>Arquivar tudo (" + arq.length + ")</button>" : "") + "</h3>" + (L.length ? V.map(function (x) {
-      return "<div class='fila" + (x.o <= 1 ? " urg" : "") + "'><div>" + (x.o === 0 ? "<b class='pnUrg'>Crítico</b> " : "") + esc(x.t) + "<small>" + esc(x.s) + "</small></div><span class='pnBt'>" + (x.arq ? "<button class='btn' data-arq='" + x.arq + "' aria-label='" + esc("Arquivar: " + x.t) + "'>Arquivar</button>" : "") + "<button class='btn' data-e='" + (x.e || "") + "' data-p='" + x.p + "'" + (x.dia ? " data-dia='" + x.dia + "'" : "") + " aria-label='" + esc(x.b + ": " + x.t) + "'>" + x.b + "</button></span></div>";
+      return "<div class='fila" + (x.o <= 1 ? " urg" : "") + "'><div>" + (x.o === 0 ? "<b class='pnUrg'>Crítico</b> " : "") + esc(x.t) + "<small>" + esc(x.s) + "</small></div><span class='pnBt'>" + (x.arq ? "<button class='btn' data-arq='" + x.arq + "' aria-label='" + esc("Arquivar: " + x.t) + "'>Arquivar</button>" : "") + "<button class='btn' data-e='" + (x.e || "") + "' data-p='" + x.p + "'" + (x.dia ? " data-dia='" + x.dia + "'" : "") + (x.avaria ? " data-av='" + x.avaria + "'" : "") + " aria-label='" + esc(x.b + ": " + x.t) + "'>" + x.b + "</button></span></div>";
     }).join("") + (L.length > DEC_MAX ? "<button class='mini pnDecMais' id='pnDecMais'>" + (DEC_TODAS ? "Mostrar só as " + DEC_MAX + " primeiras" : "Ver todas (" + L.length + ")") + "</button>" : "") : "<p class='vz'>✔ Nada à espera da tua decisão.</p>") + "</section>";
   }
   /* Zona 3 (nova): Hoje, por estação — os turnos de ontem e de hoje na Caixa e a equipa do dia (horário + Ponto Digital) */
@@ -448,7 +448,7 @@
       "<h2 class='pnZona'>Acompanhamento</h2><div class='pnGrade'>" + grafico(X) + recebido_(X) + tabelaFam(X).replace("bl pnC12", "bl pnC8") + barras(X) + "</div>" +
       "<details class='pnSec'><summary>Por fechar e preços ENSE</summary><div class='pnGrade'>" + porFechar(X).replace("bl pnC4", "bl pnC12") + "</div></details>" +
       "<p class='rod'>" + (falta ? "A ler no CBOS pelo OCTAN AI: os valores aparecem daqui a uns minutos, com o PC ligado." : M === X.mes ? "Vendas com IVA, lidas no CBOS pelo OCTAN AI, até ontem. O ritmo por dia e a estimativa do mês são contas simples, não são valores do CBOS." : "Vendas com IVA, do mês inteiro.") + "</p>";
-    box.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { if (b.dataset.dia && window.irDia) irDia(b.dataset.dia); irLoja(b.dataset.e, b.dataset.p); }; });
+    box.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { MSB_NAV.irPend({e: b.dataset.e, p: b.dataset.p, dia: b.dataset.dia, avaria: b.dataset.av}); }; });
     if ($("#pnDecMais")) $("#pnDecMais").onclick = function () { DEC_TODAS = !DEC_TODAS; desenhar(X); };
     box.querySelectorAll("[data-arq]").forEach(function (b) { b.onclick = function () { b.disabled = true; arquivar(X, b.dataset.arq.split(",")); }; });
     box.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function () { LOJA_V = b.dataset.ver; desenhar(X); }; });
@@ -461,13 +461,28 @@
     $("#pnSeg").onclick = function () { verMes(X, addMes(MES_V || X.mes, 1)); };
     ligarGrafico(); animar(box);
   }
+  /* Um só sítio para os avisos (Bloco 1, 29/11/2026, «Siga. Aprovo»): o sino e o número do Painel contam a mesma lista do
+     «Precisa de ti agora», sempre das duas estações (o filtro de estação do Painel não muda o número). Guardada 2 minutos. */
+  var PEND = {t: 0, L: null};
+  function pendTodas(X) { var v = LOJA_V; LOJA_V = "todas"; try { return porDecidir(X); } finally { LOJA_V = v; } }
+  function pendGuardar(L) { PEND.L = L; PEND.t = Date.now(); MSB_NAV.selo(L.length); if (window.notifContador) notifContador(); }
+  MSB_NAV.pendencias = async function (forcar) {
+    if (!forcar && PEND.L && Date.now() - PEND.t < 120000) return PEND.L;
+    var X = await dados(); pendGuardar(pendTodas(X)); return PEND.L;
+  };
+  MSB_NAV.pendCache = function () { return PEND.L; };
+  MSB_NAV.irPend = function (x) {
+    if (x.avaria && window.notifAbrirLink) return notifAbrirLink(location.pathname + "#avaria=" + x.avaria, x.e);   // abre a ficha da avaria
+    if (x.dia && window.irDia) irDia(x.dia); irLoja(x.e, x.p);
+  };
   MSB_NAV.painel = async function () {
     var box = $("#iniCorpo"); box.className = "painel";
     box.innerHTML = "<div class='pnKs'><div class='pnK hero bl ske' style='height:118px'></div><div class='pnK bl ske'></div><div class='pnK bl ske'></div><div class='pnK bl ske'></div></div><div class='pnGrade'><div class='bl ske pnC8' style='height:340px'></div><div class='bl ske pnC4' style='height:340px'></div></div>";
     var nr = ++NR_V;
     try {
       var X = await dados(); await pedir(X, X.mes); await pedir(X, X.ant);
-      if (nr === NR_V && PAGINA === "ini") { desenhar(X); aviSelo(); aguardar(X, nr); }
+      pendGuardar(pendTodas(X));
+      if (nr === NR_V && PAGINA === "ini") { desenhar(X); aguardar(X, nr); }
     }
     catch (e) { box.innerHTML = "<div class='aviso'><p>" + esc(falhou(e)) + "</p></div>"; }
   };

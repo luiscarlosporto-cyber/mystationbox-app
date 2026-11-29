@@ -128,6 +128,7 @@ async function aviPedir() {
 async function aviSelo() {
   if (typeof ADMIN === "undefined" || !ADMIN) return;
   try {
+    if (window.MSB_NAV && MSB_NAV.pendencias) { await MSB_NAV.pendencias(true); return; }   // 29/11/2026: o número do Painel = o do sino = «Precisa de ti agora»
     var P = await precosPorAprovar(), L = await avisosRecentes(60), n = P.length + L.filter(function (a) { return !a.lido_em && a.nivel !== "info"; }).length;
     if (window.MSB_NAV) return MSB_NAV.selo(n);
     var b = document.querySelector("#areas button[data-a='ini']"); if (!b) return;

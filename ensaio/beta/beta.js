@@ -31,7 +31,7 @@
   function blocoDe(x) { var b = ""; for (var i = 0; i < AREAS.length; i++) { if (AREAS[i].b) b = AREAS[i].b; if (AREAS[i] === x) return b; } return b; }
   function blocos(L) { var ant = ""; return function (x) { var b = blocoDe(x); if (!ADMIN || b === ant) return ""; ant = b; return "<b class='bBloco'>" + b + "</b>"; }; }
   function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONES[n] + "</svg>"; }
-  function nomeArea(a) { return a.n.slice(a.n.indexOf(" ") + 1); }
+  function nomeArea(a) { return a.n.replace(EMO, "").trim(); }   // 29/11/2026: os nomes das áreas já não trazem emoji; EMO fica para nomes antigos
   function sem(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
   function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function gravar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento: vale só nesta sessão */ } }
@@ -93,12 +93,15 @@
   var ABERTA = "";
   /* estação bem visível (dono, 10/11/2026): cor, sigla, nome e posto na barra de cima e uma borda da mesma cor na página.
      Não depende só da cor: a sigla e o nome estão sempre escritos. No Painel e em Comparar estações (as duas) não aparece. */
-  var EST_ID = {sto: {s: "ST", c: "#0B3D91"}, pnf: {s: "PN", c: "#1A63E8"}};
+  /* Cor de cada estação (28/11/2026, opção D, «publica» do dono): Penafiel passa de azul a violeta, para não se confundir com Santo Tirso.
+     t = tom claro da mesma cor (fundos suaves). Nas páginas da estação aberta, os botões e o menu tomam esta cor (beta.css, «Opção D»). */
+  var EST_ID = {sto: {s: "ST", c: "#0B3D91", t: "#E8EEF9"}, pnf: {s: "PN", c: "#6D28D9", t: "#F1EBFD"}};
   var DUAS = ["ini", "cmp", "car", "doc", "forn"];
   function estInfo(id) { var e = ESTS.find(function (x) { return x.id === id; }) || {}, k = EST_ID[id] || {s: String(id || "").slice(0, 2).toUpperCase(), c: "#566878"}; return {e: e, s: k.s, c: k.c, n: e.short_name || e.name || id}; }
   function pintarEst(pg) {
     var duas = DUAS.indexOf(pg) >= 0, i = estInfo(EST), b = $("#bEstP"), troca = ESTS.length > 1;
-    document.body.classList.toggle("b-duas", duas); document.body.style.setProperty("--est", i.c);
+    document.body.classList.toggle("b-duas", duas); document.body.style.setProperty("--est", i.c); document.body.style.setProperty("--est-t", (EST_ID[EST] || {}).t || "#EEF2F5");
+    try { var nd = window.nexDoc && nexDoc(); if (nd && nd.documentElement) { nd.documentElement.style.setProperty("--g", i.c); nd.documentElement.style.setProperty("--g2", i.c); nd.documentElement.style.setProperty("--acc", i.c); } } catch (e) { /* o módulo de stock ainda não abriu */ }
     if (!b) return;
     b.hidden = duas;
     b.innerHTML = "<b>" + i.s + "</b><span class='n'>" + esc(i.n) + "</span>" + (i.e.posto_repsol ? "<span class='po'>· " + esc(i.e.posto_repsol) + "</span>" : "") + (troca ? "<span class='tr' aria-hidden='true'>⇄</span>" : "");

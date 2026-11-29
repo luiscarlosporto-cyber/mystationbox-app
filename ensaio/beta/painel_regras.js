@@ -107,7 +107,7 @@
       var n = conta(lista, filtro); Object.keys(n).sort().forEach(function (e) { L.push({o: o, t: n[e] + " " + (n[e] === 1 ? um : varios), s: loja(e), e: e, p: p, b: "Ver"}); });
     };
     (F.av || []).filter(function (a) { return a.estado !== "concluida" && (a.prioridade === "critica" || a.prioridade === "alta"); }).forEach(function (a) {
-      L.push({o: a.prioridade === "critica" ? 0 : 1, t: "Avaria " + (a.prioridade === "critica" ? "crítica" : "urgente") + ": " + a.titulo, s: loja(a.estacao) + " · " + avariaNumero(a), e: a.estacao, p: "avg", b: "Ver"});
+      L.push({o: a.prioridade === "critica" ? 0 : 1, t: "Avaria " + (a.prioridade === "critica" ? "crítica" : "urgente") + ": " + a.titulo, s: loja(a.estacao) + " · " + avariaNumero(a), e: a.estacao, p: "avg", b: "Ver", avaria: avariaNumero(a)});   // avaria: abre a ficha (29/11/2026)
     });
     junta(F.av, function (a) { return a.estado !== "concluida" && a.prioridade !== "critica" && a.prioridade !== "alta"; }, 3, "avaria aberta", "avarias abertas", "avg");
     junta(F.oc, function (x) { return x.estado === "justificada"; }, 1, "ocorrência do ponto por validar", "ocorrências do ponto por validar", "ptg");
