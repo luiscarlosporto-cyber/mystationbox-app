@@ -187,7 +187,7 @@ function sugDesenhar() {
   var h = "<section class='card'><div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between'><h2 class='m0'>🛒 Compras sugeridas · " + esc(nomeEst(EST)) + "</h2>" +
     "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + bt("enviada", "Por ver", SUG.estado === "enviada", "estado") + bt("vista", "Vistas", SUG.estado === "vista", "estado") +
     (SUG.forn ? "<button class='btn' id='sugFornBtn' style='min-height:40px'>🏢 Fornecedores</button>" : "") + "</div></div>" +
-    "<p class='mut' style='margin:6px 0 0'>Listas de artigos em falta enviadas pelos colaboradores. «Encomendar» marca o artigo; a quantidade e a encomenda fazem-se em Compras como sempre.</p>" +
+    "<p class='mut' style='margin:6px 0 0'>Listas de artigos em falta enviadas pelos colaboradores. Escolha o fornecedor e «Adicionar à lista»: o artigo vai para a lista de compras desse fornecedor (Compras → Listas por fornecedor).</p>" +
     (SUG.msg ? "<div class='bad mt8'>" + esc(SUG.msg) + "</div>" : "") + "</section>";
   if (!SUG.msg && !SUG.L.length) h += "<section class='card'><div class='mut'>" + (SUG.estado === "enviada" ? "Não há listas por ver." : "Ainda não há listas vistas.") + "</div></section>";
   if (SUG.L.length) {
@@ -209,11 +209,13 @@ function sugDesenhar() {
         "<div style='overflow-x:auto;margin-top:10px'><table class='t w100'><thead><tr><th>Artigo</th><th>CBOS</th><th>Família</th>" + (SUG.forn ? "<th>Fornecedor</th>" : "") + "<th style='text-align:right'>Decisão</th></tr></thead><tbody>" +
         s.msb_faltas_itens.slice().sort(function (a, b) { return a.id - b.id; }).map(function (i) {
           var dup = i.poscode && hoje[s.estacao + d + i.poscode] > 1;
-          var dec = i.decisao === "encomendar" ? "<span class='b'>🛒 Encomendar</span> " : i.decisao === "nao" ? "<span class='b'>✋ Não encomendar</span> " : "";
+          /* 29/11/2026 (dono): «Adicionar à lista de compras» (não é comprar); depois de adicionado fica o visto verde e o nome do fornecedor */
+          var naLista = i.compra_item_id || (i.decisao === "encomendar" && !SUG.forn), fn = naLista && SUG.forn ? (SUG.forn.find(function (f) { return f.id === i.fornecedor_id; }) || {}).nome : "";
+          var dec = naLista ? "<span class='sugNa' title='" + esc(fn || "") + "'>✓ Na lista de compras</span>" : i.decisao === "nao" ? "<span class='sugNao'>✋ Fica de fora</span> " : "";
           return "<tr><td><b>" + esc(i.nome) + "</b>" + (i.poscode ? "" : " <span class='mut'>(escrito à mão)</span>") + (dup ? "<div style='font-size:13px;color:#92400E;font-weight:600'>⚠️ Também noutra lista desse dia</div>" : "") + "</td>" +
             "<td>" + esc(i.poscode || "—") + "</td><td>" + esc(i.poscode ? CATALOGO_CBOS.familia(i.poscode) : "—") + "</td>" + (SUG.forn ? "<td>" + sugFornSelect(i) + "</td>" : "") +
-            "<td style='text-align:right;white-space:nowrap'>" + dec + (i.decisao !== "encomendar" ? "<button class='btn' data-dec='encomendar' data-item='" + i.id + "' style='min-height:36px'>Encomendar</button> " : "") +
-            (i.decisao !== "nao" ? "<button class='btn' data-dec='nao' data-item='" + i.id + "' style='min-height:36px'>Não</button>" : "") + "</td></tr>";
+            "<td><div class='sugDec'>" + dec + (!naLista ? "<button class='btn az' data-dec='encomendar' data-item='" + i.id + "' style='min-height:36px'>＋ Adicionar à lista</button> " : "") +
+            (!naLista && i.decisao !== "nao" ? "<button class='btn' data-dec='nao' data-item='" + i.id + "' style='min-height:36px'>Não</button>" : "") + "</div></td></tr>";
         }).join("") + "</tbody></table></div>" + sugEnviarHtml(s) + "</section>";
     }
     h += "</div>";
@@ -227,17 +229,17 @@ function sugDesenhar() {
   box.querySelectorAll("[data-forn]").forEach(function (sel) { sel.onchange = function () { sugGuardarForn(+sel.dataset.forn, sel.value ? +sel.value : null); }; });
   if ($("#sugFornBtn")) $("#sugFornBtn").onclick = sugJanelaFornecedores;
   if ($("#sugIrLcf")) $("#sugIrLcf").onclick = function () { ir("lcf"); };
-  if (SUG.juntou) { msbAviso("Juntado à lista de " + SUG.juntou + " (Compras → Listas por fornecedor).", false); SUG.juntou = null; }
+  if (SUG.juntou) { msbAviso("✓ Adicionado à lista de compras de " + SUG.juntou + ".", false); SUG.juntou = null; }
 }
 /* Enviar aos fornecedores (29/11/2026): os artigos marcados «Encomendar», por fornecedor, com o botão que abre o email ou o
    WhatsApp com a mensagem escrita (fornecedores_regras.js). Nada é enviado sozinho: o dono revê e envia na sua app. */
 function sugEnviarHtml(s) {
   if (!SUG.forn) return "";
   if (window.lcfJuntar) {   // 29/11/2026: o envio faz-se nas Listas por fornecedor, que juntam artigos de várias listas
-    var no = s.msb_faltas_itens.filter(function (i) { return i.decisao === "encomendar"; });
+    var no = s.msb_faltas_itens.filter(function (i) { return i.compra_item_id; });
     if (!no.length) return "";
     var por = {}; no.forEach(function (i) { var f = SUG.forn.find(function (x) { return x.id === i.fornecedor_id; }); var k = f ? f.nome : "Sem fornecedor"; por[k] = (por[k] || 0) + 1; });
-    return "<div class='sugEnv'><h3 class='mb4'>Nas listas dos fornecedores</h3><div class='mut f13'>" + Object.keys(por).map(function (k) { return esc(k) + ": " + por[k]; }).join(" · ") + "</div>" +
+    return "<div class='sugEnv'><h3 class='mb4'>Nas listas de compras</h3><div class='mut f13'>" + Object.keys(por).map(function (k) { return esc(k) + ": " + por[k]; }).join(" · ") + "</div>" +
       "<button class='btn p mt8' id='sugIrLcf'>🧾 Abrir as listas por fornecedor</button></div>";
   }
   var g = FORN.porFornecedor(s.msb_faltas_itens), ks = Object.keys(g);
@@ -271,7 +273,7 @@ async function sugGuardarForn(item, forn) {
 function sugQuem() { return (window.EU && (EU.email || (EU.user && EU.user.email))) || "administrador"; }
 async function sugDecidir(item, dec) {
   var i = sugItem(item), sel = $("[data-forn='" + item + "']"), forn = sel && sel.value ? +sel.value : null, extra = {};
-  if (dec === "encomendar" && SUG.forn && !forn) { SUG.msg = "Escolha o fornecedor de «" + (i ? i.nome : "") + "» antes de encomendar."; return sugDesenhar(); }
+  if (dec === "encomendar" && SUG.forn && !forn) { SUG.msg = "Escolha o fornecedor de «" + (i ? i.nome : "") + "» antes de o adicionar à lista de compras."; return sugDesenhar(); }
   if (dec === "encomendar" && i && forn && forn !== i.fornecedor_id) await sugGuardarForn(item, forn);   // fica gravado o preferido que estava escolhido
   /* 29/11/2026: «Encomendar» junta o artigo à lista do fornecedor (Compras → Listas por fornecedor); uma vez, mesmo que se carregue duas vezes */
   if (dec === "encomendar" && i && forn && !i.compra_item_id && window.lcfJuntar) {
