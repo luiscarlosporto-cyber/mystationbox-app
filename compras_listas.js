@@ -33,7 +33,7 @@ async function carregarListasForn() {
     var q = await Promise.all([
       sb.from("msb_compras_listas").select("id,fornecedor_id,estado,nota,criada_em,enviada_em,canal,msb_compras_itens(id,poscode,nome,qtd,unidade,origem_item,criado_em,tirado_em)")
         .eq("estacao", EST).eq("estado", LCF.enviadas ? "enviada" : "aberta").order(LCF.enviadas ? "enviada_em" : "criada_em", {ascending: !LCF.enviadas}).limit(40),
-      sb.from("msb_fornecedores").select("id,nome,produtos,envio,email,whatsapp,contacto,ligacao").eq("estacao", EST)
+      sb.from("msb_fornecedores").select("id,nome,produtos,envio,email,whatsapp,contacto,ligacao,dados_empresa").eq("estacao", EST)
     ]);
     if (q[0].error) throw q[0].error;
     var F = q[1].data || [];
@@ -60,10 +60,10 @@ function lcfDesenhar() {
   if (!LCF.L.length) h += "<section class='card p14 mut'>" + (LCF.enviadas ? "Ainda não enviou nenhuma lista." : "Não há listas por enviar. Em Compras → Sugeridas, escolha o fornecedor e carregue em «Encomendar».") + "</section>";
   h += LCF.L.map(function (l) {
     var f = forn(l.fornecedor_id), I = (l.msb_compras_itens || []).filter(function (i) { return !i.tirado_em; }).sort(function (a, b) { return a.id - b.id; });
-    var aberta = l.estado === "aberta", lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota));
+    var aberta = l.estado === "aberta", lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota, f.dados_empresa ? FORN.EMPRESA[EST] : null));
     return "<section class='card p14 lcf-l' data-l='" + l.id + "'><div class='lcf-topo'><div><h3 class='m0'>" + esc(f.nome) + "</h3><div class='mut f13'>" + I.length + (I.length === 1 ? " artigo" : " artigos") +
       (aberta ? " · aberta desde " + dt(l.criada_em) : " · enviada " + dt(l.enviada_em) + (l.canal ? " por " + FORN.ENVIO[l.canal] : "")) + "</div></div>" +
-      (aberta ? (lig ? "<button class='btn p' data-env='" + l.id + "'>✔ Validar e enviar · " + FORN.ENVIO[f.envio || "email"] + "</button>" : "<span class='mut f13'>Sem " + (f.envio === "whatsapp" ? "número de WhatsApp" : f.envio === "email" ? "email" : "contacto") + ": acrescente em Lista de fornecedores</span>") : "") + "</div>" +
+      (aberta ? (lig ? "<button class='btn p' data-env='" + l.id + "'>✔ Validar e enviar · " + FORN.ENVIO[f.envio || "email"] + "</button>" : "<span class='mut f13'>Sem " + (f.envio === "whatsapp" || f.envio === "sms" ? "número de telemóvel" : f.envio === "email" ? "email" : "contacto") + ": acrescente em Lista de fornecedores</span>") : "") + "</div>" +
       "<div class='lcf-itens'>" + I.map(function (i) {
         return "<div class='lcf-i'><div><b>" + esc(i.nome) + "</b>" + (i.poscode ? " <span class='mut f13'>" + esc(i.poscode) + "</span>" : "") + "</div>" +
           (aberta ? "<input class='lcf-q' type='number' min='0.01' step='any' inputmode='decimal' value='" + Number(i.qtd) + "' data-q='" + i.id + "' aria-label='Quantidade de " + esc(i.nome) + "'>" +
@@ -97,7 +97,7 @@ async function lcfEnviar(id, loja) {
   if (!I.length) { LCF.msg = {ok: false, t: "A lista de " + f.nome + " está vazia."}; return lcfDesenhar(); }
   // pergunta do navegador de propósito: a janela do WhatsApp/email tem de abrir no mesmo toque, senão o navegador bloqueia-a
   if (!window.confirm("Validar e enviar a lista de " + f.nome + " (" + I.length + (I.length === 1 ? " artigo" : " artigos") + ")?\n\nAbre o " + (f.envio === "whatsapp" ? "WhatsApp" : "email") + " com o pedido escrito; depois de enviada, a lista não muda.")) return;
-  var lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota));
+  var lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota, f.dados_empresa ? FORN.EMPRESA[EST] : null));
   if (lig) { if (/^https:/.test(lig.url)) window.open(lig.url, "_blank", "noopener"); else location.href = lig.url; }
   var r = await sb.from("msb_compras_listas").update({estado: "enviada", enviada_em: new Date().toISOString(), enviada_por: EU.id, canal: f.envio || "email"}).eq("id", id).eq("estado", "aberta");
   LCF.msg = r.error ? {ok: false, t: falhou(r.error)} : {ok: true, t: "Lista de " + f.nome + " validada e enviada. A próxima começa vazia."};
