@@ -1,0 +1,105 @@
+/* mystationbox · Compras → Listas por fornecedor (dono, 29/11/2026: «com pedidos diferentes, ao tratar o que entender entre os
+   artigos sugeridos, criar uma lista de compras por fornecedor, e depois, quando decidir, validar e enviar»). Só administrador.
+   «Encomendar» nas Compras sugeridas junta o artigo à lista ABERTA do fornecedor escolhido (artigos de pedidos diferentes juntam-se).
+   Aqui acertam-se quantidades, tiram-se artigos e, quando se decide, «Validar e enviar»: abre o email ou o WhatsApp com o pedido escrito
+   (fornecedores_regras.js) e a lista fica enviada (não muda mais; a seguinte começa vazia). Tabelas: msb_compras_listas, msb_compras_itens. */
+"use strict";
+var LCF = {est: null, L: null, enviadas: false, msg: null};
+var LCF_UNID = ["un.", "cx.", "vol.", "emb.", "kg", "l"];
+
+/* junta um artigo das Compras sugeridas à lista aberta do fornecedor (cria a lista se ainda não houver). Devolve o id do artigo na lista. */
+async function lcfJuntar(est, fornecedor_id, item) {
+  var l = await sb.from("msb_compras_listas").select("id").eq("estacao", est).eq("fornecedor_id", fornecedor_id).eq("estado", "aberta").maybeSingle();
+  if (l.error) throw l.error;
+  var lista = l.data && l.data.id;
+  if (!lista) {
+    var n = await sb.from("msb_compras_listas").insert({estacao: est, fornecedor_id: fornecedor_id}).select("id").single();
+    if (n.error) {   // outra janela criou-a entretanto
+      var de = await sb.from("msb_compras_listas").select("id").eq("estacao", est).eq("fornecedor_id", fornecedor_id).eq("estado", "aberta").maybeSingle();
+      if (de.error || !de.data) throw n.error; lista = de.data.id;
+    } else lista = n.data.id;
+  }
+  var i = await sb.from("msb_compras_itens").insert({lista_id: lista, estacao: est, poscode: item.poscode || null, nome: item.nome || item.texto || "Artigo", qtd: 1, origem_item: item.id || null}).select("id").single();
+  if (i.error) throw i.error;
+  return i.data.id;
+}
+
+async function carregarListasForn() {
+  var box = $("#lcfCorpo"); if (!box) return;
+  if (!ADMIN || window.GESTOR) { box.innerHTML = "<div class='card p14'>Só o administrador vê as listas de compras.</div>"; return; }
+  LCF.est = EST;
+  box.innerHTML = "<div class='card p14 mut'>A carregar…</div>";
+  try {
+    var q = await Promise.all([
+      sb.from("msb_compras_listas").select("id,fornecedor_id,estado,nota,criada_em,enviada_em,canal,msb_compras_itens(id,poscode,nome,qtd,unidade,origem_item,criado_em,tirado_em)")
+        .eq("estacao", EST).eq("estado", LCF.enviadas ? "enviada" : "aberta").order(LCF.enviadas ? "enviada_em" : "criada_em", {ascending: !LCF.enviadas}).limit(40),
+      sb.from("msb_fornecedores").select("id,nome,produtos,envio,email,whatsapp,contacto,ligacao").eq("estacao", EST)
+    ]);
+    if (q[0].error) throw q[0].error;
+    var F = q[1].data || [];
+    if (F.some(function (f) { return f.ligacao; })) {   // Adelaide e Logista: o email das encomendas de tabaco
+      var c = await sb.from("companies").select("email_tabaco,email_aquecido").eq("id", EST).maybeSingle();
+      F.forEach(function (f) { if (f.ligacao) f.email = (c.data || {})[f.ligacao] || ""; });
+    }
+    LCF.F = F; LCF.L = q[0].data || [];
+  } catch (e) {
+    box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(/msb_compras|does not exist|42P01|schema cache/i.test(falhou(e) + (e.code || "")) ? "As listas por fornecedor ainda não estão ativas na base de dados." : falhou(e)) + "</div>"; return;
+  }
+  lcfDesenhar();
+}
+
+function lcfDesenhar() {
+  var box = $("#lcfCorpo"); if (!box || !LCF.L) return;
+  var est = (ESTS.find(function (e) { return e.id === EST; }) || {}), loja = est.name || EST;
+  var forn = function (id) { return LCF.F.find(function (f) { return f.id === id; }) || {nome: "?"}; };
+  var dt = function (t) { return t ? new Date(t).toLocaleString("pt-PT", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : ""; };
+  var h = "<section class='card p14'><div class='lcf-topo'><h2 class='m0'>🧾 Listas por fornecedor · " + esc(est.short_name || EST) + "</h2><div class='bar'>" +
+    "<button class='btn" + (LCF.enviadas ? "" : " p") + "' data-ver='0'>Por enviar</button><button class='btn" + (LCF.enviadas ? " p" : "") + "' data-ver='1'>Enviadas</button></div></div>" +
+    "<p class='mut nota'>«Encomendar» nas Compras sugeridas junta o artigo à lista do fornecedor escolhido. Acerte as quantidades e, quando decidir, «Validar e enviar»: abre o email ou o WhatsApp com o pedido escrito.</p>" +
+    (LCF.msg ? "<p class='" + (LCF.msg.ok ? "ok" : "bad") + "'>" + esc(LCF.msg.t) + "</p>" : "") + "</section>";
+  if (!LCF.L.length) h += "<section class='card p14 mut'>" + (LCF.enviadas ? "Ainda não enviou nenhuma lista." : "Não há listas por enviar. Em Compras → Sugeridas, escolha o fornecedor e carregue em «Encomendar».") + "</section>";
+  h += LCF.L.map(function (l) {
+    var f = forn(l.fornecedor_id), I = (l.msb_compras_itens || []).filter(function (i) { return !i.tirado_em; }).sort(function (a, b) { return a.id - b.id; });
+    var aberta = l.estado === "aberta", lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota));
+    return "<section class='card p14 lcf-l' data-l='" + l.id + "'><div class='lcf-topo'><div><h3 class='m0'>" + esc(f.nome) + "</h3><div class='mut f13'>" + I.length + (I.length === 1 ? " artigo" : " artigos") +
+      (aberta ? " · aberta desde " + dt(l.criada_em) : " · enviada " + dt(l.enviada_em) + (l.canal ? " por " + FORN.ENVIO[l.canal] : "")) + "</div></div>" +
+      (aberta ? (lig ? "<button class='btn p' data-env='" + l.id + "'>✔ Validar e enviar · " + FORN.ENVIO[f.envio || "email"] + "</button>" : "<span class='mut f13'>Sem " + (f.envio === "whatsapp" ? "número de WhatsApp" : f.envio === "email" ? "email" : "contacto") + ": acrescente em Lista de fornecedores</span>") : "") + "</div>" +
+      "<div class='lcf-itens'>" + I.map(function (i) {
+        return "<div class='lcf-i'><div><b>" + esc(i.nome) + "</b>" + (i.poscode ? " <span class='mut f13'>" + esc(i.poscode) + "</span>" : "") + "</div>" +
+          (aberta ? "<input class='lcf-q' type='number' min='0.01' step='any' inputmode='decimal' value='" + Number(i.qtd) + "' data-q='" + i.id + "' aria-label='Quantidade de " + esc(i.nome) + "'>" +
+            "<select class='lcf-u' data-u='" + i.id + "' aria-label='Unidade'>" + LCF_UNID.map(function (u) { return "<option" + (u === i.unidade ? " selected" : "") + ">" + u + "</option>"; }).join("") + "</select>" +
+            "<button class='lk' data-tirar='" + i.id + "' aria-label='Tirar " + esc(i.nome) + "'>Tirar</button>"
+            : "<span>" + FORN.qtdTxt(i.qtd) + " " + esc(i.unidade) + "</span>") + "</div>";
+      }).join("") + "</div>" +
+      (aberta ? "<div class='lcf-mais'><input class='lcf-nn' maxlength='200' placeholder='Acrescentar artigo à mão' data-nn='" + l.id + "'><button class='btn' data-add='" + l.id + "'>+ Acrescentar</button></div>" +
+        "<label class='fC mt8'><span>Nota para o fornecedor (opcional)</span><input class='lcf-nota' maxlength='1000' data-nota='" + l.id + "' value='" + esc(l.nota || "") + "' placeholder='ex.: entregar até sexta'></label>"
+        : (l.nota ? "<p class='mut f13 mt6'>Nota: «" + esc(l.nota) + "»</p>" : "")) + "</section>";
+  }).join("");
+  box.innerHTML = h;
+  box.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function () { LCF.enviadas = b.dataset.ver === "1"; LCF.msg = null; carregarListasForn(); }; });
+  var upd = async function (tab, id, v) { var r = await sb.from(tab).update(v).eq("id", id); if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; lcfDesenhar(); return false; } return true; };
+  var item = function (id) { var r = null; LCF.L.forEach(function (l) { (l.msb_compras_itens || []).forEach(function (i) { if (i.id === id) r = i; }); }); return r; };
+  box.querySelectorAll("[data-q]").forEach(function (x) { x.onchange = async function () { var v = Number(String(x.value).replace(",", ".")); if (!(v > 0)) { x.value = item(+x.dataset.q).qtd; return; } if (await upd("msb_compras_itens", +x.dataset.q, {qtd: v})) { item(+x.dataset.q).qtd = v; lcfDesenhar(); } }; });
+  box.querySelectorAll("[data-u]").forEach(function (x) { x.onchange = async function () { if (await upd("msb_compras_itens", +x.dataset.u, {unidade: x.value})) { item(+x.dataset.u).unidade = x.value; lcfDesenhar(); } }; });
+  box.querySelectorAll("[data-tirar]").forEach(function (b) { b.onclick = async function () { var id = +b.dataset.tirar; if (await upd("msb_compras_itens", id, {tirado_em: new Date().toISOString(), tirado_por: EU.id})) { item(id).tirado_em = new Date().toISOString(); lcfDesenhar(); } }; });
+  box.querySelectorAll("[data-nota]").forEach(function (x) { x.onchange = async function () { var l = LCF.L.find(function (y) { return y.id === +x.dataset.nota; }); if (await upd("msb_compras_listas", l.id, {nota: x.value.trim() || null})) { l.nota = x.value.trim() || null; lcfDesenhar(); } }; });
+  box.querySelectorAll("[data-add]").forEach(function (b) { b.onclick = async function () {
+    var inp = box.querySelector("[data-nn='" + b.dataset.add + "']"), nome = (inp.value || "").trim(); if (!nome) return;
+    var r = await sb.from("msb_compras_itens").insert({lista_id: +b.dataset.add, estacao: EST, nome: nome.toUpperCase(), qtd: 1}); if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); }
+    carregarListasForn(); }; });
+  box.querySelectorAll("[data-env]").forEach(function (b) { b.onclick = function () { lcfEnviar(+b.dataset.env, loja); }; });
+}
+
+/* Validar e enviar: abre já o email/WhatsApp (tem de ser no toque, senão o navegador bloqueia) e depois fecha a lista */
+async function lcfEnviar(id, loja) {
+  var l = LCF.L.find(function (x) { return x.id === id; }), f = LCF.F.find(function (x) { return x.id === l.fornecedor_id; }) || {};
+  var I = (l.msb_compras_itens || []).filter(function (i) { return !i.tirado_em; });
+  if (!I.length) { LCF.msg = {ok: false, t: "A lista de " + f.nome + " está vazia."}; return lcfDesenhar(); }
+  // pergunta do navegador de propósito: a janela do WhatsApp/email tem de abrir no mesmo toque, senão o navegador bloqueia-a
+  if (!window.confirm("Validar e enviar a lista de " + f.nome + " (" + I.length + (I.length === 1 ? " artigo" : " artigos") + ")?\n\nAbre o " + (f.envio === "whatsapp" ? "WhatsApp" : "email") + " com o pedido escrito; depois de enviada, a lista não muda.")) return;
+  var lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota));
+  if (lig) { if (/^https:/.test(lig.url)) window.open(lig.url, "_blank", "noopener"); else location.href = lig.url; }
+  var r = await sb.from("msb_compras_listas").update({estado: "enviada", enviada_em: new Date().toISOString(), enviada_por: EU.id, canal: f.envio || "email"}).eq("id", id).eq("estado", "aberta");
+  LCF.msg = r.error ? {ok: false, t: falhou(r.error)} : {ok: true, t: "Lista de " + f.nome + " validada e enviada. A próxima começa vazia."};
+  carregarListasForn();
+}

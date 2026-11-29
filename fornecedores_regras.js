@@ -10,9 +10,10 @@ var FORN = (function () {
     if (d.length === 9) d = "351" + d;
     return d.length >= 11 && d.length <= 15 ? d : "";
   }
-  function mensagem(loja, itens) {
-    return "Bom dia,\n\nPedido para a Repsol " + loja + ":\n" + itens.map(function (i) { return "- " + i.nome + (i.poscode ? " (" + i.poscode + ")" : ""); }).join("\n") +
-      "\n\nObrigado.";
+  function qtdTxt(q) { return String(Math.round(Number(q) * 100) / 100).replace(".", ","); }
+  function mensagem(loja, itens, nota) {
+    return "Bom dia,\n\nPedido para a Repsol " + loja + ":\n" + itens.map(function (i) { return "- " + (i.qtd ? qtdTxt(i.qtd) + " " + (i.unidade || "un.") + " " : "") + i.nome + (i.poscode ? " (" + i.poscode + ")" : ""); }).join("\n") +
+      (nota ? "\n\n" + nota : "") + "\n\nObrigado.";
   }
   /* {url, rotulo} conforme a forma de envio do fornecedor; null se faltar o contacto */
   function ligacao(f, assunto, texto) {
@@ -28,6 +29,6 @@ var FORN = (function () {
     itens.filter(function (i) { return i.decisao === "encomendar"; }).forEach(function (i) { var k = i.fornecedor_id || 0; (g[k] = g[k] || []).push(i); });
     return g;
   }
-  return {ENVIO: ENVIO, numeroWa: numeroWa, mensagem: mensagem, ligacao: ligacao, porFornecedor: porFornecedor};
+  return {qtdTxt: qtdTxt, ENVIO: ENVIO, numeroWa: numeroWa, mensagem: mensagem, ligacao: ligacao, porFornecedor: porFornecedor};
 })();
 if (typeof module !== "undefined") module.exports = FORN;

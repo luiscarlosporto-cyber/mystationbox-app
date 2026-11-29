@@ -148,7 +148,7 @@ async function carregarSugeridas() {
   if (SUG.est !== EST) { SUG.est = EST; SUG.sel = null; }
   var ests = [EST];
   try {
-    var q = sb.from("msb_faltas_listas").select("id,estacao,quem,estado,nota,enviada_em,vista_em,vista_por,reenvios,primeiro_envio,msb_faltas_itens(id,poscode,texto,nome,decisao,decidido_por,fornecedor_id)")
+    var q = sb.from("msb_faltas_listas").select("id,estacao,quem,estado,nota,enviada_em,vista_em,vista_por,reenvios,primeiro_envio,msb_faltas_itens(id,poscode,texto,nome,decisao,decidido_por,fornecedor_id,compra_item_id)")
       .in("estacao", ests).order("enviada_em", {ascending: false}).limit(60);
     q = SUG.estado === "enviada" ? q.eq("estado", "enviada") : q.eq("estado", "vista");
     var r = await q; if (r.error) throw r.error;
@@ -226,11 +226,20 @@ function sugDesenhar() {
   if ($("#sugVista")) $("#sugVista").onclick = sugVista;
   box.querySelectorAll("[data-forn]").forEach(function (sel) { sel.onchange = function () { sugGuardarForn(+sel.dataset.forn, sel.value ? +sel.value : null); }; });
   if ($("#sugFornBtn")) $("#sugFornBtn").onclick = sugJanelaFornecedores;
+  if ($("#sugIrLcf")) $("#sugIrLcf").onclick = function () { ir("lcf"); };
+  if (SUG.juntou) { msbAviso("Juntado à lista de " + SUG.juntou + " (Compras → Listas por fornecedor).", false); SUG.juntou = null; }
 }
 /* Enviar aos fornecedores (29/11/2026): os artigos marcados «Encomendar», por fornecedor, com o botão que abre o email ou o
    WhatsApp com a mensagem escrita (fornecedores_regras.js). Nada é enviado sozinho: o dono revê e envia na sua app. */
 function sugEnviarHtml(s) {
   if (!SUG.forn) return "";
+  if (window.lcfJuntar) {   // 29/11/2026: o envio faz-se nas Listas por fornecedor, que juntam artigos de várias listas
+    var no = s.msb_faltas_itens.filter(function (i) { return i.decisao === "encomendar"; });
+    if (!no.length) return "";
+    var por = {}; no.forEach(function (i) { var f = SUG.forn.find(function (x) { return x.id === i.fornecedor_id; }); var k = f ? f.nome : "Sem fornecedor"; por[k] = (por[k] || 0) + 1; });
+    return "<div class='sugEnv'><h3 class='mb4'>Nas listas dos fornecedores</h3><div class='mut f13'>" + Object.keys(por).map(function (k) { return esc(k) + ": " + por[k]; }).join(" · ") + "</div>" +
+      "<button class='btn p mt8' id='sugIrLcf'>🧾 Abrir as listas por fornecedor</button></div>";
+  }
   var g = FORN.porFornecedor(s.msb_faltas_itens), ks = Object.keys(g);
   if (!ks.length) return "";
   var loja = (ESTS.find(function (e) { return e.id === s.estacao; }) || {}).name || s.estacao;
@@ -261,9 +270,15 @@ async function sugGuardarForn(item, forn) {
 }
 function sugQuem() { return (window.EU && (EU.email || (EU.user && EU.user.email))) || "administrador"; }
 async function sugDecidir(item, dec) {
-  var i = sugItem(item), sel = $("[data-forn='" + item + "']"), forn = sel && sel.value ? +sel.value : null;
+  var i = sugItem(item), sel = $("[data-forn='" + item + "']"), forn = sel && sel.value ? +sel.value : null, extra = {};
+  if (dec === "encomendar" && SUG.forn && !forn) { SUG.msg = "Escolha o fornecedor de «" + (i ? i.nome : "") + "» antes de encomendar."; return sugDesenhar(); }
   if (dec === "encomendar" && i && forn && forn !== i.fornecedor_id) await sugGuardarForn(item, forn);   // fica gravado o preferido que estava escolhido
-  try { var r = await sb.from("msb_faltas_itens").update({decisao: dec, decidido_em: new Date().toISOString(), decidido_por: sugQuem()}).eq("id", item); if (r.error) throw r.error; }
+  /* 29/11/2026: «Encomendar» junta o artigo à lista do fornecedor (Compras → Listas por fornecedor); uma vez, mesmo que se carregue duas vezes */
+  if (dec === "encomendar" && i && forn && !i.compra_item_id && window.lcfJuntar) {
+    try { extra.compra_item_id = await lcfJuntar(EST, forn, i); SUG.juntou = (SUG.forn.find(function (f) { return f.id === forn; }) || {}).nome; }
+    catch (e) { if (!/msb_compras|does not exist|42P01|schema cache/i.test(falhou(e) + (e.code || ""))) { SUG.msg = falhou(e); return sugDesenhar(); } }   // sem as tabelas: só marca, como antes
+  }
+  try { var r = await sb.from("msb_faltas_itens").update(Object.assign({decisao: dec, decidido_em: new Date().toISOString(), decidido_por: sugQuem()}, extra)).eq("id", item); if (r.error) throw r.error; }
   catch (e) { SUG.msg = falhou(e); }
   carregarSugeridas();
 }
