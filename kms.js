@@ -27,6 +27,8 @@ async function carregarKms() {
     if (!rc.data) throw new Error("Falta a configuração do mapa de kms.");
     KMS.cfg = rc.data.dados; KMS.assin = rc.data.assinatura; KMS.mes = M;
     var r = await sb.from("msb_kms").select("*").eq("mes", M).maybeSingle(); if (r.error) throw r.error;
+    var re = await sb.from("msb_kms_envios").select("criado_em,para,estado,erro,origem").eq("mes", M).order("criado_em", {ascending: false}).limit(5);
+    KMS.envios = re.error ? [] : re.data || [];
     if (r.data) { KMS.viatura = r.data.viatura; KMS.dias = {}; r.data.dias.forEach(function (x) { KMS.dias[x[0]] = x[1]; }); KMS.km = r.data.km_dia; KMS.eur = +r.data.euro_km; KMS.gravado = true; }
     else { KMS.viatura = viaturaDoMes(M, KMS.cfg); KMS.dias = propostaKms(M); KMS.km = KMS.cfg.km_dia; KMS.eur = KMS.cfg.euro_km; KMS.gravado = false; }
     desenharKms();
@@ -51,6 +53,7 @@ function desenharKms() {
         "<td class='l'>" + (h ? esc(c.origem) + " " + h[0] + " → " + esc(c.destino) + " " + h[1] : "") + "</td><td class='l'>" + (h ? esc(c.destino) + " " + h[2] + " → " + esc(c.origem) + " " + h[3] : "") + "</td><td class='n'>" + (p ? KMS.km : "") + "</td></tr>"; }).join("") +
     "</tbody></table></div>" +
     "<div class='bar'><button class='btn p' id='kmsGravar'>✔ Gravar mapa</button><button class='btn' id='kmsSorteio' title='Escolhe de novo, ao acaso, manhã ou tarde para cada dia útil'>🎲 Nova proposta</button><button class='btn az' id='kmsPdf'>📄 PDF para a contabilidade</button><span id='kmsMsg'></span></div></div>" +
+    envioKmsHtml() +
     "<div class='card' style='padding:14px;display:grid;gap:8px'><b>✍️ Assinatura do gerente</b>" +
     (KMS.assin ? "<img src='" + KMS.assin + "' alt='assinatura' style='max-width:240px;background:#fff;border-radius:8px;padding:6px'>" : "<span class='mut'>Sem assinatura.</span>") +
     "<div class='bar'><button class='btn' id='kmsAssBtn'>Trocar assinatura (fotografia em papel branco)</button><input type='file' id='kmsAss' accept='image/*' hidden></div>" +
@@ -64,6 +67,7 @@ function desenharKms() {
   $("#kmsSorteio").onclick = async function () { if (KMS.gravado && !await msbConfirma("Substituir o mapa gravado por uma nova proposta? (só fica gravada se carregar em Gravar)", "Substituir")) return; KMS.dias = propostaKms(KMS.mes); KMS.viatura = viaturaDoMes(KMS.mes, KMS.cfg); mudou(); };
   $("#kmsGravar").onclick = gravarKms;
   $("#kmsPdf").onclick = pdfKms;
+  $("#kmsEnviar").onclick = enviarKms;
   $("#kmsAssBtn").onclick = function () { $("#kmsAss").click(); };
   $("#kmsAss").onchange = function () { var f = this.files[0]; this.value = ""; if (f) trocarAssinatura(f); };
 }
@@ -93,52 +97,37 @@ async function trocarAssinatura(f) {
     KMS.assin = url; desenharKms(); $("#kmsMsg").innerHTML = "<span class='ok'>✔ Assinatura trocada.</span>";
   } catch (e) { $("#kmsMsg").innerHTML = "<span class='bad'>✖ " + esc(falhou(e)) + "</span>"; }
 }
-/* PDF A4 ao alto, como o mapa em Excel que se usava: todos os dias do mês, ida e volta, justificação e km; totais; recebido por; assinatura */
+/* PDF A4 ao alto: feito por app/kms_pdf.js, o mesmo que o servidor usa no envio automático à contabilidade */
+var marcaKms = null;
 async function fazerPdfKms() {
-  var P = window.PDFLib, doc = await P.PDFDocument.create(), F = await doc.embedFont(P.StandardFonts.Helvetica), B = await doc.embedFont(P.StandardFonts.HelveticaBold);
-  var mm = function (v) { return v * 72 / 25.4; }, W = 210, H = 297, pg = doc.addPage([mm(W), mm(H)]), c = KMS.cfg, M = KMS.mes, t = totaisKms();
-  var azul = P.rgb(0, 0.231, 0.361), lar = P.rgb(0.953, 0.424, 0.129), cinz = P.rgb(0.42, 0.45, 0.5), esc0 = P.rgb(0.1, 0.13, 0.17), claro = P.rgb(0.953, 0.957, 0.965), linha = P.rgb(0.82, 0.84, 0.87);
-  var limpa = function (s) { return String(s).replace(/[  ]/g, " ").replace(/[^\x20-\x7E\xA0-\xFF€]/g, ""); };
-  var txt = function (s, x, y, o) { o = o || {}; var f = o.b ? B : F, sz = o.t || 8, w = f.widthOfTextAtSize(limpa(s), sz); pg.drawText(limpa(s), {x: mm(x) - (o.dir ? w : o.mid ? w / 2 : 0), y: mm(H - y), size: sz, font: f, color: o.c || esc0}); };
-  var ret = function (x, y, w, h, cor) { pg.drawRectangle({x: mm(x), y: mm(H - y - h), width: mm(w), height: mm(h), color: cor}); };
-  var nm = nomeMes(M), mesNome = nm.split(" ")[0];
-  ret(0, 0, W, 20, azul); ret(0, 20, W, 1.2, lar);
-  txt("Mapa de quilómetros", 12, 9.5, {b: 1, t: 15, c: P.rgb(1, 1, 1)}); txt("Deslocações em viatura própria ao serviço da empresa", 12, 15.5, {t: 8.5, c: P.rgb(1, 0.78, 0.6)});
-  txt("Mês: " + mesNome.toUpperCase() + "   Ano: " + M.slice(0, 4), W - 12, 9.5, {b: 1, t: 11, c: P.rgb(1, 1, 1), dir: 1}); txt("Viatura: " + KMS.viatura, W - 12, 15.5, {t: 9, c: P.rgb(1, 1, 1), dir: 1});
-  var y = 29;
-  txt("Empresa:", 12, y, {b: 1}); txt(c.empresa, 30, y); txt("NIPC: " + c.nipc, W - 12, y, {dir: 1}); y += 5;
-  txt("Morada:", 12, y, {b: 1}); txt(c.morada, 30, y); y += 8;
-  /* tabela */
-  var X = [12, 21, 41, 53, 73, 85, 105, 117, 137, 149, 186, 198], cab = ["Dia", "Origem", "Partida", "Destino", "Chegada", "Origem", "Partida", "Destino", "Chegada", "Justificação", "Nº kms"];
-  ret(12, y - 4, 186, 6.5, claro);
-  cab.forEach(function (h, i) { txt(h, i === 10 ? X[11] - 1 : X[i] + 1, y, {b: 1, t: 7, c: cinz, dir: i === 10}); });
-  y += 6;
-  diasDoMes(M).forEach(function (d) { var p = KMS.dias[d], h = p ? horas(p) : null;
-    pg.drawLine({start: {x: mm(12), y: mm(H - y - 1.8)}, end: {x: mm(198), y: mm(H - y - 1.8)}, thickness: 0.3, color: linha});
-    txt(String(+d.slice(8)), X[0] + 1, y, {t: 7.5});
-    if (h) { [c.origem, h[0], c.destino, h[1], c.destino, h[2], c.origem, h[3], c.justificacao].forEach(function (v, i) { txt(v, X[i + 1] + 1, y, {t: i === 8 ? 6.6 : 7.2}); });
-      txt(String(KMS.km), X[11] - 1, y, {t: 7.5, b: 1, dir: 1}); }
-    y += 5.6; });
-  y += 3;
-  txt("Total de km:", 150, y, {b: 1, t: 9}); txt(String(t.km), 198, y, {b: 1, t: 9, dir: 1}); y += 5.5;
-  txt("Valor por km, conforme portaria: " + String(KMS.eur.toFixed(2)).replace(".", ",") + " €", 12, y, {t: 8.5, c: cinz});
-  txt("Total recebido:", 150, y, {b: 1, t: 9}); txt(fmt(t.eur) + " €", 198, y, {b: 1, t: 10, dir: 1, c: azul}); y += 9;
-  /* recebido por */
-  ret(12, y - 4.5, 186, 46, claro);
-  txt("Recebido por", 15, y, {b: 1, t: 9, c: azul}); y += 6;
-  var ya = y;
-  txt("Nome: " + c.nome, 15, y); y += 5.5; txt("Nº fiscal: " + c.nif, 15, y); y += 5.5;
-  txt("Morada: " + c.morada.replace(/ (\d{4}-\d{3})/, " · $1"), 15, y, {t: 7.5}); y += 5.5;
-  txt("Viatura: " + KMS.viatura + ((c.nomes_viaturas || {})[KMS.viatura] ? " (" + c.nomes_viaturas[KMS.viatura] + ")" : ""), 15, y);
-  var ult = diasDoMes(M).pop(); txt("Data: " + dmy(ult), 15, y + 5.5);
-  txt("Assinatura", 154, ya, {t: 7.5, c: cinz, mid: 1});
-  if (KMS.assin) { var png = await doc.embedPng(KMS.assin), sw = 56, sh = sw * png.height / png.width; if (sh > 26) { sh = 26; sw = sh * png.width / png.height; }
-    pg.drawImage(png, {x: mm(154 - sw / 2), y: mm(H - (ya + 3 + sh)), width: mm(sw), height: mm(sh)}); }
-  pg.drawLine({start: {x: mm(122), y: mm(H - ya - 30)}, end: {x: mm(186), y: mm(H - ya - 30)}, thickness: 0.5, color: cinz});
-  txt(c.nome, 154, ya + 33.5, {t: 7, c: cinz, mid: 1});
-  txt("gerado em " + new Date().toLocaleString("pt-PT"), W - 12, H - 6, {t: 6.5, c: cinz, dir: 1});
-  await marcaPdf(doc, pg, F, B, mm(12), mm(6), 7);
-  return doc.save();
+  if (!marcaKms) { try { marcaKms = new Uint8Array(await (await fetch("marca_pdf.png")).arrayBuffer()); } catch (e) { marcaKms = null; } }
+  return KMS_PDF.fazer(window.PDFLib, {cfg: KMS.cfg, mes: KMS.mes, viatura: KMS.viatura, dias: KMS.dias, km: KMS.km, eur: KMS.eur, assin: KMS.assin, marca: marcaKms, gerado: new Date().toLocaleString("pt-PT")});
+}
+/* Envio à contabilidade (30/11/2026): sozinho no dia 1 de cada mês, às 8h, pelo servidor (msb-kms-email, Gmail de Santo
+   Tirso, cópia para o dono); aqui vê-se o estado e pode-se enviar à mão. */
+function envioKmsHtml() {
+  var c = KMS.cfg, ult = (KMS.envios || [])[0], ok = (KMS.envios || []).filter(function (e) { return e.estado === "enviado"; })[0];
+  var quando = function (t) { return new Date(t).toLocaleString("pt-PT", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}).replace(",", ""); };
+  return "<div class='card' style='padding:14px;display:grid;gap:8px'><b>📧 Envio à contabilidade</b>" +
+    (ok ? "<span class='ok'>✔ Enviado a " + quando(ok.criado_em) + " para " + esc(ok.para) + (ok.origem === "auto" ? " (automático)" : "") + "</span>" :
+      "<span class='mut'>Ainda não foi enviado. Vai sozinho no dia 1 do mês seguinte, às 8h00" + (KMS.gravado ? "." : "; se o mapa não estiver gravado, grava-se a proposta automática.") + "</span>") +
+    (ult && ult.estado === "falhou" ? "<span class='bad'>✖ Última tentativa falhou (" + quando(ult.criado_em) + "): " + esc(ult.erro || "") + ". Tenta de novo no dia seguinte.</span>" : "") +
+    "<p class='mut nota m0'>Para " + esc(c.email_contab || "—") + ", do Gmail de Santo Tirso, com cópia para si. Leva o PDF com a assinatura.</p>" +
+    "<div class='bar'><button class='btn' id='kmsEnviar'>📧 " + (ok ? "Enviar outra vez" : "Enviar agora") + "</button></div></div>";
+}
+async function enviarKms() {
+  if (!KMS.gravado && !(await gravarKms())) return;
+  var ok = (KMS.envios || []).some(function (e) { return e.estado === "enviado"; });
+  if (!await msbConfirma((ok ? "Este mapa já foi enviado. Enviar outra vez " : "Enviar ") + "o mapa de " + nomeMes(KMS.mes) + " para " + (KMS.cfg.email_contab || "a contabilidade") + "?", "Enviar")) return;
+  $("#kmsMsg").innerHTML = "<span class='mut'>A enviar…</span>";
+  var erro = null;
+  try {
+    var r = await sb.functions.invoke("msb-kms-email", {body: {mes: KMS.mes}});
+    if (r.error) { try { erro = (await r.error.context.json()).erro; } catch (e) { erro = falhou(r.error); } }
+    else if (!(r.data && r.data.ok)) erro = (r.data && r.data.erro) || "Resposta inesperada do servidor.";
+  } catch (e) { erro = falhou(e); }
+  await carregarKms();
+  $("#kmsMsg").innerHTML = erro ? "<span class='bad'>✖ " + esc(erro) + "</span>" : "<span class='ok'>✔ Enviado para " + esc(KMS.cfg.email_contab) + ".</span>";
 }
 async function pdfKms() {
   try {
