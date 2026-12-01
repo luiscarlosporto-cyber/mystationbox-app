@@ -50,6 +50,7 @@ async function carregarPtf() {
     var reg = {}; (q[5].data || []).forEach(function (r) { if (!r.colaborador_id) return; ids[r.colaborador_id] = 1; (reg[r.dia + "|" + r.colaborador_id] = reg[r.dia + "|" + r.colaborador_id] || []).push(r); });
     var inicio = q[6].data && q[6].data[0] ? q[6].data[0].dia : null, cfg = q[4].data || {};
     D.inicio = inicio; D.fer = PONTO.feriados(+mes.slice(0, 4), est);
+    D.hor = hor;   // código do horário de cada dia, para as folhas de ponto
     Object.keys(ids).forEach(function (cid) {
       var c = D.colabs[cid] || {}, dias = [];
       ptgDias(de, ate).forEach(function (dia) {
@@ -118,7 +119,7 @@ function ptfDesenhar() {
   }).join("") : "<p class='mut m0'>Sem colaboradores com turnos ou picagens neste mês.</p>") + "</div>";
   h += "<div class='card' style='padding:14px 16px'><div class='ptf-fim'>" +
     (val ? "<button class='btn' id='ptfReabrir'>Reabrir o mês</button>" : "<button class='btn p' id='ptfValidar'" + (!terminou || D.semTabelas || !D.linhas.length ? " disabled" : "") + ">✅ Validar o mês (" + D.linhas.length + " colaboradores · " + PONTO.hhmm(T.contar) + " h)</button>") +
-    "<button class='btn' id='ptfPdf'>⬇ PDF para a contabilidade</button></div>" +
+    "<button class='btn' id='ptfPdf'>⬇ PDF para a contabilidade</button><button class='btn' id='ptfFolhas'>⬇ Folhas de ponto</button></div>" +
     "<p class='mut' style='margin:8px 0 0;font-size:13px'>" + (val ? "Mês fechado: as picagens, as escolhas e as horas extra já não se alteram. Para mudar, reabra com motivo (fica registado)." + (D.fecho.reaberto_motivo ? " Já foi reaberto antes: «" + esc(D.fecho.reaberto_motivo) + "»." : "")
       : "Só o administrador valida. Ao validar, cada dia fica «Validado pela administração» e o mês fecha." + (terminou ? "" : " Este mês ainda está a decorrer.") + " O PDF antes de validar sai marcado como rascunho.") + "</p></div>";
   box.innerHTML = h;
@@ -148,6 +149,7 @@ function ptfDesenhar() {
   if ($("#ptfValidar")) $("#ptfValidar").onclick = ptfValidar;
   if ($("#ptfReabrir")) $("#ptfReabrir").onclick = ptfReabrir;
   $("#ptfPdf").onclick = ptfPdf;
+  $("#ptfFolhas").onclick = function () { var b = this; b.disabled = true; ptfFolhas().catch(function (e) { status(false, "⚠ " + falhouPto(e)); }).then(function () { b.disabled = false; }); };
 }
 
 function ptfDias(n) { return String(n).replace(".", ",") + (n === 1 ? " dia" : " dias"); }
@@ -235,4 +237,66 @@ async function ptfPdf() {
   y = 30; pg.drawLine({start: {x: x0, y: 42}, end: {x: x1, y: 42}, thickness: 0.5, color: P.rgb(0.85, 0.88, 0.93)});
   txt("mystationbox · Mapa de horas para a contabilidade", x0, 8, F, cinz); dir("Página 1 de 1", x1, 8, F, cinz);
   ptfDescarregar(new Blob([await doc.save()], {type: "application/pdf"}), "mapa-horas-" + D.est + "-" + D.mes + (val ? "" : "-rascunho") + ".pdf");
+}
+
+/* Folhas de ponto (dono, 01/12/2026): um PDF A4 com uma folha por colaborador e por mês, todos os dias do mês.
+ * As horas picadas saem como foram picadas; as que faltam vêm do horário e saem a laranja (PONTO.folhaDia), com legenda.
+ * Totais iguais aos do Fecho do mês (fotografia validada ou, antes de validar, o calculado; nesse caso sai «rascunho»). */
+var PTF_SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+var PTF_COD = {F: "Férias", MDF: "½ dia de férias", B: "Baixa", FJ: "Falta justificada", FI: "Falta injustificada"};
+async function ptfFolhas() {
+  var D = PTF.d; if (!D) return;
+  var val = D.fecho && D.fecho.estado === "validado", R = val && Array.isArray(D.fecho.resumo) ? D.fecho.resumo : ptfResumo();
+  await carregarPdfLib();
+  var P = window.PDFLib, doc = await P.PDFDocument.create(), F = await doc.embedFont(P.StandardFonts.Helvetica), B = await doc.embedFont(P.StandardFonts.HelveticaBold), FI = await doc.embedFont(P.StandardFonts.HelveticaOblique);
+  var W = 595.28, x0 = 40, x1 = W - 40, az = P.rgb(0.043, 0.239, 0.569), cinz = P.rgb(0.39, 0.45, 0.55), preto = P.rgb(0.08, 0.13, 0.24), lar = P.rgb(0.76, 0.25, 0.05), fundo = P.rgb(0.957, 0.969, 0.984), ferC = P.rgb(1, 0.969, 0.929);
+  var safe = function (t) { return String(t).replace(/[^\x20-\x7E\xA0-\xFF–—‘’“”•…€]/g, "?"); };
+  var pg, y;
+  var txt = function (t, x, sz, f, c) { pg.drawText(safe(t), {x: x, y: y, size: sz, font: f || F, color: c || preto}); };
+  var dir = function (t, xr, sz, f, c) { t = safe(t); pg.drawText(t, {x: xr - (f || F).widthOfTextAtSize(t, sz), y: y, size: sz, font: f || F, color: c || preto}); };
+  var meio = function (t, xc, sz, f, c) { t = safe(t); pg.drawText(t, {x: xc - (f || F).widthOfTextAtSize(t, sz) / 2, y: y, size: sz, font: f || F, color: c || preto}); };
+  var hora = function (v, xc) { if (v.min == null) return meio("—", xc, 9, F, cinz); meio(PONTO.hm(v.min), xc, 9, v.h ? B : F, v.h ? lar : preto); };
+  var dias = ptgDias(D.de, D.ate), n = D.linhas.length, cols = {dia: x0 + 4, sem: x0 + 26, turno: 160, ent: 215, sai: 265, h: 318, obs: 332};
+  D.linhas.forEach(function (l, k) {
+    pg = doc.addPage([W, 841.89]); y = 800;
+    var res = R.find(function (r) { return +r.colaborador_id === l.cid; }) || {}, porDia = {};
+    l.dias.forEach(function (x) { porDia[x.dia] = x; });
+    txt("Folha de ponto · " + ptfMesTxt(D.mes), x0, 17, B, az); dir("mystationbox", x1, 12, B, az); y -= 17;
+    txt((PTF_EMPRESA[D.est] || "") + " · " + ptfNomeEst(D.est), x0, 10, B); dir("Emitido em " + new Date().toLocaleDateString("pt-PT", {timeZone: "Europe/Lisbon"}), x1, 8.5, F, cinz); y -= 8;
+    pg.drawRectangle({x: x0, y: y, width: x1 - x0, height: 2.5, color: az}); y -= 18;
+    txt("Colaborador: ", x0, 10.5); txt(l.nome, x0 + F.widthOfTextAtSize("Colaborador: ", 10.5), 10.5, B);
+    dir(val ? "Mês validado pela administração" : "RASCUNHO · mês por validar", x1, 9.5, B, val ? P.rgb(0.08, 0.5, 0.24) : lar); y -= 20;
+    pg.drawRectangle({x: x0, y: y - 5, width: x1 - x0, height: 17, color: az});
+    var br = P.rgb(1, 1, 1);
+    txt("Dia", cols.dia, 8.5, B, br); txt("Dia da semana", cols.sem, 8.5, B, br); meio("Turno", cols.turno, 8.5, B, br); meio("Entrada", cols.ent, 8.5, B, br); meio("Saída", cols.sai, 8.5, B, br); dir("Horas", cols.h, 8.5, B, br); txt("Observações", cols.obs + 6, 8.5, B, br); y -= 17;
+    dias.forEach(function (dia, i) {
+      var cod = D.hor[dia + "|" + l.cid] || "", x = porDia[dia], fer = D.fer[dia], w = new Date(dia + "T12:00:00Z").getUTCDay();
+      var fd = x && !x.futuro ? PONTO.folhaDia(x.R, x.partes, x.semPonto) : {linhas: [], min: 0, obs: []};
+      var alt = Math.max(1, fd.linhas.length) * 11 + 3;
+      if (fer) pg.drawRectangle({x: x0, y: y - alt + 9, width: x1 - x0, height: alt, color: ferC}); else if (i % 2) pg.drawRectangle({x: x0, y: y - alt + 9, width: x1 - x0, height: alt, color: fundo});
+      var obs = fd.obs.slice(); if (fer) obs.unshift(fer); if (PTF_COD[cod]) obs.unshift(PTF_COD[cod]);
+      txt(dia.slice(8), cols.dia, 9); txt(PTF_SEMANA[w], cols.sem, 9, F, w === 0 || w === 6 ? cinz : preto);
+      meio(cod || (x && x.partes.length ? "" : "Folga"), cols.turno, 9, cod ? B : F, cod ? preto : cinz);
+      if (fd.linhas.length) {
+        var y0 = y; fd.linhas.forEach(function (li) { hora(li.entrada, cols.ent); hora(li.saida, cols.sai); y -= 11; }); y = y0;
+        dir(PONTO.hhmm(fd.min), cols.h, 9);
+      } else if (x && x.futuro && x.partes.length) { meio("—", cols.ent, 9, F, cinz); meio("—", cols.sai, 9, F, cinz); }
+      var o = obs.join(" · "); while (o && F.widthOfTextAtSize(safe(o), 8) > x1 - cols.obs - 8) o = o.slice(0, -2);
+      txt(o, cols.obs + 6, 8, F, cinz);
+      y -= alt;
+    });
+    pg.drawRectangle({x: x0, y: y + 8, width: x1 - x0, height: 1.2, color: az}); y -= 12;
+    var nor = res.normais_min != null ? res.normais_min : (res.trabalhado_min || 0) - (res.feriado_min || 0), fe = res.feriado_min || 0, ex = res.extra_min || 0;
+    [["Horas normais", nor], ["Horas em feriado", fe], ["Horas extra", ex], ["Total", nor + fe + ex]].forEach(function (t, j) {
+      var bx = x0 + j * ((x1 - x0) / 4); pg.drawRectangle({x: bx + 2, y: y - 18, width: (x1 - x0) / 4 - 4, height: 30, color: fundo});
+      pg.drawText(safe(t[0]), {x: bx + 9, y: y + 2, size: 8, font: F, color: cinz}); pg.drawText(PONTO.hhmm(t[1]), {x: bx + 9, y: y - 12, size: 12, font: B, color: preto}); });
+    y -= 34;
+    pg.drawText("14:00", {x: x0, y: y, size: 7, font: B, color: lar});
+    txt("= hora do horário (não picada). As restantes são as horas picadas. Totais do Fecho do mês.", x0 + B.widthOfTextAtSize("14:00", 7) + 4, 7, FI, cinz);
+    y = 74; pg.drawLine({start: {x: x0, y: y}, end: {x: x0 + 210, y: y}, thickness: 0.6, color: cinz}); pg.drawLine({start: {x: x1 - 210, y: y}, end: {x: x1, y: y}, thickness: 0.6, color: cinz});
+    y -= 11; meio("O colaborador", x0 + 105, 8.5, F, cinz); meio("A administração", x1 - 105, 8.5, F, cinz);
+    y = 30; txt("mystationbox · Folha de ponto · " + l.nome, x0, 7.5, F, cinz); dir("Página " + (k + 1) + " de " + n, x1, 7.5, F, cinz);
+  });
+  if (!n) return status(false, "Sem colaboradores neste mês.");
+  ptfDescarregar(new Blob([await doc.save()], {type: "application/pdf"}), "folhas-ponto-" + D.est + "-" + D.mes + (val ? "" : "-rascunho") + ".pdf");
 }
