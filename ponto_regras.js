@@ -175,10 +175,36 @@ var PONTO = (function () {
     o.extra = extraMin == null ? o.extra_auto : extraMin;
     return o;
   }
+  /* Folha de ponto (dono, 01/12/2026): uma linha por parte do turno. O que se picou mostra-se como foi picado; o que falta
+   * vem do horário (h: true; na folha sai noutra cor). Picagens fora do turno também aparecem. semPonto = antes de o Ponto
+   * começar na estação: tudo pelo horário. Devolve {linhas: [{entrada: {min, h}, saida: {min, h}}], min, obs}. */
+  function folhaDia(R, partes, semPonto) {
+    partes = (partes || []).slice().sort(function (a, b) { return a.inicio - b.inicio; });
+    var linhas = [], obs = [], usados = {};
+    if (semPonto) linhas = partes.map(function (p) { return {entrada: {min: p.inicio, h: true}, saida: {min: p.fim, h: true}}; });
+    else {
+      R.partes.forEach(function (o) {
+        if (o.entrada == null) { if (o.estado === "falta") linhas.push({entrada: {min: o.inicio, h: true}, saida: {min: o.fim, h: true}}); return; }
+        usados[o.entrada] = 1;
+        var sai = o.saida != null ? {min: o.saida, h: false} : o.estado === "sem_saida" ? {min: o.fim, h: true} : {min: null, h: false};
+        linhas.push({entrada: {min: o.entrada, h: false}, saida: sai});
+        if (o.atraso) obs.push("Atraso " + o.atraso + " min");
+        if (o.saida != null && o.antecipada) obs.push("Saiu " + o.antecipada + " min mais cedo");
+        if (o.saida != null && o.saida > o.fim && o.extra) obs.push("Saiu " + (o.saida - o.fim) + " min depois");
+      });
+      var fora = R.pares.filter(function (x) { return !usados[x.e]; });
+      fora.forEach(function (x) { linhas.push({entrada: {min: x.e, h: false}, saida: {min: x.s, h: false}}); });
+      if (fora.length) obs.push("Fora do turno");
+      R.avisos.forEach(function (t) { if (/^Saída sem entrada/.test(t)) obs.push(t); });
+      linhas.sort(function (a, b) { return a.entrada.min - b.entrada.min; });
+    }
+    var min = linhas.reduce(function (t, l) { return t + (l.saida.min != null ? l.saida.min - l.entrada.min : 0); }, 0);
+    return {linhas: linhas, min: min, obs: obs};
+  }
   function hhmm(m) { m = Math.round(m || 0); return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); }
   function lerHHMM(t) { var x = /^\s*(\d{1,4})(?:[:h,.]\s*(\d{1,2}))?\s*$/.exec(String(t || "0")); if (!x) return null; var mi = +(x[2] || 0); return mi > 59 ? null : +x[1] * 60 + mi; }
 
-  return {horasHorario: horasHorario, preValidar: preValidar, resumoFecho: resumoFecho, feriados: feriados, feriadosHorario: feriadosHorario, previstasMes: previstasMes, feriasUteis: feriasUteis, hhmm: hhmm, lerHHMM: lerHHMM,
+  return {folhaDia: folhaDia, horasHorario: horasHorario, preValidar: preValidar, resumoFecho: resumoFecho, feriados: feriados, feriadosHorario: feriadosHorario, previstasMes: previstasMes, feriasUteis: feriasUteis, hhmm: hhmm, lerHHMM: lerHHMM,
     motivo: motivo, proxima: proxima, dia: dia, hm: hm, duracao: duracao, MOTIVOS: MOTIVOS, ESTADOS: ESTADOS, estadoDia: estadoDia, MOTIVOS_CORR: MOTIVOS_CORR, motivoCorrecao: motivoCorrecao};
 })();
 if (typeof module !== "undefined") module.exports = PONTO;
