@@ -99,21 +99,21 @@ async function carregarEntradasComb() {
     var totKg = {}; L.forEach(function (x) { tot[x.produto] = (tot[x.produto] || 0) + x.qtd; if (x.kg != null) totKg[x.produto] = (totKg[x.produto] || 0) + x.kg; });
     /* uma guia de remessa = uma entrada com todos os produtos descarregados (cada produto fica numa linha da tabela, com a mesma guia) */
     var liq = c.produtos.filter(function (p) { return ENSE_PROD[p].u === "L"; });
-    var hForm = ADMIN ? "<div class='card'><div class='cb' style='display:grid;gap:10px'><h3 class='m0' id='ceTit'>⛽ Registar guia à mão</h3>" +
+    var hForm = ADMIN ? "<div class='card' id='ceCard' hidden><div class='cb' style='display:grid;gap:10px'><h3 class='m0' id='ceTit'>＋ Acrescentar guia</h3>" +
       "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px'>" +
       "<label>Data<input type='date' id='ceDia' value='" + (M === mesHoje() ? hojeISO(0) : M + "-01") + "'></label>" +
       "<label>Nº da guia de remessa<input id='ceGuia' maxlength='40' placeholder='ex.: GR 123456'></label>" +
       "<label>Nota<input id='ceNota' maxlength='200' placeholder='opcional'></label></div>" +
       "<div class='sc'><table><thead><tr><th class='l'>Produto</th><th>Quantidade recebida</th><th class='l'>Unidade</th></tr></thead><tbody>" +
-      liq.map(function (p) { return "<tr><td class='l'>" + esc(ENSE_PROD[p].n) + "</td><td class='n'><input class='enseIn ceQ' data-p='" + p + "' inputmode='decimal' placeholder='0'>" + (ENSE_PROD[p].kg ? "<br><small class='mut ceConv' data-p='" + p + "'></small>" : "") + "</td><td class='l'>" + (ENSE_PROD[p].kg ? "kg" : "litros") + "</td></tr>"; }).join("") +
+      liq.map(function (p) { return "<tr><td class='l'>" + esc(recNome(p)) + "</td><td class='n'><input class='enseIn ceQ' data-p='" + p + "' inputmode='decimal' placeholder='0'>" + (ENSE_PROD[p].kg ? "<br><small class='mut ceConv' data-p='" + p + "'></small>" : "") + "</td><td class='l'>" + (ENSE_PROD[p].kg ? "kg" : "litros") + "</td></tr>"; }).join("") +
       "</tbody></table></div><div class='mut f13'>Preencha só os produtos desta guia; os outros ficam em branco." + (liq.some(function (p) { return ENSE_PROD[p].kg; }) ? " GPL: escreva os kg; 1 kg = " + String(c.gpl_kg_litros).replace(".", ",") + " L." : "") + "</div>" +
-      "<div class='bar'><button class='btn p' id='ceGravar'>✔ Registar guia</button><button class='btn' id='ceCancelar' hidden>Cancelar edição</button><span id='ceMsg'></span></div></div></div>" +
+      "<div class='bar'><button class='btn p' id='ceGravar'>✔ Registar guia</button><button class='btn' id='ceCancelar'>Cancelar</button><span id='ceMsg'></span></div></div></div>" +
       "<div class='card'><div class='cb pilha8'><h3 class='m0'>📥 Carregar do sistema Repsol</h3><p class='mut nota'>Ficheiro Excel «Histórico de movimentos de carburante» (receções). A app mostra as guias antes de gravar e não repete as que já estão registadas.</p>" +
       "<div class='bar'><button class='btn' id='ceHist'>📥 Carregar histórico de movimentos (Excel)</button><input type='file' id='fCeHist' accept='.xlsx,.xls' hidden></div><div id='ceHistMsg'></div></div></div>" : "";
     var h = resumoRececoesHtml(M, RES, !!(rf && rf.data));
     var G = [], gi = {};
     L.forEach(function (x) { var k = x.dia + "|" + (x.guia || "") + "|" + (x.guia ? "" : String(x.criado).slice(0, 16)); if (!gi[k]) { gi[k] = {dia: x.dia, guia: x.guia, nota: x.nota, it: []}; G.push(gi[k]); } gi[k].it.push(x); if (x.nota && !gi[k].nota) gi[k].nota = x.nota; });
-    h += "<div class='card'><div class='cb'><h3 class='mb8'>Descargas do mês (" + G.length + " guias)</h3>" + (G.length ? "<div class='sc'><table><thead><tr><th>Data</th><th class='l'>Guia</th><th class='l'>Produtos</th><th>Total</th><th class='l'>Nota</th>" + (ADMIN ? "<th></th>" : "") + "</tr></thead><tbody>" +
+    h += "<div class='card'><div class='cb'><div class='lin mb8'><h3 class='m0'>Descargas do mês (" + G.length + " guias)</h3>" + (ADMIN ? "<button class='btn p' id='ceNova'>＋ Acrescentar guia</button>" : "") + "</div>" + (G.length ? "<div class='sc'><table><thead><tr><th>Data</th><th class='l'>Guia</th><th class='l'>Produtos</th><th>Total</th><th class='l'>Nota</th>" + (ADMIN ? "<th></th>" : "") + "</tr></thead><tbody>" +
       G.map(function (g) { var t = g.it.reduce(function (a, x) { return a + x.qtd; }, 0);
         return "<tr><td>" + dmy(g.dia) + "</td><td class='l'><b>" + (esc(g.guia) || "<span class='mut'>sem nº</span>") + "</b><br><span class='recOrig " + (g.it.some(function (x) { return RECECOES.origem(x) === "mao"; }) ? "mao'>✍️ à mão" : "cbos'>CBOS") + "</span></td><td class='l'>" + g.it.map(function (x) { var tq = RECECOES.tanque(x); return esc(recNome(x.produto)) + (tq ? " <small class='mut'>· tanque " + tq + "</small>" : "") + ": <b>" + q100(x.qtd) + " L</b>" + (x.kg != null ? " <small class='mut'>(" + q100(x.kg) + " kg)</small>" : ""); }).join("<br>") + "</td><td class='n'><b>" + q100(t) + " L</b></td><td class='l'>" + esc(g.nota || "") + "</td>" +
           (ADMIN ? "<td style='white-space:nowrap'><button class='btn' data-editar='" + G.indexOf(g) + "' title='Editar esta guia'>✏️</button> <button class='btn' data-apagar='" + g.it.map(function (x) { return x.id; }).join(",") + "' title='Apagar esta guia'>🗑</button></td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>" : "<p class='mut m0'>Ainda não há guias neste mês.</p>") + "</div></div>";
@@ -147,7 +147,7 @@ async function carregarEntradasComb() {
           } else { var g = await sb.from("msb_comb_entradas").insert(linhas); if (g.error) throw g.error; }
           if (dia.slice(0, 7) !== $("#cMes").value) $("#cMes").value = dia.slice(0, 7);
           var era = ED; ED = null;
-          await carregarEntradasComb(); $("#ceMsg").innerHTML = "<span class='ok'>✔ Guia " + esc(guia || "sem nº") + (era ? " alterada" : " registada") + ": " + linhas.length + " produto(s).</span>"; }
+          await carregarEntradasComb(); status(true, "✔ Guia " + (guia || "sem nº") + (era ? " alterada" : " registada") + ": " + linhas.length + " produto(s)."); }
         catch (e) { b.disabled = false; msg.innerHTML = "<span class='bad'>✖ " + esc(falhouComb(e)) + "</span>"; }
       };
       $$("#combCorpo [data-editar]").forEach(function (b) { b.onclick = function () {
@@ -155,9 +155,11 @@ async function carregarEntradasComb() {
         $("#ceDia").value = g.dia; $("#ceGuia").value = g.guia || ""; $("#ceNota").value = g.nota || "";
         $$("#combCorpo .ceQ").forEach(function (el) { var x = g.it.find(function (y) { return y.produto === el.dataset.p; }); var v = x ? (ENSE_PROD[x.produto].kg && x.kg != null ? x.kg : x.qtd) : null; el.value = v == null ? "" : String(v / 100).replace(".", ","); if (el.oninput) el.oninput(); });
         $("#ceTit").textContent = "✏️ Editar guia " + (g.guia || "sem nº") + " de " + dmy(g.dia);
-        $("#ceGravar").textContent = "✔ Guardar alterações"; $("#ceCancelar").hidden = false; $("#ceMsg").innerHTML = "";
+        $("#ceGravar").textContent = "✔ Guardar alterações"; $("#ceCard").hidden = false; $("#ceMsg").innerHTML = "";
         $("#ceTit").scrollIntoView({behavior: "smooth", block: "center"}); }; });
       $("#ceCancelar").onclick = function () { ED = null; carregarEntradasComb(); };
+      /* «＋ Acrescentar guia» (pedido do dono, 01/12/2026): abre o formulário para uma guia que o CBOS não tenha trazido */
+      $("#ceNova").onclick = function () { $("#ceCard").hidden = false; $("#ceTit").scrollIntoView({behavior: "smooth", block: "center"}); setTimeout(function () { $("#ceGuia").focus(); }, 300); };
       $$("#combCorpo [data-apagar]").forEach(function (b) { b.onclick = async function () {
         if (!b.dataset.conf) { b.dataset.conf = 1; b.textContent = "Apagar?"; return; }
         b.disabled = true; var g = await sb.from("msb_comb_entradas").delete().in("id", b.dataset.apagar.split(",").map(Number));
