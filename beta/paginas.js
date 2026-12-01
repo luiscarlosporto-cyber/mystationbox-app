@@ -215,7 +215,7 @@
         ["Documentos Repsol (PDF)", "rep", varios(7, "emissao", "documento", "rep")],
         ["Créditos por transferência", "rep", varios(6, "dia", "crédito", "rep")],
         ["Extrato do banco", "ban", varios(4, "dia", "movimento", "ban")],
-        ["Entradas de combustível", "comb", varios(8, "dia", "linha", "comb")],
+        ["Receções de combustível", "comb", varios(8, "dia", "linha", "comb")],
         ["Fecho mensal TMS", "tms", um(1, "tms")],
         ["Turno por formas de cobrança", "luc", um(2, "luc")],
         ["Folha de fecho", "cmp", um(3, "cmp")],
