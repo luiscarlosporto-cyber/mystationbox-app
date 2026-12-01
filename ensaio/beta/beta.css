@@ -723,3 +723,4 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 
 /* Caixa: resultado das contas escritas nos campos (01/12/2026) */
 #turnos .conta{display:block;margin-top:4px;font-weight:600;color:var(--laranja,#1A63E8);text-align:right}
+#turnos .sNum{display:inline-block;min-width:1.6em;color:var(--mut,#64748b)}
