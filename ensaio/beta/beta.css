@@ -724,3 +724,8 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 /* Caixa: resultado das contas escritas nos campos (01/12/2026) */
 #turnos .conta{display:block;margin-top:4px;font-weight:600;color:var(--laranja,#1A63E8);text-align:right}
 #turnos .sNum{display:inline-block;min-width:1.6em;color:var(--mut,#64748b)}
+
+/* Receções de combustível (01/12/2026): origem da guia */
+.recOrig{display:inline-block;font-size:11px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:2px}
+.recOrig.cbos{background:#E8F0FE;color:#1A4FB8}
+.recOrig.mao{background:#FFF4E5;color:#9A4A00}

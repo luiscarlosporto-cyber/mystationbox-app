@@ -18,7 +18,7 @@
     ext: ["Extrato do banco", "ban", "Banco"],
     cat: ["Catálogo do CBOS", "art", "Artigos"],
     fad: ["Fatura da Adelaide", "fad", "Faturas da Adelaide"],
-    hcb: ["Entradas de combustível", "comb", "Entradas de combustível"]
+    hcb: ["Entradas de combustível", "comb", "Receções de combustível"]
   };
   var UM = {xls: "uma folha de turno", foto: "uma fotografia", vendas: "um relatório de vendas"};   // estes leem-se um de cada vez
   function resumo(G) {
