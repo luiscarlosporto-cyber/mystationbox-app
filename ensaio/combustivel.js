@@ -29,15 +29,17 @@ function falhouComb(e) { var m = falhou(e); return /msb_comb|msb_ense|does not e
 
 /* ---------------- Receções de combustível (antes «Entradas de combustível»; relatório mensal pedido pelo dono a 01/12/2026) ---------------- */
 var REC_MES = null;
+var REC_NOME = {gas95: "Gasolina 95 simples", gas95ad: "Gasolina 95 aditivada (Efitec 95)", gas98ad: "Gasolina 98 (Efitec 98)", gasoleo: "Gasóleo simples", gasoleoad: "Gasóleo aditivado (Diesel e+10)", gplauto: "GPL Auto", nexa: "Nexa (Diesel Nexa)"};
+function recNome(p) { return REC_NOME[p] || (ENSE_PROD[p] || {n: p}).n; }
 function litrosTxt(cl) { return cl == null ? "—" : q100(cl) + " L"; }
 function resumoRececoesHtml(M, RES, temFolha) {
   var tot = RES.reduce(function (a, x) { return a + x.cl; }, 0), desc = RES.reduce(function (a, x) { return a + x.descargas; }, 0);
   return "<div class='card'><div class='cb pilha8'><div class='lin'><h3 class='m0'>⛽ Receções de combustível · " + esc(nomeMes(M)) + "</h3>" +
     "<span class='bar m0'><button class='btn' id='recPdf'>📄 PDF do mês</button><button class='btn' id='recXls'>📊 Excel</button></span></div>" +
-    "<p class='mut nota m0'>" + desc + " descargas · " + litrosTxt(tot) + " recebidos. As guias do CBOS entram sozinhas (OCTAN AI); as escritas à mão aparecem com ✍️.</p>" +
+    "<p class='mut nota m0'>" + RECECOES.guias(REC_MES.L).length + " guias · " + desc + " descargas por produto · " + litrosTxt(tot) + " recebidos. As guias do CBOS entram sozinhas (OCTAN AI); as escritas à mão aparecem com ✍️.</p>" +
     (RES.length ? "<div class='sc'><table><thead><tr><th class='l'>Produto</th><th>Recebido</th><th>Descargas</th><th>Média por descarga</th><th>Mês anterior</th><th>Vendido</th><th>Recebido − vendido</th></tr></thead><tbody>" +
       RES.map(function (x) { var d = x.diferenca;
-        return "<tr><td class='l'>" + esc(ENSE_PROD[x.produto].n) + "</td><td class='n'><b>" + litrosTxt(x.cl) + "</b>" + (x.kg != null ? "<br><small class='mut'>" + q100(x.kg) + " kg</small>" : "") + "</td>" +
+        return "<tr><td class='l'>" + esc(recNome(x.produto)) + "</td><td class='n'><b>" + litrosTxt(x.cl) + "</b>" + (x.kg != null ? "<br><small class='mut'>" + q100(x.kg) + " kg</small>" : "") + "</td>" +
           "<td class='n'>" + x.descargas + "</td><td class='n'>" + litrosTxt(x.media) + "</td><td class='n'>" + litrosTxt(x.anterior) + "</td>" +
           "<td class='n'>" + litrosTxt(x.vendido) + "</td><td class='n " + (d == null ? "" : d < 0 ? "wn" : "ok") + "'>" + (d == null ? "—" : (d > 0 ? "+" : "") + q100(d) + " L") + "</td></tr>"; }).join("") +
       "</tbody></table></div>" : "<p class='mut m0'>Sem receções neste mês.</p>") +
@@ -53,12 +55,12 @@ async function pdfRececoes(b) {
     txt("Receções de combustível · " + nomeMes(R.M), 40, {b: 1, t: 15}); y -= 16; txt((est.name || est.short_name || EST) + (est.posto_repsol ? " (" + est.posto_repsol + ")" : ""), 40, {t: 10}); y -= 24;
     var X = [40, 250, 300, 370, 440, 510], cab = ["Produto", "Recebido (L)", "Descargas", "Mês anterior", "Vendido", "Rec. - vend."];
     cab.forEach(function (c, i) { txt(c, i ? X[i] + 50 : X[i], {b: 1, t: 8, dir: !!i}); }); y -= 14;
-    R.res.forEach(function (x) { txt(ENSE_PROD[x.produto].n.slice(0, 44), X[0], {t: 8}); [q100(x.cl) + (x.kg != null ? " (" + q100(x.kg) + " kg)" : ""), String(x.descargas), q100(x.anterior), x.vendido == null ? "-" : q100(x.vendido), x.diferenca == null ? "-" : q100(x.diferenca)].forEach(function (v, i) { txt(v, X[i + 1] + 50, {t: 8, dir: 1}); }); y -= 13; });
+    R.res.forEach(function (x) { txt(recNome(x.produto), X[0], {t: 8}); [q100(x.cl) + (x.kg != null ? " (" + q100(x.kg) + " kg)" : ""), String(x.descargas), q100(x.anterior), x.vendido == null ? "-" : q100(x.vendido), x.diferenca == null ? "-" : q100(x.diferenca)].forEach(function (v, i) { txt(v, X[i + 1] + 50, {t: 8, dir: 1}); }); y -= 13; });
     y -= 14; txt("Descargas", 40, {b: 1, t: 11}); y -= 16;
     ["Data", "Guia", "Produto", "Tanque", "Litros", "Origem"].forEach(function (c, i) { txt(c, [40, 100, 170, 400, 500, 510][i], {b: 1, t: 8, dir: i === 4}); }); y -= 13;
     RECECOES.guias(R.L).forEach(function (g) { g.it.forEach(function (x) {
       if (y < 50) { pg = doc.addPage([595, 842]); y = 800; }
-      txt(dmy(g.dia), 40, {t: 8}); txt(g.guia || "sem nº", 100, {t: 8}); txt(ENSE_PROD[x.produto] ? ENSE_PROD[x.produto].n.slice(0, 40) : x.produto, 170, {t: 8}); txt(RECECOES.tanque(x), 400, {t: 8});
+      txt(dmy(g.dia), 40, {t: 8}); txt(g.guia || "sem nº", 100, {t: 8}); txt(recNome(x.produto), 170, {t: 8}); txt(RECECOES.tanque(x), 400, {t: 8});
       txt(q100(x.qtd), 500, {t: 8, dir: 1}); txt(RECECOES.origem(x) === "cbos" ? "CBOS" : "à mão", 510, {t: 8}); y -= 12; }); });
     if (window.marcaPdf) await marcaPdf(doc, doc.getPages()[0], F, B, 40, 24, 7);
     var url = URL.createObjectURL(new Blob([await doc.save()], {type: "application/pdf"})), a = document.createElement("a");
@@ -71,8 +73,8 @@ async function excelRececoes(b) {
   try {
     await carregarXlsxMSB(); var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Produto", "Recebido (L)", "Recebido (kg)", "Descargas", "Média por descarga (L)", "Mês anterior (L)", "Vendido (L)", "Recebido - vendido (L)"]].concat(R.res.map(function (x) {
-      return [ENSE_PROD[x.produto].n, x.cl / 100, x.kg == null ? "" : x.kg / 100, x.descargas, x.media == null ? "" : x.media / 100, x.anterior / 100, x.vendido == null ? "" : x.vendido / 100, x.diferenca == null ? "" : x.diferenca / 100]; }))), "Resumo");
-    var linhas = []; RECECOES.guias(R.L).forEach(function (g) { g.it.forEach(function (x) { linhas.push([g.dia, g.guia, ENSE_PROD[x.produto] ? ENSE_PROD[x.produto].n : x.produto, RECECOES.tanque(x), x.qtd / 100, x.kg == null ? "" : x.kg / 100, RECECOES.origem(x) === "cbos" ? "CBOS" : "à mão", x.nota || ""]); }); });
+      return [recNome(x.produto), x.cl / 100, x.kg == null ? "" : x.kg / 100, x.descargas, x.media == null ? "" : x.media / 100, x.anterior / 100, x.vendido == null ? "" : x.vendido / 100, x.diferenca == null ? "" : x.diferenca / 100]; }))), "Resumo");
+    var linhas = []; RECECOES.guias(R.L).forEach(function (g) { g.it.forEach(function (x) { linhas.push([g.dia, g.guia, recNome(x.produto), RECECOES.tanque(x), x.qtd / 100, x.kg == null ? "" : x.kg / 100, RECECOES.origem(x) === "cbos" ? "CBOS" : "à mão", x.nota || ""]); }); });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Data", "Guia", "Produto", "Tanque", "Litros", "kg", "Origem", "Nota"]].concat(linhas)), "Descargas");
     XLSX.writeFile(wb, "Rececoes_combustivel_" + EST + "_" + R.M + ".xlsx");
   } catch (e) { status(false, "⚠ " + falhou(e)); }
@@ -113,7 +115,7 @@ async function carregarEntradasComb() {
     L.forEach(function (x) { var k = x.dia + "|" + (x.guia || "") + "|" + (x.guia ? "" : String(x.criado).slice(0, 16)); if (!gi[k]) { gi[k] = {dia: x.dia, guia: x.guia, nota: x.nota, it: []}; G.push(gi[k]); } gi[k].it.push(x); if (x.nota && !gi[k].nota) gi[k].nota = x.nota; });
     h += "<div class='card'><div class='cb'><h3 class='mb8'>Descargas do mês (" + G.length + " guias)</h3>" + (G.length ? "<div class='sc'><table><thead><tr><th>Data</th><th class='l'>Guia</th><th class='l'>Produtos</th><th>Total</th><th class='l'>Nota</th>" + (ADMIN ? "<th></th>" : "") + "</tr></thead><tbody>" +
       G.map(function (g) { var t = g.it.reduce(function (a, x) { return a + x.qtd; }, 0);
-        return "<tr><td>" + dmy(g.dia) + "</td><td class='l'><b>" + (esc(g.guia) || "<span class='mut'>sem nº</span>") + "</b><br><span class='recOrig " + (g.it.some(function (x) { return RECECOES.origem(x) === "mao"; }) ? "mao'>✍️ à mão" : "cbos'>CBOS") + "</span></td><td class='l'>" + g.it.map(function (x) { var tq = RECECOES.tanque(x); return esc((ENSE_PROD[x.produto] || {n: x.produto}).n) + (tq ? " <small class='mut'>· tanque " + tq + "</small>" : "") + ": <b>" + q100(x.qtd) + " L</b>" + (x.kg != null ? " <small class='mut'>(" + q100(x.kg) + " kg)</small>" : ""); }).join("<br>") + "</td><td class='n'><b>" + q100(t) + " L</b></td><td class='l'>" + esc(g.nota || "") + "</td>" +
+        return "<tr><td>" + dmy(g.dia) + "</td><td class='l'><b>" + (esc(g.guia) || "<span class='mut'>sem nº</span>") + "</b><br><span class='recOrig " + (g.it.some(function (x) { return RECECOES.origem(x) === "mao"; }) ? "mao'>✍️ à mão" : "cbos'>CBOS") + "</span></td><td class='l'>" + g.it.map(function (x) { var tq = RECECOES.tanque(x); return esc(recNome(x.produto)) + (tq ? " <small class='mut'>· tanque " + tq + "</small>" : "") + ": <b>" + q100(x.qtd) + " L</b>" + (x.kg != null ? " <small class='mut'>(" + q100(x.kg) + " kg)</small>" : ""); }).join("<br>") + "</td><td class='n'><b>" + q100(t) + " L</b></td><td class='l'>" + esc(g.nota || "") + "</td>" +
           (ADMIN ? "<td style='white-space:nowrap'><button class='btn' data-editar='" + G.indexOf(g) + "' title='Editar esta guia'>✏️</button> <button class='btn' data-apagar='" + g.it.map(function (x) { return x.id; }).join(",") + "' title='Apagar esta guia'>🗑</button></td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>" : "<p class='mut m0'>Ainda não há guias neste mês.</p>") + "</div></div>";
     h += hForm;
     box.innerHTML = h;
