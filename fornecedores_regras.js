@@ -21,6 +21,24 @@ var FORN = (function () {
     return "Bom dia,\n\n" + (numero ? "Nota de encomenda N.º " + numero + "\n\n" : "") + e + "Pedido para a Repsol " + loja + ":\n" + itens.map(function (i) { return "- " + (i.qtd ? qtdTxt(i.qtd) + " " + (i.unidade || "un.") + " " : "") + i.nome + (i.poscode ? " (" + i.poscode + ")" : ""); }).join("\n") +
       (nota ? "\n\n" + nota : "") + "\n\nObrigado.";
   }
+  /* Artigos que vão sempre juntos (dono, 02/12/2026): na DELTA, por cada 5 kg de café, 900 copos de café pequenos,
+   * 900 palhetas e 1 kg de açúcar. acompanhamentos(nomeFornecedor, itens) → [{nome, qtd, unidade}] que a lista tem de ter;
+   * itens = artigos da lista (os tirados já fora). Menos de 5 kg de café também leva um conjunto. */
+  var JUNTOS = [{forn: /DELTA/i, artigo: /CAF[ÉE]/i, unidade: "kg", porCada: 5,
+    juntar: [{nome: "COPOS CAFÉ PEQUENOS", qtd: 900, unidade: "un."}, {nome: "PALHETAS", qtd: 900, unidade: "un."}, {nome: "AÇÚCAR", qtd: 1, unidade: "kg"}]}];
+  function acompanhamentos(fornNome, itens) {
+    var out = [];
+    JUNTOS.forEach(function (r) {
+      if (!r.forn.test(fornNome || "")) return;
+      var nomes = r.juntar.map(function (j) { return j.nome; });
+      var kg = (itens || []).filter(function (i) { return r.artigo.test(i.nome) && nomes.indexOf(String(i.nome).toUpperCase()) < 0 && (i.unidade || "") === r.unidade; })
+        .reduce(function (t, i) { return t + Number(i.qtd || 0); }, 0);
+      if (!(kg > 0)) return;
+      var n = Math.ceil(kg / r.porCada - 1e-9);
+      r.juntar.forEach(function (j) { out.push({nome: j.nome, qtd: j.qtd * n, unidade: j.unidade}); });
+    });
+    return out;
+  }
   /* {url, rotulo} conforme a forma de envio do fornecedor; null se faltar o contacto */
   function ligacao(f, assunto, texto) {
     var modo = f.envio || "email";
@@ -36,6 +54,6 @@ var FORN = (function () {
     itens.filter(function (i) { return i.decisao === "encomendar"; }).forEach(function (i) { var k = i.fornecedor_id || 0; (g[k] = g[k] || []).push(i); });
     return g;
   }
-  return {qtdTxt: qtdTxt, EMPRESA: EMPRESA, ENVIO: ENVIO, numeroWa: numeroWa, mensagem: mensagem, ligacao: ligacao, porFornecedor: porFornecedor};
+  return {acompanhamentos: acompanhamentos, qtdTxt: qtdTxt, EMPRESA: EMPRESA, ENVIO: ENVIO, numeroWa: numeroWa, mensagem: mensagem, ligacao: ligacao, porFornecedor: porFornecedor};
 })();
 if (typeof module !== "undefined") module.exports = FORN;

@@ -84,14 +84,15 @@ function lcfDesenhar() {
   box.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function () { LCF.enviadas = b.dataset.ver === "1"; LCF.msg = null; carregarListasForn(); }; });
   var upd = async function (tab, id, v) { var r = await sb.from(tab).update(v).eq("id", id); if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; lcfDesenhar(); return false; } return true; };
   var item = function (id) { var r = null; LCF.L.forEach(function (l) { (l.msb_compras_itens || []).forEach(function (i) { if (i.id === id) r = i; }); }); return r; };
-  box.querySelectorAll("[data-q]").forEach(function (x) { x.onchange = async function () { var v = Number(String(x.value).replace(",", ".")); if (!(v > 0)) { x.value = item(+x.dataset.q).qtd; return; } if (await upd("msb_compras_itens", +x.dataset.q, {qtd: v})) { item(+x.dataset.q).qtd = v; lcfDesenhar(); } }; });
-  box.querySelectorAll("[data-u]").forEach(function (x) { x.onchange = async function () { if (await upd("msb_compras_itens", +x.dataset.u, {unidade: x.value})) { item(+x.dataset.u).unidade = x.value; lcfDesenhar(); } }; });
+  box.querySelectorAll("[data-q]").forEach(function (x) { x.onchange = async function () { var v = Number(String(x.value).replace(",", ".")); if (!(v > 0)) { x.value = item(+x.dataset.q).qtd; return; } if (await upd("msb_compras_itens", +x.dataset.q, {qtd: v})) { item(+x.dataset.q).qtd = v; if (await lcfAcompanhar(lcfDaLista(+x.dataset.q))) return carregarListasForn(); lcfDesenhar(); } }; });
+  box.querySelectorAll("[data-u]").forEach(function (x) { x.onchange = async function () { if (await upd("msb_compras_itens", +x.dataset.u, {unidade: x.value})) { item(+x.dataset.u).unidade = x.value; if (await lcfAcompanhar(lcfDaLista(+x.dataset.u))) return carregarListasForn(); lcfDesenhar(); } }; });
   box.querySelectorAll("[data-tirar]").forEach(function (b) { b.onclick = async function () { var id = +b.dataset.tirar; if (await upd("msb_compras_itens", id, {tirado_em: new Date().toISOString(), tirado_por: EU.id})) { item(id).tirado_em = new Date().toISOString(); lcfDesenhar(); } }; });
   box.querySelectorAll("[data-nota]").forEach(function (x) { x.onchange = async function () { var l = LCF.L.find(function (y) { return y.id === +x.dataset.nota; }); if (await upd("msb_compras_listas", l.id, {nota: x.value.trim() || null})) { l.nota = x.value.trim() || null; lcfDesenhar(); } }; });
   box.querySelectorAll("[data-add]").forEach(function (b) { b.onclick = async function () {
     var inp = box.querySelector("[data-nn='" + b.dataset.add + "']"), nome = (inp.value || "").trim(); if (!nome) return inp.focus();
     var qn = Number(String((box.querySelector("[data-nq='" + b.dataset.add + "']") || {}).value || "1").replace(",", ".")), un = (box.querySelector("[data-nu='" + b.dataset.add + "']") || {}).value || "un.";
-    var r = await sb.from("msb_compras_itens").insert({lista_id: +b.dataset.add, estacao: EST, nome: nome.toUpperCase(), qtd: qn > 0 ? qn : 1, unidade: un}); if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); }
+    var r = await sb.from("msb_compras_itens").insert({lista_id: +b.dataset.add, estacao: EST, nome: nome.toUpperCase(), qtd: qn > 0 ? qn : 1, unidade: un}).select("id,poscode,nome,qtd,unidade,tirado_em").single(); if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); }
+    var lst = LCF.L.find(function (l) { return l.id === +b.dataset.add; }); if (lst) { (lst.msb_compras_itens = lst.msb_compras_itens || []).push(r.data); await lcfAcompanhar(lst); }
     carregarListasForn(); }; });
   box.querySelectorAll("[data-env]").forEach(function (b) { b.onclick = function () { lcfEnviar(+b.dataset.env, loja); }; });
   box.querySelectorAll("[data-nm]").forEach(function (x) { x.onchange = async function () { var v = x.value.trim().toUpperCase(), it = item(+x.dataset.nm); if (!v) { x.value = it.nome; return; } if (await upd("msb_compras_itens", it.id, {nome: v})) { it.nome = v; x.value = v; } }; });
@@ -164,4 +165,22 @@ async function lcfNumerar(l) {
     if (!r.error) { l.numero = n; return n; }
   }
   return null;
+}
+
+/* Artigos que vão sempre juntos (dono, 02/12/2026; regra em FORN.acompanhamentos): acrescenta o que falta ou sobe a quantidade
+   do que já lá está; nunca baixa nem tira (o dono pode acertar à mão). Devolve true se mudou alguma coisa. */
+function lcfDaLista(itemId) { return LCF.L.find(function (l) { return (l.msb_compras_itens || []).some(function (i) { return i.id === itemId; }); }); }
+async function lcfAcompanhar(l) {
+  if (!l || l.estado !== "aberta") return false;
+  var f = LCF.F.find(function (x) { return x.id === l.fornecedor_id; }) || {}, I = (l.msb_compras_itens || []).filter(function (i) { return !i.tirado_em; }), mudou = false;
+  var faltam = FORN.acompanhamentos(f.nome, I);
+  for (var k = 0; k < faltam.length; k++) {
+    var j = faltam[k], ja = I.find(function (i) { return String(i.nome).toUpperCase() === j.nome; });
+    var r = ja ? (Number(ja.qtd) >= j.qtd ? null : await sb.from("msb_compras_itens").update({qtd: j.qtd, unidade: j.unidade}).eq("id", ja.id))
+      : await sb.from("msb_compras_itens").insert({lista_id: l.id, estacao: EST, nome: j.nome, qtd: j.qtd, unidade: j.unidade});
+    if (r && r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return true; }
+    if (r) mudou = true;
+  }
+  if (mudou) LCF.msg = {ok: true, t: "Acrescentado com o café, como sempre na " + f.nome + ": " + faltam.map(function (j) { return FORN.qtdTxt(j.qtd) + " " + j.unidade + " " + j.nome.toLowerCase(); }).join(", ") + "."};
+  return mudou;
 }
