@@ -187,7 +187,7 @@ function sugDesenhar() {
   var h = "<section class='card'><div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between'><h2 class='m0'>🛒 Compras sugeridas · " + esc(nomeEst(EST)) + "</h2>" +
     "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + bt("enviada", "Por ver", SUG.estado === "enviada", "estado") + bt("vista", "Vistas", SUG.estado === "vista", "estado") +
     (SUG.forn ? "<button class='btn' id='sugFornBtn' style='min-height:40px'>🏢 Fornecedores</button>" : "") + "</div></div>" +
-    "<p class='mut' style='margin:6px 0 0'>Listas de artigos em falta enviadas pelos colaboradores. Escolha o fornecedor e «Adicionar à lista»: o artigo vai para a lista de compras desse fornecedor (Compras → Lista compras por fornecedor).</p>" +
+    "<p class='mut' style='margin:6px 0 0'>Listas de artigos em falta enviadas pelos colaboradores. Escolha o fornecedor e «Adicionar à lista»: o artigo vai para a lista de compras desse fornecedor (Compras → Nova encomenda a fornecedor).</p>" +
     (SUG.msg ? "<div class='bad mt8'>" + esc(SUG.msg) + "</div>" : "") + "</section>";
   if (!SUG.msg && !SUG.L.length) h += "<section class='card'><div class='mut'>" + (SUG.estado === "enviada" ? "Não há listas por ver." : "Ainda não há listas vistas.") + "</div></section>";
   if (SUG.L.length) {

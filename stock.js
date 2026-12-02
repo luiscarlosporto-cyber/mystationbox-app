@@ -72,7 +72,7 @@ function desenharTabaco() {
       .map(function (p) { return "<tr><td>" + esc(p.nome) + "</td><td class='l'>" + esc(p.cat) + "</td><td class='n'>" + (p.vm == null ? "—" : Math.round(p.vm)) + "</td><td class='n'>" + (p.vm && p.dias ? (p.vm * 7 / p.dias).toFixed(1).replace(".", ",") : "—") + "</td>" +
         (ADMIN ? "<td class='n'>" + (p.pct == null ? "<span class='mut'>sem preço</span>" : p.pct.toFixed(1).replace(".", ",") + " %") + "</td><td class='n'>" + (p.mmes == null ? "—" : fmt(Math.round(p.mmes)) + " €") + "</td>" : "") + "<td class='n mut'>" + (p.stock == null ? "—" : p.stock) + "</td></tr>"; }).join("") + "</tbody></table></div>";
   if (ADMIN) h += "<p class='mut' style='font-size:13px;margin:0'>Margem = PVP − preço de compra das últimas faturas da Adelaide Sousa Ferreira (" + comPreco + " de " + TAB.cat.length + " artigos com preço). Margem/mês = margem por maço ou unidade × vendas de 30 dias.</p>";
-  h += "<p class='mut' style='font-size:13px;margin:0'>Vendas a partir do último relatório de vendas carregado (Compras → Nova encomenda). O \"stock guardado\" não é atualizado pela contagem de domingo: a contagem real está nas encomendas.</p>";
+  h += "<p class='mut' style='font-size:13px;margin:0'>Vendas a partir do último relatório de vendas carregado (Compras → Nova encomenda de tabaco). O \"stock guardado\" não é atualizado pela contagem de domingo: a contagem real está nas encomendas.</p>";
   }
   /* movimentos */
   if (so("mov")) h += TAB.mov.length ? "" : "<div class='vazio'>Sem movimentos registados.</div>";

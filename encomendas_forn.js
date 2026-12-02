@@ -47,7 +47,7 @@ function efnDesenhar() {
   });
   var porChegar = EFN.L.filter(function (l) { return !l.recebida_em; }).length;
   var fs = {}; EFN.L.forEach(function (l) { fs[l.fornecedor_id] = 1; });
-  var h = "<section class='card p14'><div class='lcf-topo'><h2 class='m0'>📦 Encomendas a fornecedores · " + esc(est) + "</h2><button class='btn' id='efnIrLcf'>🧾 Lista compras por fornecedor</button></div>" +
+  var h = "<section class='card p14'><div class='lcf-topo'><h2 class='m0'>📦 Encomendas enviadas a fornecedores · " + esc(est) + "</h2><button class='btn' id='efnIrLcf'>🧾 Nova encomenda a fornecedor</button></div>" +
     "<p class='mut nota'>Tudo o que foi enviado, por email, WhatsApp ou SMS, cada envio com o seu número. Quando a mercadoria chegar, carregue em «✓ Recebida».</p>" +
     "<div class='efn-filt'><select id='efnMes' aria-label='Mês'>" + efnMeses().map(function (m) { return "<option value='" + m + "'" + (m === EFN.mes ? " selected" : "") + ">" + efnMesTxt(m) + "</option>"; }).join("") + "</select>" +
     "<select id='efnForn' aria-label='Fornecedor'><option value=''>Todos os fornecedores</option>" + Object.keys(fs).map(function (id) { return "<option value='" + id + "'" + (String(EFN.forn) === id ? " selected" : "") + ">" + esc(efnFornNome(+id)) + "</option>"; }).join("") + "</select>" +

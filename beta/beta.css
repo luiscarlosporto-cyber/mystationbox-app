@@ -760,3 +760,4 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .lcf-sug{display:grid;margin-top:6px;border-radius:12px;overflow:hidden}.lcf-sug:empty{display:none}.lcf-sug{border:1px solid var(--bd)}
 .lcf-op{display:block;width:100%;text-align:left;padding:10px 12px;min-height:44px;border:0;border-top:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
 .lcf-op:first-child{border-top:0}.lcf-op:hover{background:var(--azul2)}.lcf-op0{padding:10px 12px}
+.lcf-realce{outline:3px solid #FFB020;outline-offset:2px}
