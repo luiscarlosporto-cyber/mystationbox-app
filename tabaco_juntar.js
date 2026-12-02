@@ -28,8 +28,14 @@ var TABACO = (function () {
       top: false, counted: 0, need: 0, suggested: 0, qty: 1, days: dias, rate: 0, manual: true, pedido_por: p.quem || ""});
     return {linhas: L, estado: "juntado", qtd: 1, unidade: unit};
   }
+  /* tabaco da máquina (dono, 02/12/2026: «na encomenda da Adelaide, em Penafiel, o tabaco da máquina nunca entra»): a mesma
+   * regra do módulo de stock (naMaquina): marcado à mão no artigo da estação, ou da categoria da máquina e fora da lista «fora»
+   * (msb_config.maquina da estação: {categorias, fora}). */
+  function naMaquina(regra, cat, code, marcado) {
+    return !!marcado || !!(regra && (regra.categorias || []).indexOf(cat) >= 0 && (regra.fora || []).indexOf(String(code)) < 0);
+  }
   function qtdTxt(q, unidade) { return q + " " + (unidade === "volumes" ? (q === 1 ? "volume" : "volumes") : (q === 1 ? "unidade" : "unidades")); }
-  return {grupo: grupo, fornecedor: fornecedor, grupoDaEncomenda: grupoDaEncomenda, encomendaPara: encomendaPara, juntar: juntar, qtdTxt: qtdTxt};
+  return {naMaquina: naMaquina, grupo: grupo, fornecedor: fornecedor, grupoDaEncomenda: grupoDaEncomenda, encomendaPara: encomendaPara, juntar: juntar, qtdTxt: qtdTxt};
 })();
 if (typeof module !== "undefined") module.exports = TABACO;
 if (typeof globalThis !== "undefined") globalThis.TABACO = TABACO;

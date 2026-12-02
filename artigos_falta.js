@@ -177,6 +177,7 @@ async function sugFornecedores() {
   if (SUG.forn && tab.length) {
     var pr = await sb.from("products").select("repsol_code,category").in("repsol_code", tab);
     (pr.data || []).forEach(function (x) {
+      if (window.tabpMaquina && tabpMaquina(x.repsol_code)) return;   // tabaco da máquina: não é da Adelaide nem da Logista
       var re = FORN.fornTabaco(x.category), f = re && SUG.forn.find(function (y) { return y.ativo !== false && re.test(y.nome); });
       if (f) SUG.pref[x.repsol_code] = f.id;
     });
@@ -256,7 +257,7 @@ function sugDesenhar() {
               (SUG.forn ? sugFornSelect(i) : "") + "<span class='sugBts'>" + (i.decisao === "nao" ? "<span class='sugNao'>✋ Fica de fora</span>" : "") +
               "<button class='btn az' data-dec='encomendar' data-item='" + i.id + "' title='Adicionar à lista de compras'>＋ Lista</button>" +
               (i.decisao !== "nao" ? "<button class='btn' data-dec='nao' data-item='" + i.id + "'>Não</button>" : "") + "</span>";
-            return "<div class='sugArt'><div class='sugNome'><b>" + esc(i.nome) + "</b><span class='mut f13'>" + (i.poscode ? "CBOS " + esc(i.poscode) : "escrito à mão, sem código") + (tforn ? " · <span class='sugForTab'>" + esc(tforn) + "</span>" : "") + "</span>" +
+            return "<div class='sugArt'><div class='sugNome'><b>" + esc(i.nome) + "</b><span class='mut f13'>" + (i.poscode ? "CBOS " + esc(i.poscode) : "escrito à mão, sem código") + (tforn ? " · <span class='sugForTab'>" + esc(tforn) + "</span>" : i.poscode && window.tabpMaquina && tabpMaquina(i.poscode) ? " · <span class='sugForTab'>🎰 máquina</span>" : "") + "</span>" +
               (dup ? "<span class='sugDup'>⚠️ Também noutra lista desse dia</span>" : "") + "</div><div class='sugCtl'>" + ctl + "</div></div>";
           }).join("") + "</div>";
       }).join("") + (vista ? "<div class='sugFim'>" + vista.replace("id='sugVista'", "id='sugVista2'") + "</div>" : "") + sugEnviarHtml(s) + "</section>";
