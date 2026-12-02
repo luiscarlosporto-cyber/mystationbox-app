@@ -729,3 +729,21 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .recOrig{display:inline-block;font-size:11px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:2px}
 .recOrig.cbos{background:#E8F0FE;color:#1A4FB8}
 .recOrig.mao{background:#FFF4E5;color:#9A4A00}
+/* Compras sugeridas sem tabela (02/12/2026): listas em cartões por cima, artigos por família */
+.sugListas{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:12px 0}
+.sugLst{flex:0 0 auto;display:grid;gap:2px;text-align:left;min-width:190px;max-width:260px;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:14px;padding:9px 12px;font:inherit;cursor:pointer}
+.sugLst.on{border:2px solid var(--laranja);box-shadow:0 2px 8px rgba(16,40,80,.08)}
+.sugLista{margin:0}.sugCab{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start}
+.sugConta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;font-size:14px}
+.sugNota{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg2,#F1F5FA)}
+.sugFam{margin-top:12px;border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.sugFamCab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--bg2,#F4F7FB);padding:8px 12px}
+.sugTodos{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sugArt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;border-top:1px solid var(--bd)}
+.sugNome{flex:1 1 240px;min-width:0;display:grid;gap:1px}.sugNome b{overflow-wrap:anywhere}
+.sugDup{font-size:13px;color:#92400E;font-weight:600}
+.sugCtl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+.sugBts{display:flex;gap:6px;align-items:center}.sugCtl .btn,.sugTodos .btn{min-height:40px;white-space:nowrap}
+.sugFim{margin-top:14px;display:flex;justify-content:flex-end}
+@media(max-width:700px){.sugNome{flex-basis:100%}.sugCtl{flex:1 1 100%;justify-content:stretch}.sugCtl .sugForn{flex:1;max-width:none}
+  .sugTodos{flex:1 1 100%}.sugTodos .sugForn{flex:1;max-width:none}.sugFim .btn{width:100%}.sugCab #sugVista{display:none}.sugCtl .sugPre{display:none}}
