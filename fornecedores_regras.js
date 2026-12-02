@@ -15,9 +15,10 @@ var FORN = (function () {
     return d.length >= 11 && d.length <= 15 ? d : "";
   }
   function qtdTxt(q) { return String(Math.round(Number(q) * 100) / 100).replace(".", ","); }
-  function mensagem(loja, itens, nota, empresa) {
+  /* numero (02/12/2026): a nota de encomenda N.º, também por WhatsApp e SMS */
+  function mensagem(loja, itens, nota, empresa, numero) {
     var e = empresa ? empresa.nome + "\n" + empresa.estacao + "\nNIF " + empresa.nif + "\n\n" : "";
-    return "Bom dia,\n\n" + e + "Pedido para a Repsol " + loja + ":\n" + itens.map(function (i) { return "- " + (i.qtd ? qtdTxt(i.qtd) + " " + (i.unidade || "un.") + " " : "") + i.nome + (i.poscode ? " (" + i.poscode + ")" : ""); }).join("\n") +
+    return "Bom dia,\n\n" + (numero ? "Nota de encomenda N.º " + numero + "\n\n" : "") + e + "Pedido para a Repsol " + loja + ":\n" + itens.map(function (i) { return "- " + (i.qtd ? qtdTxt(i.qtd) + " " + (i.unidade || "un.") + " " : "") + i.nome + (i.poscode ? " (" + i.poscode + ")" : ""); }).join("\n") +
       (nota ? "\n\n" + nota : "") + "\n\nObrigado.";
   }
   /* {url, rotulo} conforme a forma de envio do fornecedor; null se faltar o contacto */

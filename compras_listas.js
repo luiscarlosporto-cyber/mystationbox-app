@@ -54,8 +54,10 @@ function lcfDesenhar() {
   var forn = function (id) { return LCF.F.find(function (f) { return f.id === id; }) || {nome: "?"}; };
   var dt = function (t) { return t ? new Date(t).toLocaleString("pt-PT", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : ""; };
   var h = "<section class='card p14'><div class='lcf-topo'><h2 class='m0'>🧾 Lista compras por fornecedor · " + esc(est.short_name || EST) + "</h2><div class='bar'>" +
-    "<button class='btn" + (LCF.enviadas ? "" : " p") + "' data-ver='0'>Por enviar</button><button class='btn" + (LCF.enviadas ? " p" : "") + "' data-ver='1'>Enviadas</button></div></div>" +
-    "<p class='mut nota'>«Adicionar à lista» nas Compras sugeridas junta o artigo à lista do fornecedor escolhido. Acerte as quantidades e, quando decidir, «Validar e enviar»: abre o email ou o WhatsApp com o pedido escrito.</p>" +
+    "<button class='btn p' data-ver='0'>Por enviar</button><button class='btn' id='lcfIrEfn'>📦 Encomendas enviadas</button></div></div>" +
+    "<p class='mut nota'>«Adicionar à lista» nas Compras sugeridas junta o artigo à lista do fornecedor escolhido; também pode começar uma lista aqui e acrescentar artigos à mão. Acerte as quantidades e, quando decidir, «Validar e enviar»: cada envio fica com o número da encomenda e passa para Encomendas a fornecedores.</p>" +
+    /* 02/12/2026 (dono: «na lista devo poder editar e acrescentar manualmente»): começar uma lista sem passar pelas sugeridas */
+    "<div class='lcf-nova'><select id='lcfNovaF' aria-label='Fornecedor'><option value=''>— fornecedor —</option>" + LCF.F.filter(function (f) { return f.ativo !== false; }).map(function (f) { return "<option value='" + f.id + "'>" + esc(f.nome) + "</option>"; }).join("") + "</select><button class='btn' id='lcfNova'>＋ Nova lista</button></div>" +
     (LCF.msg ? "<p class='" + (LCF.msg.ok ? "ok" : "bad") + "'>" + esc(LCF.msg.t) + "</p>" : "") + "</section>";
   if (!LCF.L.length) h += "<section class='card p14 mut'>" + (LCF.enviadas ? "Ainda não enviou nenhuma lista." : "Não há listas por enviar. Em Compras → Sugeridas, escolha o fornecedor e carregue em «Adicionar à lista».") + "</section>";
   h += LCF.L.map(function (l) {
@@ -67,13 +69,14 @@ function lcfDesenhar() {
       (aberta && l.email_erro ? "<div class='bad f13'>⚠ O último envio falhou: " + esc(l.email_erro) + "</div>" : "") + "</div>" +
       (aberta ? (lig ? "<button class='btn p' data-env='" + l.id + "'>✔ Validar e enviar · " + FORN.ENVIO[f.envio || "email"] + "</button>" : "<span class='mut f13'>Sem " + (f.envio === "whatsapp" || f.envio === "sms" ? "número de telemóvel" : f.envio === "email" ? "email" : "contacto") + ": acrescente em Lista de fornecedores</span>") : "") + "</div>" +
       "<div class='lcf-itens'>" + I.map(function (i) {
-        return "<div class='lcf-i'><div><b>" + esc(i.nome) + "</b>" + (i.poscode ? " <span class='mut f13'>" + esc(i.poscode) + "</span>" : "") + "</div>" +
+        return "<div class='lcf-i'><div class='lcf-nm'>" + (aberta ? "<input class='lcf-n' maxlength='200' value='" + esc(i.nome) + "' data-nm='" + i.id + "' aria-label='Nome do artigo'>" : "<b>" + esc(i.nome) + "</b>") + (i.poscode ? " <span class='mut f13'>" + esc(i.poscode) + "</span>" : "") + "</div>" +
           (aberta ? "<input class='lcf-q' type='number' min='0.01' step='any' inputmode='decimal' value='" + Number(i.qtd) + "' data-q='" + i.id + "' aria-label='Quantidade de " + esc(i.nome) + "'>" +
             "<select class='lcf-u' data-u='" + i.id + "' aria-label='Unidade'>" + LCF_UNID.map(function (u) { return "<option" + (u === i.unidade ? " selected" : "") + ">" + u + "</option>"; }).join("") + "</select>" +
             "<button class='lk' data-tirar='" + i.id + "' aria-label='Tirar " + esc(i.nome) + "'>Tirar</button>"
             : "<span>" + FORN.qtdTxt(i.qtd) + " " + esc(i.unidade) + "</span>") + "</div>";
       }).join("") + "</div>" +
-      (aberta ? "<div class='lcf-mais'><input class='lcf-nn' maxlength='200' placeholder='Acrescentar artigo à mão' data-nn='" + l.id + "'><button class='btn' data-add='" + l.id + "'>+ Acrescentar</button></div>" +
+      (aberta ? "<div class='lcf-mais'><input class='lcf-nn' maxlength='200' placeholder='Artigo a acrescentar à mão' data-nn='" + l.id + "'><input class='lcf-nq' type='number' min='0.01' step='any' inputmode='decimal' value='1' data-nq='" + l.id + "' aria-label='Quantidade'>" +
+        "<select class='lcf-u' data-nu='" + l.id + "' aria-label='Unidade'>" + LCF_UNID.map(function (u) { return "<option>" + u + "</option>"; }).join("") + "</select><button class='btn' data-add='" + l.id + "'>+ Acrescentar</button></div>" +
         "<label class='fC mt8'><span>Nota para o fornecedor (opcional)</span><input class='lcf-nota' maxlength='1000' data-nota='" + l.id + "' value='" + esc(l.nota || "") + "' placeholder='ex.: entregar até sexta'></label>"
         : (l.nota ? "<p class='mut f13 mt6'>Nota: «" + esc(l.nota) + "»</p>" : "")) + "</section>";
   }).join("");
@@ -86,10 +89,22 @@ function lcfDesenhar() {
   box.querySelectorAll("[data-tirar]").forEach(function (b) { b.onclick = async function () { var id = +b.dataset.tirar; if (await upd("msb_compras_itens", id, {tirado_em: new Date().toISOString(), tirado_por: EU.id})) { item(id).tirado_em = new Date().toISOString(); lcfDesenhar(); } }; });
   box.querySelectorAll("[data-nota]").forEach(function (x) { x.onchange = async function () { var l = LCF.L.find(function (y) { return y.id === +x.dataset.nota; }); if (await upd("msb_compras_listas", l.id, {nota: x.value.trim() || null})) { l.nota = x.value.trim() || null; lcfDesenhar(); } }; });
   box.querySelectorAll("[data-add]").forEach(function (b) { b.onclick = async function () {
-    var inp = box.querySelector("[data-nn='" + b.dataset.add + "']"), nome = (inp.value || "").trim(); if (!nome) return;
-    var r = await sb.from("msb_compras_itens").insert({lista_id: +b.dataset.add, estacao: EST, nome: nome.toUpperCase(), qtd: 1}); if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); }
+    var inp = box.querySelector("[data-nn='" + b.dataset.add + "']"), nome = (inp.value || "").trim(); if (!nome) return inp.focus();
+    var qn = Number(String((box.querySelector("[data-nq='" + b.dataset.add + "']") || {}).value || "1").replace(",", ".")), un = (box.querySelector("[data-nu='" + b.dataset.add + "']") || {}).value || "un.";
+    var r = await sb.from("msb_compras_itens").insert({lista_id: +b.dataset.add, estacao: EST, nome: nome.toUpperCase(), qtd: qn > 0 ? qn : 1, unidade: un}); if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); }
     carregarListasForn(); }; });
   box.querySelectorAll("[data-env]").forEach(function (b) { b.onclick = function () { lcfEnviar(+b.dataset.env, loja); }; });
+  box.querySelectorAll("[data-nm]").forEach(function (x) { x.onchange = async function () { var v = x.value.trim().toUpperCase(), it = item(+x.dataset.nm); if (!v) { x.value = it.nome; return; } if (await upd("msb_compras_itens", it.id, {nome: v})) { it.nome = v; x.value = v; } }; });
+  box.querySelectorAll(".lcf-nn").forEach(function (x) { x.onkeydown = function (e) { if (e.key === "Enter") box.querySelector("[data-add='" + x.dataset.nn + "']").click(); }; });
+  if ($("#lcfIrEfn")) $("#lcfIrEfn").onclick = function () { ir("efn"); };
+  if ($("#lcfNova")) $("#lcfNova").onclick = async function () {
+    var fid = +$("#lcfNovaF").value; if (!fid) { LCF.msg = {ok: false, t: "Escolha o fornecedor da lista nova."}; return lcfDesenhar(); }
+    var ja = LCF.L.find(function (l) { return l.fornecedor_id === fid && l.estado === "aberta"; });
+    if (!ja) { var r = await sb.from("msb_compras_listas").insert({estacao: EST, fornecedor_id: fid}); if (r.error && !/duplicate|23505/i.test(falhou(r.error) + (r.error.code || ""))) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); } }
+    LCF.msg = {ok: true, t: (ja ? "Já havia uma lista aberta de " : "Lista nova de ") + (LCF.F.find(function (f) { return f.id === fid; }) || {}).nome + ": acrescente os artigos."};
+    await carregarListasForn(); var c = $("#lcfCorpo [data-nn]"); var alvo = [].slice.call(document.querySelectorAll("#lcfCorpo .lcf-l")).find(function (s) { return LCF.L.some(function (l) { return l.id === +s.dataset.l && l.fornecedor_id === fid; }); });
+    if (alvo) { alvo.scrollIntoView({behavior: "smooth", block: "center"}); var n = alvo.querySelector(".lcf-nn"); if (n) setTimeout(function () { n.focus(); }, 300); }
+  };
 }
 
 /* Validar e enviar: abre já o email/WhatsApp (tem de ser no toque, senão o navegador bloqueia) e depois fecha a lista */
@@ -100,10 +115,14 @@ async function lcfEnviar(id, loja) {
   if ((f.envio || "email") === "email" && window.ENCOMENDA) return lcfNotaEmail(l, f, I);
   // pergunta do navegador de propósito: a janela do WhatsApp/email tem de abrir no mesmo toque, senão o navegador bloqueia-a
   if (!window.confirm("Validar e enviar a lista de " + f.nome + " (" + I.length + (I.length === 1 ? " artigo" : " artigos") + ")?\n\nAbre o " + (f.envio === "whatsapp" ? "WhatsApp" : "email") + " com o pedido escrito; depois de enviada, a lista não muda.")) return;
-  var lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota, f.dados_empresa ? FORN.EMPRESA[EST] : null));
-  if (lig) { if (/^https:/.test(lig.url)) window.open(lig.url, "_blank", "noopener"); else location.href = lig.url; }
-  var r = await sb.from("msb_compras_listas").update({estado: "enviada", enviada_em: new Date().toISOString(), enviada_por: EU.id, canal: f.envio || "email"}).eq("id", id).eq("estado", "aberta");
-  LCF.msg = r.error ? {ok: false, t: falhou(r.error)} : {ok: true, t: "Lista de " + f.nome + " validada e enviada. A próxima começa vazia."};
+  var w = f.envio === "whatsapp" ? window.open("", "_blank") : null;   // aberta já no toque; o endereço vem depois do número
+  var num = await lcfNumerar(l);
+  if (!num) { if (w) w.close(); LCF.msg = {ok: false, t: "Não foi possível dar número à encomenda. Tente de novo."}; return lcfDesenhar(); }
+  var lig = FORN.ligacao(f, "Nota de encomenda N.º " + num + " · " + loja, FORN.mensagem(loja, I, l.nota, f.dados_empresa ? FORN.EMPRESA[EST] : null, num));
+  if (lig) { if (w) w.location = lig.url; else if (/^https:/.test(lig.url)) window.open(lig.url, "_blank", "noopener"); else location.href = lig.url; }
+  var canal = {email: 1, whatsapp: 1, sms: 1, telefone: 1}[f.envio || "email"] ? (f.envio || "email") : "outro";
+  var r = await sb.from("msb_compras_listas").update({estado: "enviada", enviada_em: new Date().toISOString(), enviada_por: EU.id, canal: canal}).eq("id", id).eq("estado", "aberta");
+  LCF.msg = r.error ? {ok: false, t: falhou(r.error)} : {ok: true, t: "Encomenda N.º " + num + " a " + f.nome + " enviada. Está em Encomendas a fornecedores; a próxima lista começa vazia."};
   carregarListasForn();
 }
 
@@ -130,4 +149,19 @@ function lcfNotaEmail(l, f, I) {
     } catch (e) { b.disabled = false; m.textContent = "✖ " + falhou(e); carregarListasForn(); }
   };
   dl.showModal();
+}
+
+/* número da encomenda (02/12/2026) para os envios por WhatsApp, SMS ou telefone; o email numera na Edge Function.
+   Guarda-se na lista ainda aberta; o índice único por estação evita dois iguais (tenta o seguinte). */
+async function lcfNumerar(l) {
+  if (l.numero) return l.numero;
+  var ano = new Date().toLocaleDateString("en-CA", {timeZone: "Europe/Lisbon"}).slice(0, 4);
+  for (var t = 0; t < 5; t++) {
+    var c = await sb.from("msb_compras_listas").select("id", {count: "exact", head: true}).eq("estacao", EST).like("numero", "%-" + ano + "-%");
+    if (c.error) return null;
+    var n = ENCOMENDA.numero(EST, +ano, (c.count || 0) + 1 + t);
+    var r = await sb.from("msb_compras_listas").update({numero: n}).eq("id", l.id).eq("estado", "aberta").is("numero", null);
+    if (!r.error) { l.numero = n; return n; }
+  }
+  return null;
 }
