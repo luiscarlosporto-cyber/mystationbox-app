@@ -31,7 +31,7 @@ async function carregarListasForn() {
   box.innerHTML = "<div class='card p14 mut'>A carregar…</div>";
   try {
     var q = await Promise.all([
-      sb.from("msb_compras_listas").select("id,fornecedor_id,estado,nota,criada_em,enviada_em,canal,msb_compras_itens(id,poscode,nome,qtd,unidade,origem_item,criado_em,tirado_em)")
+      sb.from("msb_compras_listas").select("id,fornecedor_id,estado,nota,criada_em,enviada_em,canal,numero,email_para,email_erro,msb_compras_itens(id,poscode,nome,qtd,unidade,origem_item,criado_em,tirado_em)")
         .eq("estacao", EST).eq("estado", LCF.enviadas ? "enviada" : "aberta").order(LCF.enviadas ? "enviada_em" : "criada_em", {ascending: !LCF.enviadas}).limit(40),
       sb.from("msb_fornecedores").select("id,nome,produtos,envio,email,whatsapp,contacto,ligacao,dados_empresa").eq("estacao", EST)
     ]);
@@ -62,7 +62,9 @@ function lcfDesenhar() {
     var f = forn(l.fornecedor_id), I = (l.msb_compras_itens || []).filter(function (i) { return !i.tirado_em; }).sort(function (a, b) { return a.id - b.id; });
     var aberta = l.estado === "aberta", lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota, f.dados_empresa ? FORN.EMPRESA[EST] : null));
     return "<section class='card p14 lcf-l' data-l='" + l.id + "'><div class='lcf-topo'><div><h3 class='m0'>" + esc(f.nome) + "</h3><div class='mut f13'>" + I.length + (I.length === 1 ? " artigo" : " artigos") +
-      (aberta ? " · aberta desde " + dt(l.criada_em) : " · enviada " + dt(l.enviada_em) + (l.canal ? " por " + FORN.ENVIO[l.canal] : "")) + "</div></div>" +
+      (aberta ? " · aberta desde " + dt(l.criada_em) : " · enviada " + dt(l.enviada_em) + (l.canal ? " por " + FORN.ENVIO[l.canal] : "")) +
+      (l.numero && !aberta ? " · <b>Nota N.º " + esc(l.numero) + "</b>" + (l.email_para ? " para " + esc(l.email_para) : "") : "") + "</div>" +
+      (aberta && l.email_erro ? "<div class='bad f13'>⚠ O último envio falhou: " + esc(l.email_erro) + "</div>" : "") + "</div>" +
       (aberta ? (lig ? "<button class='btn p' data-env='" + l.id + "'>✔ Validar e enviar · " + FORN.ENVIO[f.envio || "email"] + "</button>" : "<span class='mut f13'>Sem " + (f.envio === "whatsapp" || f.envio === "sms" ? "número de telemóvel" : f.envio === "email" ? "email" : "contacto") + ": acrescente em Lista de fornecedores</span>") : "") + "</div>" +
       "<div class='lcf-itens'>" + I.map(function (i) {
         return "<div class='lcf-i'><div><b>" + esc(i.nome) + "</b>" + (i.poscode ? " <span class='mut f13'>" + esc(i.poscode) + "</span>" : "") + "</div>" +
@@ -95,6 +97,7 @@ async function lcfEnviar(id, loja) {
   var l = LCF.L.find(function (x) { return x.id === id; }), f = LCF.F.find(function (x) { return x.id === l.fornecedor_id; }) || {};
   var I = (l.msb_compras_itens || []).filter(function (i) { return !i.tirado_em; });
   if (!I.length) { LCF.msg = {ok: false, t: "A lista de " + f.nome + " está vazia."}; return lcfDesenhar(); }
+  if ((f.envio || "email") === "email" && window.ENCOMENDA) return lcfNotaEmail(l, f, I);
   // pergunta do navegador de propósito: a janela do WhatsApp/email tem de abrir no mesmo toque, senão o navegador bloqueia-a
   if (!window.confirm("Validar e enviar a lista de " + f.nome + " (" + I.length + (I.length === 1 ? " artigo" : " artigos") + ")?\n\nAbre o " + (f.envio === "whatsapp" ? "WhatsApp" : "email") + " com o pedido escrito; depois de enviada, a lista não muda.")) return;
   var lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota, f.dados_empresa ? FORN.EMPRESA[EST] : null));
@@ -102,4 +105,29 @@ async function lcfEnviar(id, loja) {
   var r = await sb.from("msb_compras_listas").update({estado: "enviada", enviada_em: new Date().toISOString(), enviada_por: EU.id, canal: f.envio || "email"}).eq("id", id).eq("estado", "aberta");
   LCF.msg = r.error ? {ok: false, t: falhou(r.error)} : {ok: true, t: "Lista de " + f.nome + " validada e enviada. A próxima começa vazia."};
   carregarListasForn();
+}
+
+/* Nota de encomenda por email (dono, 02/12/2026): mostra a nota como o fornecedor a recebe e, ao «Enviar», a Edge Function
+   msb-encomenda-email envia-a do Gmail da estação, com tabela e PDF em anexo, cópia para o dono; o número dá-se ao enviar. */
+function lcfNotaEmail(l, f, I) {
+  var hoje = new Date().toLocaleDateString("en-CA", {timeZone: "Europe/Lisbon"});
+  var d = {numero: l.numero || "(dado ao enviar)", data: hoje, empresa: ENCOMENDA.EMPRESA[EST], loja: ENCOMENDA.LOJA[EST] || EST, fornecedor: f.nome, itens: I.slice().sort(function (a, b) { return a.id - b.id; }), nota: l.nota, assinatura: ENCOMENDA.ASSINATURA};
+  var dl = document.createElement("dialog"); dl.className = "avDlg"; document.body.appendChild(dl);
+  dl.innerHTML = "<div class='avDlg-cab'><b>Nota de encomenda · " + esc(f.nome) + "</b><button class='np-x' aria-label='Fechar'>✕</button></div><div class='avDlg-corpo'>" +
+    "<p class='mut f13 m0'>Para <b>" + esc(f.email) + "</b> · cópia para si · com o PDF em anexo. Assunto: «" + esc(ENCOMENDA.assunto(d)) + "»</p>" +
+    "<iframe class='lcf-prev' title='Nota de encomenda' sandbox></iframe>" +
+    "<div class='bar'><button class='btn p' id='lcfMandar'>📧 Enviar nota de encomenda</button><button class='btn' id='lcfNao'>Cancelar</button></div><p class='avMsg' id='lcfMsg' role='status'></p></div>";
+  dl.querySelector("iframe").srcdoc = ENCOMENDA.html(d);
+  var fechar = function () { dl.close(); dl.remove(); };
+  dl.querySelector(".np-x").onclick = fechar; dl.querySelector("#lcfNao").onclick = fechar;
+  dl.querySelector("#lcfMandar").onclick = async function () {
+    var b = this, m = dl.querySelector("#lcfMsg"); b.disabled = true; m.textContent = "A enviar…";
+    try {
+      var r = await sb.functions.invoke("msb-encomenda-email", {body: {lista_id: l.id}});
+      var o = r.data || {}; if (r.error && r.error.context && r.error.context.json) { try { o = await r.error.context.json(); } catch (e) {} }
+      if (!o.ok) throw new Error(o.erro || (r.error && r.error.message) || "O envio falhou.");
+      fechar(); LCF.msg = {ok: true, t: "✔ Nota de encomenda N.º " + o.numero + " enviada para " + o.para + (o.aviso ? ". " + o.aviso : ". A próxima lista começa vazia.")}; carregarListasForn();
+    } catch (e) { b.disabled = false; m.textContent = "✖ " + falhou(e); carregarListasForn(); }
+  };
+  dl.showModal();
 }

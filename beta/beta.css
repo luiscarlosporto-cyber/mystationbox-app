@@ -747,3 +747,5 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .sugFim{margin-top:14px;display:flex;justify-content:flex-end}
 @media(max-width:700px){.sugNome{flex-basis:100%}.sugCtl{flex:1 1 100%;justify-content:stretch}.sugCtl .sugForn{flex:1;max-width:none}
   .sugTodos{flex:1 1 100%}.sugTodos .sugForn{flex:1;max-width:none}.sugFim .btn{width:100%}.sugCab #sugVista{display:none}.sugCtl .sugPre{display:none}}
+/* Nota de encomenda: pré-visualização do email (02/12/2026) */
+.lcf-prev{width:100%;height:min(60vh,560px);border:1px solid var(--bd);border-radius:12px;background:#EEF1F5;margin:10px 0}
