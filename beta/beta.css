@@ -756,3 +756,7 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .efn-t td.efn-n{font-weight:700;color:var(--laranja);white-space:nowrap}.efn-esp{display:inline-block;color:#9A4A00;background:#FFF4E5;border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px;white-space:nowrap}
 .efn-t th,.efn-t td{text-align:left;vertical-align:top;white-space:normal}.efn-b{width:1%}.efn-b>*{display:block;width:100%;margin:0 0 4px;white-space:nowrap;text-align:left}.efn-t td .mut{overflow-wrap:anywhere}
 @media(max-width:700px){.efn-t thead{display:none}.efn-t,.efn-t tbody{display:block;width:100%}.efn-t tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--bd)}.efn-t td{border:0;padding:2px 0}.efn-t td.efn-b{grid-column:1/-1;width:auto;display:flex;gap:6px;flex-wrap:wrap}.efn-t td.efn-b>*{width:auto;margin:0}.efn-t td:nth-child(even){text-align:right}}
+/* Lista compras: sugestões do catálogo ao escrever (02/12/2026) */
+.lcf-sug{display:grid;margin-top:6px;border-radius:12px;overflow:hidden}.lcf-sug:empty{display:none}.lcf-sug{border:1px solid var(--bd)}
+.lcf-op{display:block;width:100%;text-align:left;padding:10px 12px;min-height:44px;border:0;border-top:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
+.lcf-op:first-child{border-top:0}.lcf-op:hover{background:var(--azul2)}.lcf-op0{padding:10px 12px}

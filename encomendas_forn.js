@@ -62,6 +62,7 @@ function efnDesenhar() {
         "<td>" + esc(via) + (l.email_para ? "<div class='mut f13'>" + esc(l.email_para) + "</div>" : "") + "</td>" +
         "<td>" + (l.recebida_em ? "<span class='sugNa'>✓ Recebida " + efnData(l.recebida_em).slice(0, 5) + "</span>" : "<span class='efn-esp'>⏳ Por chegar</span>") + "</td>" +
         "<td class='efn-b'><button class='mini' data-ver='" + l.id + "'>👁 Ver</button><button class='mini' data-pdf='" + l.id + "'>📄 PDF</button>" +
+        (efnPodePartilhar() ? "<button class='mini' data-part='" + l.id + "'>📤 Partilhar PDF</button>" : "") +
         (l.recebida_em ? "<button class='lk' data-desfaz='" + l.id + "'>desfazer</button>" : "<button class='mini az' data-rec='" + l.id + "'>✓ Recebida</button>") + "</td></tr>";
     }).join("") + "</tbody></table></div></section>";
   box.innerHTML = h;
@@ -72,6 +73,7 @@ function efnDesenhar() {
   var lista = function (id) { return EFN.L.find(function (l) { return l.id === +id; }); };
   box.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function () { efnVer(lista(b.dataset.ver)); }; });
   box.querySelectorAll("[data-pdf]").forEach(function (b) { b.onclick = function () { efnPdf(lista(b.dataset.pdf), b); }; });
+  box.querySelectorAll("[data-part]").forEach(function (b) { b.onclick = function () { efnPdf(lista(b.dataset.part), b, true); }; });
   box.querySelectorAll("[data-rec]").forEach(function (b) { b.onclick = function () { efnRecebida(lista(b.dataset.rec), true); }; });
   box.querySelectorAll("[data-desfaz]").forEach(function (b) { b.onclick = function () { if (window.confirm("Voltar a pôr esta encomenda como «por chegar»?")) efnRecebida(lista(b.dataset.desfaz), false); }; });
 }
@@ -84,10 +86,17 @@ function efnVer(l) {
   dl.querySelector(".np-x").onclick = function () { dl.close(); dl.remove(); };
   dl.showModal();
 }
-async function efnPdf(l, b) {
+/* 📤 Partilhar PDF (02/12/2026): no telemóvel, manda a nota em PDF para o WhatsApp do fornecedor (o mesmo layout do email) */
+function efnPodePartilhar() { try { return !!(navigator.canShare && navigator.canShare({files: [new File(["x"], "x.pdf", {type: "application/pdf"})]})); } catch (e) { return false; } }
+async function efnPdf(l, b, partilhar) {
   b.disabled = true;
   try {
     await carregarPdfLib(); var d = efnNota(l), bytes = await ENCOMENDA.pdf(window.PDFLib, d);
+    if (partilhar) {
+      var fx = new File([bytes], "Nota_de_encomenda_" + (l.numero || l.id) + ".pdf", {type: "application/pdf"});
+      try { await navigator.share({files: [fx], title: ENCOMENDA.assunto(d), text: ENCOMENDA.assunto(d)}); b.disabled = false; return; }
+      catch (e) { if (e && e.name === "AbortError") { b.disabled = false; return; } }   // sem partilha: descarrega
+    }
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"})); a.download = "Nota_de_encomenda_" + (l.numero || l.id) + ".pdf";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   } catch (e) { status(false, "⚠ " + falhou(e)); }

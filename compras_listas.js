@@ -75,8 +75,8 @@ function lcfDesenhar() {
             "<button class='lk' data-tirar='" + i.id + "' aria-label='Tirar " + esc(i.nome) + "'>Tirar</button>"
             : "<span>" + FORN.qtdTxt(i.qtd) + " " + esc(i.unidade) + "</span>") + "</div>";
       }).join("") + "</div>" +
-      (aberta ? "<div class='lcf-mais'><input class='lcf-nn' maxlength='200' placeholder='Artigo a acrescentar à mão' data-nn='" + l.id + "'><input class='lcf-nq' type='number' min='0.01' step='any' inputmode='decimal' value='1' data-nq='" + l.id + "' aria-label='Quantidade'>" +
-        "<select class='lcf-u' data-nu='" + l.id + "' aria-label='Unidade'>" + LCF_UNID.map(function (u) { return "<option>" + u + "</option>"; }).join("") + "</select><button class='btn' data-add='" + l.id + "'>+ Acrescentar</button></div>" +
+      (aberta ? "<div class='lcf-mais'><input class='lcf-nn' maxlength='200' placeholder='Escreva o nome ou o código do artigo' autocomplete='off' data-nn='" + l.id + "'><input class='lcf-nq' type='number' min='0.01' step='any' inputmode='decimal' value='1' data-nq='" + l.id + "' aria-label='Quantidade'>" +
+        "<select class='lcf-u' data-nu='" + l.id + "' aria-label='Unidade'>" + LCF_UNID.map(function (u) { return "<option>" + u + "</option>"; }).join("") + "</select><button class='btn' data-add='" + l.id + "'>+ Acrescentar</button></div>" + "<div class='lcf-sug' data-sug='" + l.id + "'></div>" +
         "<label class='fC mt8'><span>Nota para o fornecedor (opcional)</span><input class='lcf-nota' maxlength='1000' data-nota='" + l.id + "' value='" + esc(l.nota || "") + "' placeholder='ex.: entregar até sexta'></label>"
         : (l.nota ? "<p class='mut f13 mt6'>Nota: «" + esc(l.nota) + "»</p>" : "")) + "</section>";
   }).join("");
@@ -91,12 +91,15 @@ function lcfDesenhar() {
   box.querySelectorAll("[data-add]").forEach(function (b) { b.onclick = async function () {
     var inp = box.querySelector("[data-nn='" + b.dataset.add + "']"), nome = (inp.value || "").trim(); if (!nome) return inp.focus();
     var qn = Number(String((box.querySelector("[data-nq='" + b.dataset.add + "']") || {}).value || "1").replace(",", ".")), un = (box.querySelector("[data-nu='" + b.dataset.add + "']") || {}).value || "un.";
-    var r = await sb.from("msb_compras_itens").insert({lista_id: +b.dataset.add, estacao: EST, nome: nome.toUpperCase(), qtd: qn > 0 ? qn : 1, unidade: un}).select("id,poscode,nome,qtd,unidade,tirado_em").single(); if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); }
+    var r = await sb.from("msb_compras_itens").insert({lista_id: +b.dataset.add, estacao: EST, poscode: inp.dataset.pos && inp.dataset.nomePos === nome ? inp.dataset.pos : null, nome: nome.toUpperCase(), qtd: qn > 0 ? qn : 1, unidade: un}).select("id,poscode,nome,qtd,unidade,tirado_em").single(); if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); }
     var lst = LCF.L.find(function (l) { return l.id === +b.dataset.add; }); if (lst) { (lst.msb_compras_itens = lst.msb_compras_itens || []).push(r.data); await lcfAcompanhar(lst); }
     carregarListasForn(); }; });
   box.querySelectorAll("[data-env]").forEach(function (b) { b.onclick = function () { lcfEnviar(+b.dataset.env, loja); }; });
   box.querySelectorAll("[data-nm]").forEach(function (x) { x.onchange = async function () { var v = x.value.trim().toUpperCase(), it = item(+x.dataset.nm); if (!v) { x.value = it.nome; return; } if (await upd("msb_compras_itens", it.id, {nome: v})) { it.nome = v; x.value = v; } }; });
-  box.querySelectorAll(".lcf-nn").forEach(function (x) { x.onkeydown = function (e) { if (e.key === "Enter") box.querySelector("[data-add='" + x.dataset.nn + "']").click(); }; });
+  box.querySelectorAll(".lcf-nn").forEach(function (x) {
+    x.onkeydown = function (e) { if (e.key === "Enter") box.querySelector("[data-add='" + x.dataset.nn + "']").click(); else if (e.key === "Escape") lcfSugLimpar(x.dataset.nn); };
+    x.oninput = function () { delete x.dataset.pos; clearTimeout(LCF.tSug); LCF.tSug = setTimeout(function () { lcfSugerir(x); }, 250); };
+  });
   if ($("#lcfIrEfn")) $("#lcfIrEfn").onclick = function () { ir("efn"); };
   if ($("#lcfNova")) $("#lcfNova").onclick = async function () {
     var fid = +$("#lcfNovaF").value; if (!fid) { LCF.msg = {ok: false, t: "Escolha o fornecedor da lista nova."}; return lcfDesenhar(); }
@@ -119,7 +122,10 @@ async function lcfEnviar(id, loja) {
   var w = f.envio === "whatsapp" ? window.open("", "_blank") : null;   // aberta já no toque; o endereço vem depois do número
   var num = await lcfNumerar(l);
   if (!num) { if (w) w.close(); LCF.msg = {ok: false, t: "Não foi possível dar número à encomenda. Tente de novo."}; return lcfDesenhar(); }
-  var lig = FORN.ligacao(f, "Nota de encomenda N.º " + num + " · " + loja, FORN.mensagem(loja, I, l.nota, f.dados_empresa ? FORN.EMPRESA[EST] : null, num));
+  /* 02/12/2026 (dono: «email, mensagem ou WhatsApp, sempre o mesmo layout»): o mesmo texto da nota de encomenda do email */
+  var d = {numero: num, data: new Date().toLocaleDateString("en-CA", {timeZone: "Europe/Lisbon"}), empresa: ENCOMENDA.EMPRESA[EST], loja: ENCOMENDA.LOJA[EST] || loja, fornecedor: f.nome,
+    itens: I.slice().sort(function (a, b) { return a.id - b.id; }), nota: l.nota, assinatura: ENCOMENDA.ASSINATURA};
+  var lig = FORN.ligacao(f, ENCOMENDA.assunto(d), ENCOMENDA.texto(d));
   if (lig) { if (w) w.location = lig.url; else if (/^https:/.test(lig.url)) window.open(lig.url, "_blank", "noopener"); else location.href = lig.url; }
   var canal = {email: 1, whatsapp: 1, sms: 1, telefone: 1}[f.envio || "email"] ? (f.envio || "email") : "outro";
   var r = await sb.from("msb_compras_listas").update({estado: "enviada", enviada_em: new Date().toISOString(), enviada_por: EU.id, canal: canal}).eq("id", id).eq("estado", "aberta");
@@ -183,4 +189,22 @@ async function lcfAcompanhar(l) {
   }
   if (mudou) LCF.msg = {ok: true, t: "Acrescentado com o café, como sempre na " + f.nome + ": " + faltam.map(function (j) { return FORN.qtdTxt(j.qtd) + " " + j.unidade + " " + j.nome.toLowerCase(); }).join(", ") + "."};
   return mudou;
+}
+
+/* Sugestões do catálogo da estação ao escrever o artigo à mão (dono, 02/12/2026); a mesma pesquisa da lista de faltas.
+   Escolher uma sugestão põe o nome do catálogo e guarda o código CBOS; o que não estiver no catálogo entra como texto. */
+function lcfSugLimpar(id) { var c = document.querySelector("#lcfCorpo [data-sug='" + id + "']"); if (c) c.innerHTML = ""; }
+async function lcfSugerir(inp) {
+  var id = inp.dataset.nn, t = inp.value.trim(), caixa = document.querySelector("#lcfCorpo [data-sug='" + id + "']"), n = (LCF.nSug = (LCF.nSug || 0) + 1);
+  if (!caixa) return;
+  if (t.length < 2) { caixa.innerHTML = ""; return; }
+  var r = await sb.rpc("msb_artigos_pesquisar", {p_estacao: EST, p_texto: t});
+  if (n !== LCF.nSug) return;
+  if (r.error) { caixa.innerHTML = "<div class='bad f13 mt6'>" + esc(falhou(r.error)) + "</div>"; return; }
+  var L = (r.data || []).slice(0, 8);
+  caixa.innerHTML = L.length ? L.map(function (a, k) { return "<button type='button' class='lcf-op' data-k='" + k + "'><b>" + esc(a.nome) + "</b> <span class='mut f13'>" + esc(a.poscode || "") + "</span></button>"; }).join("")
+    : "<div class='mut f13 lcf-op0'>Não está no catálogo da estação: entra como texto.</div>";
+  caixa.querySelectorAll(".lcf-op").forEach(function (b) { b.onclick = function () {
+    var a = L[+b.dataset.k]; inp.value = a.nome; inp.dataset.pos = a.poscode || ""; inp.dataset.nomePos = a.nome; caixa.innerHTML = "";
+    var q = document.querySelector("#lcfCorpo [data-nq='" + id + "']"); if (q) { q.focus(); q.select(); } }; });
 }
