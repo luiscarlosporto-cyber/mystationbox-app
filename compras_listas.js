@@ -98,7 +98,7 @@ function lcfDesenhar() {
     carregarListasForn(); }; });
   box.querySelectorAll("[data-env]").forEach(function (b) { b.onclick = function () { lcfEnviar(+b.dataset.env, loja); }; });
   box.querySelectorAll("[data-apagar]").forEach(function (b) { b.onclick = function () { lcfApagar(+b.dataset.apagar); }; });
-  box.querySelectorAll("[data-nm]").forEach(function (x) { x.onchange = async function () { var v = x.value.trim().toUpperCase(), it = item(+x.dataset.nm); if (!v) { x.value = it.nome; return; } if (await upd("msb_compras_itens", it.id, {nome: v})) { it.nome = v; x.value = v; } }; });
+  box.querySelectorAll("[data-nm]").forEach(function (x) { x.onchange = async function () { var v = x.value.trim().toUpperCase(), it = item(+x.dataset.nm); if (!v) { x.value = it.nome; return; } if (await upd("msb_compras_itens", it.id, {nome: v})) { it.nome = v; x.value = v; if (await lcfAcompanhar(lcfDaLista(it.id))) carregarListasForn(); } }; });
   box.querySelectorAll(".lcf-nn").forEach(function (x) {
     x.onkeydown = function (e) { if (e.key === "Enter") box.querySelector("[data-add='" + x.dataset.nn + "']").click(); else if (e.key === "Escape") lcfSugLimpar(x.dataset.nn); };
     x.oninput = function () { delete x.dataset.pos; clearTimeout(LCF.tSug); LCF.tSug = setTimeout(function () { lcfSugerir(x); }, 250); };
@@ -121,6 +121,7 @@ async function lcfEnviar(id, loja) {
   var l = LCF.L.find(function (x) { return x.id === id; }), f = LCF.F.find(function (x) { return x.id === l.fornecedor_id; }) || {};
   var I = (l.msb_compras_itens || []).filter(function (i) { return !i.tirado_em; });
   if (!I.length) { LCF.msg = {ok: false, t: "A lista de " + f.nome + " está vazia."}; return lcfDesenhar(); }
+  if (await lcfAcompanhar(l)) { LCF.msg.t += " Veja a lista e carregue outra vez em «Validar e enviar»."; return carregarListasForn(); }   // nunca sai sem o que vai sempre junto
   if ((f.envio || "email") === "email" && window.ENCOMENDA) return lcfNotaEmail(l, f, I);
   // pergunta do navegador de propósito: a janela do WhatsApp/email tem de abrir no mesmo toque, senão o navegador bloqueia-a
   if (!window.confirm("Validar e enviar a lista de " + f.nome + " (" + I.length + (I.length === 1 ? " artigo" : " artigos") + ")?\n\nAbre o " + (f.envio === "whatsapp" ? "WhatsApp" : "email") + " com o pedido escrito; depois de enviada, a lista não muda.")) return;
@@ -129,7 +130,7 @@ async function lcfEnviar(id, loja) {
   if (!num) { if (w) w.close(); LCF.msg = {ok: false, t: "Não foi possível dar número à encomenda. Tente de novo."}; return lcfDesenhar(); }
   /* 02/12/2026 (dono: «email, mensagem ou WhatsApp, sempre o mesmo layout»): o mesmo texto da nota de encomenda do email */
   var d = {numero: num, data: new Date().toLocaleDateString("en-CA", {timeZone: "Europe/Lisbon"}), empresa: ENCOMENDA.EMPRESA[EST], loja: ENCOMENDA.LOJA[EST] || loja, fornecedor: f.nome,
-    itens: I.slice().sort(function (a, b) { return a.id - b.id; }), nota: l.nota, assinatura: ENCOMENDA.ASSINATURA};
+    itens: ENCOMENDA.paraEnvio(f.nome, I.slice().sort(function (a, b) { return a.id - b.id; })), nota: l.nota, assinatura: ENCOMENDA.ASSINATURA};
   var lig = FORN.ligacao(f, ENCOMENDA.assunto(d), ENCOMENDA.texto(d));
   if (lig) { if (w) w.location = lig.url; else if (/^https:/.test(lig.url)) window.open(lig.url, "_blank", "noopener"); else location.href = lig.url; }
   var canal = {email: 1, whatsapp: 1, sms: 1, telefone: 1}[f.envio || "email"] ? (f.envio || "email") : "outro";
@@ -142,7 +143,7 @@ async function lcfEnviar(id, loja) {
    msb-encomenda-email envia-a do Gmail da estação, com tabela e PDF em anexo, cópia para o dono; o número dá-se ao enviar. */
 function lcfNotaEmail(l, f, I) {
   var hoje = new Date().toLocaleDateString("en-CA", {timeZone: "Europe/Lisbon"});
-  var d = {numero: l.numero || "(dado ao enviar)", data: hoje, empresa: ENCOMENDA.EMPRESA[EST], loja: ENCOMENDA.LOJA[EST] || EST, fornecedor: f.nome, itens: I.slice().sort(function (a, b) { return a.id - b.id; }), nota: l.nota, assinatura: ENCOMENDA.ASSINATURA};
+  var d = {numero: l.numero || "(dado ao enviar)", data: hoje, empresa: ENCOMENDA.EMPRESA[EST], loja: ENCOMENDA.LOJA[EST] || EST, fornecedor: f.nome, itens: ENCOMENDA.paraEnvio(f.nome, I.slice().sort(function (a, b) { return a.id - b.id; })), nota: l.nota, assinatura: ENCOMENDA.ASSINATURA};
   var dl = document.createElement("dialog"); dl.className = "avDlg"; document.body.appendChild(dl);
   dl.innerHTML = "<div class='avDlg-cab'><b>Nota de encomenda · " + esc(f.nome) + "</b><button class='np-x' aria-label='Fechar'>✕</button></div><div class='avDlg-corpo'>" +
     "<p class='mut f13 m0'>Para <b>" + esc(f.email) + "</b> · cópia para si · com o PDF em anexo. Assunto: «" + esc(ENCOMENDA.assunto(d)) + "»</p>" +

@@ -9,6 +9,15 @@ var ENCOMENDA = (function () {
   var EMPRESA = {sto: {nome: "Porto João & Nunes, Lda.", estacao: "Estação de Serviço Repsol Santo Tirso (E1344)", nif: "515786217"},
                  pnf: {nome: "Porto & Nunes, Lda.", estacao: "Estação de Serviço Repsol Penafiel Circular (E1346)", nif: "517959054"}};
   var LOJA = {sto: "Repsol Santo Tirso", pnf: "Repsol Penafiel Circular"}, ASSINATURA = "Luís Carlos";
+  /* nomes que o fornecedor usa, só no que lhe é enviado (dono, 02/12/2026: «na lista café, mas no email Café Gold»):
+   * na Delta, o café ao quilo vai como «CAFÉ GOLD». A lista da app fica como está. */
+  var NOMES = [{forn: /DELTA/i, artigo: /^\s*CAF[ÉE](\s|$)/i, unidade: "kg", nome: "CAFÉ GOLD"}];
+  function paraEnvio(fornNome, itens) {
+    return (itens || []).map(function (i) {
+      var r = NOMES.find(function (x) { return x.forn.test(fornNome || "") && (i.unidade || "") === x.unidade && x.artigo.test(i.nome || ""); });
+      return r ? Object.assign({}, i, {nome: r.nome}) : i;
+    });
+  }
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c]; }); }
   function qtdTxt(q) { var n = Number(q); return (Math.round(n * 100) / 100).toString().replace(".", ","); }
   /* «ST-2026-0014»: sigla da estação, ano e n.º de ordem das notas enviadas nesse ano */
@@ -82,7 +91,7 @@ var ENCOMENDA = (function () {
     doc.getPages().forEach(function (p, k) { p.drawText(safe("Nota de encomenda N.º " + d.numero + " · página " + (k + 1) + " de " + pag), {x: x0, y: 30, size: 8, font: F, color: cinz}); });
     return doc.save();
   }
-  return {EMPRESA: EMPRESA, LOJA: LOJA, ASSINATURA: ASSINATURA, numero: numero, assunto: assunto, html: html, texto: texto, pdf: pdf, totais: totais, qtdTxt: qtdTxt, dataPT: dataPT};
+  return {paraEnvio: paraEnvio, EMPRESA: EMPRESA, LOJA: LOJA, ASSINATURA: ASSINATURA, numero: numero, assunto: assunto, html: html, texto: texto, pdf: pdf, totais: totais, qtdTxt: qtdTxt, dataPT: dataPT};
 })();
 if (typeof module !== "undefined") module.exports = ENCOMENDA;
 if (typeof globalThis !== "undefined") globalThis.ENCOMENDA = ENCOMENDA;

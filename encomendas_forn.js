@@ -35,7 +35,7 @@ function efnItens(l) { return (l.msb_compras_itens || []).filter(function (i) { 
 function efnFornNome(id) { return (EFN.F.find(function (f) { return f.id === id; }) || {nome: "?"}).nome; }
 function efnNota(l) {
   return {numero: l.numero || "sem número", data: new Date(l.enviada_em).toLocaleDateString("en-CA", {timeZone: "Europe/Lisbon"}), empresa: ENCOMENDA.EMPRESA[EST], loja: ENCOMENDA.LOJA[EST] || EST,
-    fornecedor: efnFornNome(l.fornecedor_id), itens: efnItens(l), nota: l.nota, assinatura: ENCOMENDA.ASSINATURA};
+    fornecedor: efnFornNome(l.fornecedor_id), itens: ENCOMENDA.paraEnvio(efnFornNome(l.fornecedor_id), efnItens(l)), nota: l.nota, assinatura: ENCOMENDA.ASSINATURA};
 }
 function efnDesenhar() {
   var box = $("#efnCorpo"); if (!box || !EFN.L) return;
