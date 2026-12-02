@@ -59,9 +59,11 @@ function lcfDesenhar() {
     /* 02/12/2026 (dono: «na lista devo poder editar e acrescentar manualmente»): começar uma lista sem passar pelas sugeridas */
     "<div class='lcf-nova'><select id='lcfNovaF' aria-label='Fornecedor'><option value=''>— fornecedor —</option>" + LCF.F.filter(function (f) { return f.ativo !== false; }).map(function (f) { return "<option value='" + f.id + "'>" + esc(f.nome) + "</option>"; }).join("") + "</select><button class='btn' id='lcfNova'>＋ Nova lista</button></div>" +
     (LCF.msg ? "<p class='" + (LCF.msg.ok ? "ok" : "bad") + "'>" + esc(LCF.msg.t) + "</p>" : "") + "</section>";
-  if (!LCF.L.length) h += "<section class='card p14 mut'>" + (LCF.enviadas ? "Ainda não enviou nenhuma lista." : "Não há listas por enviar. Em Compras → Sugeridas, escolha o fornecedor e carregue em «Adicionar à lista».") + "</section>";
+  var visiveis = LCF.L.filter(function (l) { return l.estado !== "aberta" || (LCF.novas || {})[l.id] || (l.msb_compras_itens || []).some(function (i) { return !i.tirado_em; }); });
+  if (!visiveis.length) h += "<section class='card p14 mut'>" + (LCF.enviadas ? "Ainda não enviou nenhuma lista." : "Não há listas por enviar. Em Compras → Sugeridas, escolha o fornecedor e carregue em «Adicionar à lista».") + "</section>";
   h += LCF.L.map(function (l) {
     var f = forn(l.fornecedor_id), I = (l.msb_compras_itens || []).filter(function (i) { return !i.tirado_em; }).sort(function (a, b) { return a.id - b.id; });
+    if (l.estado === "aberta" && !I.length && !(LCF.novas || {})[l.id]) return "";   // lista apagada (vazia): não aparece; volta a encher-se se lhe juntarem artigos
     var aberta = l.estado === "aberta", lig = FORN.ligacao(f, "Pedido Repsol " + loja, FORN.mensagem(loja, I, l.nota, f.dados_empresa ? FORN.EMPRESA[EST] : null));
     return "<section class='card p14 lcf-l' data-l='" + l.id + "'><div class='lcf-topo'><div><h3 class='m0'>" + esc(f.nome) + "</h3><div class='mut f13'>" + I.length + (I.length === 1 ? " artigo" : " artigos") +
       (aberta ? " · aberta desde " + dt(l.criada_em) : " · enviada " + dt(l.enviada_em) + (l.canal ? " por " + FORN.ENVIO[l.canal] : "")) +
@@ -76,7 +78,7 @@ function lcfDesenhar() {
             : "<span>" + FORN.qtdTxt(i.qtd) + " " + esc(i.unidade) + "</span>") + "</div>";
       }).join("") + "</div>" +
       (aberta ? "<div class='lcf-mais'><input class='lcf-nn' maxlength='200' placeholder='Escreva o nome ou o código do artigo' autocomplete='off' data-nn='" + l.id + "'><input class='lcf-nq' type='number' min='0.01' step='any' inputmode='decimal' value='1' data-nq='" + l.id + "' aria-label='Quantidade'>" +
-        "<select class='lcf-u' data-nu='" + l.id + "' aria-label='Unidade'>" + LCF_UNID.map(function (u) { return "<option>" + u + "</option>"; }).join("") + "</select><button class='btn' data-add='" + l.id + "'>+ Acrescentar</button></div>" + "<div class='lcf-sug' data-sug='" + l.id + "'></div>" +
+        "<select class='lcf-u' data-nu='" + l.id + "' aria-label='Unidade'>" + LCF_UNID.map(function (u) { return "<option>" + u + "</option>"; }).join("") + "</select><button class='btn' data-add='" + l.id + "'>+ Acrescentar</button></div>" + "<div class='lcf-sug' data-sug='" + l.id + "'></div>" + "<div class='lcf-apagar'><button class='btn risco' data-apagar='" + l.id + "'>🗑 Apagar esta lista</button></div>" +
         "<label class='fC mt8'><span>Nota para o fornecedor (opcional)</span><input class='lcf-nota' maxlength='1000' data-nota='" + l.id + "' value='" + esc(l.nota || "") + "' placeholder='ex.: entregar até sexta'></label>"
         : (l.nota ? "<p class='mut f13 mt6'>Nota: «" + esc(l.nota) + "»</p>" : "")) + "</section>";
   }).join("");
@@ -95,6 +97,7 @@ function lcfDesenhar() {
     var lst = LCF.L.find(function (l) { return l.id === +b.dataset.add; }); if (lst) { (lst.msb_compras_itens = lst.msb_compras_itens || []).push(r.data); await lcfAcompanhar(lst); }
     carregarListasForn(); }; });
   box.querySelectorAll("[data-env]").forEach(function (b) { b.onclick = function () { lcfEnviar(+b.dataset.env, loja); }; });
+  box.querySelectorAll("[data-apagar]").forEach(function (b) { b.onclick = function () { lcfApagar(+b.dataset.apagar); }; });
   box.querySelectorAll("[data-nm]").forEach(function (x) { x.onchange = async function () { var v = x.value.trim().toUpperCase(), it = item(+x.dataset.nm); if (!v) { x.value = it.nome; return; } if (await upd("msb_compras_itens", it.id, {nome: v})) { it.nome = v; x.value = v; } }; });
   box.querySelectorAll(".lcf-nn").forEach(function (x) {
     x.onkeydown = function (e) { if (e.key === "Enter") box.querySelector("[data-add='" + x.dataset.nn + "']").click(); else if (e.key === "Escape") lcfSugLimpar(x.dataset.nn); };
@@ -105,8 +108,8 @@ function lcfDesenhar() {
     LCF.msg = null; }
   if ($("#lcfNova")) $("#lcfNova").onclick = async function () {
     var fid = +$("#lcfNovaF").value; if (!fid) { LCF.msg = {ok: false, t: "Escolha o fornecedor da lista nova."}; return lcfDesenhar(); }
-    var ja = LCF.L.find(function (l) { return l.fornecedor_id === fid && l.estado === "aberta"; });
-    if (!ja) { var r = await sb.from("msb_compras_listas").insert({estacao: EST, fornecedor_id: fid}); if (r.error && !/duplicate|23505/i.test(falhou(r.error) + (r.error.code || ""))) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); } }
+    var ja = LCF.L.find(function (l) { return l.fornecedor_id === fid && l.estado === "aberta"; }); if (ja) (LCF.novas = LCF.novas || {})[ja.id] = 1;
+    if (!ja) { var r = await sb.from("msb_compras_listas").insert({estacao: EST, fornecedor_id: fid}).select("id").single(); if (r.data) (LCF.novas = LCF.novas || {})[r.data.id] = 1; if (r.error && !/duplicate|23505/i.test(falhou(r.error) + (r.error.code || ""))) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); } }
     LCF.msg = {ok: true, t: (ja ? "Já havia uma lista aberta de " : "Lista nova de ") + (LCF.F.find(function (f) { return f.id === fid; }) || {}).nome + ": acrescente os artigos."};
     await carregarListasForn(); var c = $("#lcfCorpo [data-nn]"); var alvo = [].slice.call(document.querySelectorAll("#lcfCorpo .lcf-l")).find(function (s) { return LCF.L.some(function (l) { return l.id === +s.dataset.l && l.fornecedor_id === fid; }); });
     if (alvo) { alvo.scrollIntoView({behavior: "smooth", block: "center"}); var n = alvo.querySelector(".lcf-nn"); if (n) setTimeout(function () { n.focus(); }, 300); }
@@ -210,4 +213,23 @@ async function lcfSugerir(inp) {
   caixa.querySelectorAll(".lcf-op").forEach(function (b) { b.onclick = function () {
     var a = L[+b.dataset.k]; inp.value = a.nome; inp.dataset.pos = a.poscode || ""; inp.dataset.nomePos = a.nome; caixa.innerHTML = "";
     var q = document.querySelector("#lcfCorpo [data-nq='" + id + "']"); if (q) { q.focus(); q.select(); } }; });
+}
+
+/* Apagar uma lista por enviar (dono, 02/12/2026). Nada se apaga da base de dados: os artigos ficam «tirados» (com quem e
+   quando) e os pedidos dos funcionários ligados a eles voltam às Compras sugeridas por decidir. A lista vazia deixa de
+   aparecer e volta a ser usada quando se juntar outro artigo desse fornecedor. */
+async function lcfApagar(id) {
+  var l = LCF.L.find(function (x) { return x.id === id; }); if (!l || l.estado !== "aberta") return;
+  var f = LCF.F.find(function (x) { return x.id === l.fornecedor_id; }) || {}, I = (l.msb_compras_itens || []).filter(function (i) { return !i.tirado_em; });
+  if (!window.confirm("Apagar a lista de " + f.nome + " (" + I.length + (I.length === 1 ? " artigo" : " artigos") + ")?\nOs pedidos dos funcionários que estavam nela voltam às Compras sugeridas.")) return;
+  var agora = new Date().toISOString(), ids = I.map(function (i) { return i.id; });
+  if (ids.length) {
+    var r = await sb.from("msb_compras_itens").update({tirado_em: agora, tirado_por: EU.id}).in("id", ids).is("tirado_em", null);
+    if (r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return lcfDesenhar(); }
+    var v = await sb.from("msb_faltas_itens").update({compra_item_id: null, decisao: null, decidido_em: null, decidido_por: null}).in("compra_item_id", ids);
+    if (v.error) { LCF.msg = {ok: false, t: "A lista ficou apagada, mas os pedidos não voltaram às Sugeridas: " + falhou(v.error)}; return carregarListasForn(); }
+  }
+  if (LCF.novas) delete LCF.novas[id];
+  LCF.msg = {ok: true, t: "Lista de " + f.nome + " apagada." + (ids.length ? " Os pedidos dos funcionários voltaram às Compras sugeridas." : "")};
+  carregarListasForn();
 }
