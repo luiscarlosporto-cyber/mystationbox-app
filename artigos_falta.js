@@ -171,7 +171,7 @@ async function sugFornecedores() {
     SUG.forn.forEach(function (f) { if (f.ligacao) f.email = (c.data || {})[f.ligacao] || ""; });
   }
   (q[1].data || []).forEach(function (x) { SUG.pref[x.poscode] = x.fornecedor_id; });
-  if (window.tabpArtigos) { try { await tabpArtigos(cods); } catch (e) { /* sem categorias: o tabaco segue como os outros artigos */ } }
+  if (window.tabpArtigos) { try { await tabpArtigos(cods); var eo = await sb.from("orders").select("id,status,created_at,lines").eq("status", "pendente").eq("company_id", EST); SUG.encTab = eo.data || []; } catch (e) { /* sem categorias: o tabaco segue como os outros artigos */ } }
   /* tabaco sem preferido: Logista ou Adelaide pela categoria do artigo no módulo de stock (FORN.fornTabaco) */
   var tab = cods.filter(function (c) { return /^59/.test(c) && !SUG.pref[c]; });
   if (SUG.forn && tab.length) {
@@ -223,6 +223,13 @@ function sugDesenhar() {
         "<div class='sugCab'><div><h2 class='m0'>" + esc(nomeEst(s.estacao)) + " · " + esc(s.quem || "—") + "</h2><div class='mut'>" + (s.reenvios ? "Alterada pelo colaborador " + falData(s.enviada_em) + " (1.º envio " + falData(s.primeiro_envio) + ")" : "Enviada " + falData(s.enviada_em)) + " · " + IT.length + " artigos" + (s.vista_em ? " · vista " + falData(s.vista_em) + " por " + esc(s.vista_por || "") : "") + "</div>" +
         "<div class='sugConta'>" + (nNa ? "<span class='sugNa'>✓ " + nNa + " na lista</span> <button class='lk' id='sugVerNa'>" + (SUG.verNa ? "esconder" : "mostrar") + "</button>" : "") + (nNao ? "<span class='sugNao'>✋ " + nNao + " de fora</span>" : "") + (nEsp ? "<span class='sugEsp'>⏳ " + nEsp + " à espera da encomenda de tabaco</span>" : "") + (nPor ? "<b>" + nPor + " por decidir</b>" : "") + "</div></div>" + vista + "</div>" +
         (s.nota ? "<div class='sugNota'><span class='mut'>Nota:</span> «" + esc(s.nota) + "»</div>" : "");
+      /* «Fazer encomenda só com estes pedidos» (02/12/2026): por fornecedor de tabaco sem encomenda por aprovar */
+      var soTab = ["aquecido", "tabaco"].map(function (g) {
+        var I = IT.filter(function (i) { return ehTab(i) && tabpGrupo(i.poscode) === g && !estaNa(i) && i.decisao !== "nao"; });
+        if (!I.length || TABACO.encomendaPara(SUG.encTab || [], g)) return "";
+        return "<button class='btn az' data-tabso='" + g + "' data-itens='" + I.map(function (i) { return i.id; }).join(",") + "'>🛒 Fazer encomenda à " + esc(TABACO.fornecedor(g).split(" ")[0]) + " só com " + (I.length === 1 ? "este pedido" : "estes " + I.length + " pedidos") + "</button>";
+      }).join("");
+      if (soTab) h += "<div class='sugSoTab'><span class='mut f13'>Tabaco sem encomenda por aprovar:</span>" + soTab + "</div>";
       var G = [], gi = {};
       IT.forEach(function (i) { var f = i.poscode ? (CATALOGO_CBOS.familia(i.poscode) || "Outros") : "Escritos à mão"; if (!gi[f]) { gi[f] = {f: f, it: []}; G.push(gi[f]); } gi[f].it.push(i); });
       G.sort(function (a, b) { return (a.f === "Escritos à mão") - (b.f === "Escritos à mão") || a.f.localeCompare(b.f, "pt"); });
@@ -263,6 +270,12 @@ function sugDesenhar() {
   if ($("#sugVista")) $("#sugVista").onclick = sugVista;
   if ($("#sugVista2")) $("#sugVista2").onclick = sugVista;
   box.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { b.disabled = true; sugTabaco([+b.dataset.tab]); }; });
+  box.querySelectorAll("[data-tabso]").forEach(function (b) { b.onclick = async function () {
+    b.disabled = true; var l = SUG.L.find(function (x) { return x.id === SUG.sel; }) || {};
+    var I = b.dataset.itens.split(",").map(Number).map(sugItem).filter(Boolean).map(function (i) { i.quem = l.quem || ""; return i; });
+    var o = await tabpCriarSo(I, EST, b.dataset.tabso);
+    if (o.erro) { SUG.msg = o.erro; return sugDesenhar(); }
+    msbAviso("✓ " + tabpResumo(o) + ".", false); carregarSugeridas(); }; });
   box.querySelectorAll("[data-tabfam]").forEach(function (b) { b.onclick = function () { b.disabled = true; sugTabaco(b.dataset.tabfam.split(",").map(Number)); }; });
   if ($("#sugVerNa")) $("#sugVerNa").onclick = function () { SUG.verNa = !SUG.verNa; sugDesenhar(); };
   box.querySelectorAll("[data-famadd]").forEach(function (b) { b.onclick = function () {

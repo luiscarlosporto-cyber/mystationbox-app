@@ -47,8 +47,32 @@ async function tabpJuntar(itens, est) {
   tabpRecarregarModulo();
   return out;
 }
+/* encomenda nova só com os pedidos (dono, 02/12/2026: «fazer encomenda só… criar»): uma encomenda por aprovar do grupo g,
+   com os artigos pedidos a 1 volume / 1 unidade, como a encomenda manual do módulo de stock. Se entretanto já houver uma
+   por aprovar desse grupo, junta-os a essa (tabpJuntar), para nunca ficarem duas. */
+async function tabpCriarSo(itens, est, g) {
+  if (tabpModuloOcupado()) return {erro: "A encomenda de tabaco tem alterações por gravar no módulo de stock. Aprove ou grave primeiro e tente de novo."};
+  await tabpArtigos(itens.map(function (i) { return i.poscode; }).filter(Boolean));
+  var I = itens.filter(function (i) { return tabpGrupo(i.poscode) === g; });
+  if (!I.length) return {erro: "Não há pedidos deste fornecedor."};
+  var enc = await sb.from("orders").select("id,status,created_at,lines").eq("status", "pendente").eq("company_id", est);
+  if (enc.error) return {erro: falhou(enc.error)};
+  if (TABACO.encomendaPara(enc.data || [], g)) return tabpJuntar(I, est);
+  var L = [];
+  I.forEach(function (i) { var p = TABP.cat[i.poscode]; L = TABACO.juntar(L, {repsol_code: i.poscode, nome: p.name || i.nome, categoria: p.category, volume_size: p.volume_size, quem: i.quem || ""}).linhas; });
+  var r = await sb.from("orders").insert({company_id: est, operator: "Manual", notes: "Pedidos dos funcionários (Compras sugeridas)", lines: L, count_lines: []}).select("id").single();
+  if (r.error) return {erro: falhou(r.error)};
+  for (var k = 0; k < I.length; k++) {
+    var upd = {decisao: "tabaco", decidido_em: new Date().toISOString(), decidido_por: (typeof sugQuem === "function" ? sugQuem() : "administrador"), tabaco_order: String(r.data.id), tabaco_estado: "juntado", tabaco_qtd: 1};
+    var u = await sb.from("msb_faltas_itens").update(upd).eq("id", I[k].id); if (u.error) return {erro: falhou(u.error)};
+    Object.assign(I[k], upd);
+  }
+  tabpRecarregarModulo();
+  return {juntados: I.length, ja: 0, espera: 0, nova: true};
+}
 function tabpResumo(o) {
   var t = [];
+  if (o.nova) return "Encomenda de tabaco criada com " + o.juntados + (o.juntados === 1 ? " pedido" : " pedidos") + ": está em Compras → Tabaco por aprovar";
   if (o.juntados) t.push(o.juntados + (o.juntados === 1 ? " juntado à encomenda de tabaco" : " juntados à encomenda de tabaco"));
   if (o.ja) t.push(o.ja + " já estava" + (o.ja === 1 ? "" : "m") + " na encomenda");
   if (o.espera) t.push(o.espera + " à espera da encomenda das vendas");
