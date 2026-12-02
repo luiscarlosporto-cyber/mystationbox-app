@@ -205,6 +205,7 @@ function nexAplicar(pg) {
   try { NEX_OBS = new d.defaultView.MutationObserver(function () { if (NEXP[PAGINA]) nexVis(PAGINA); }); NEX_OBS.observe(d.body, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true}); } catch (e) { NEX_OBS = null; }
   nexVis(pg);
   if (pg === "nova") nexOutroForn(d);
+  if (pg === "enc" && window.tabpAvisoEspera) tabpAvisoEspera(d).catch(function () { /* sem aviso */ });   // pedidos de tabaco dos funcionários (02/12/2026)
   try { d.defaultView.scrollTo(0, 0); } catch (e) { /* nada */ }
   if (pg === "maq" && typeof maqAuto === "function") { try { maqVigiar(d.defaultView); } catch (e) { /* nada */ } maqAuto(); if (typeof maqTurnosAuto === "function") maqTurnosAuto(); }
 
@@ -222,6 +223,7 @@ function nexOutroForn(d) {
 }
 function nexVis(pg) {
   var cfg = NEXP[pg], d = nexDoc(); if (!cfg || !d) return;
+  if (pg === "enc" && window.tabpMarcas) tabpMarcas(d);
   var sec = d.getElementById("tab-" + cfg.tab), vis = 0;
   if (sec) Array.prototype.forEach.call(sec.querySelectorAll(".card"), function (c) { if (c.parentElement === sec && c.style.display !== "none" && !c.classList.contains("hidden")) vis++; });
   var vz = $("#nexVazio"), espera = cfg.vazio && !vis && Date.now() - NEX_T0 < 6000;

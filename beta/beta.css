@@ -761,3 +761,6 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .lcf-op{display:block;width:100%;text-align:left;padding:10px 12px;min-height:44px;border:0;border-top:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
 .lcf-op:first-child{border-top:0}.lcf-op:hover{background:var(--azul2)}.lcf-op0{padding:10px 12px}
 .lcf-realce{outline:3px solid #FFB020;outline-offset:2px}
+/* Tabaco numa só encomenda (02/12/2026) */
+.sugEsp{display:inline-block;color:#9A4A00;background:#FFF4E5;border-radius:999px;padding:5px 11px;font-weight:700;font-size:13px}
+.sugForTab{font-size:12px;font-weight:700;color:#475569;background:#EEF2F7;border-radius:999px;padding:2px 8px}
