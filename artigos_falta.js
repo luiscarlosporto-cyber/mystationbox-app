@@ -171,6 +171,15 @@ async function sugFornecedores() {
     SUG.forn.forEach(function (f) { if (f.ligacao) f.email = (c.data || {})[f.ligacao] || ""; });
   }
   (q[1].data || []).forEach(function (x) { SUG.pref[x.poscode] = x.fornecedor_id; });
+  /* tabaco sem preferido: Logista ou Adelaide pela categoria do artigo no módulo de stock (FORN.fornTabaco) */
+  var tab = cods.filter(function (c) { return /^59/.test(c) && !SUG.pref[c]; });
+  if (SUG.forn && tab.length) {
+    var pr = await sb.from("products").select("repsol_code,category").in("repsol_code", tab);
+    (pr.data || []).forEach(function (x) {
+      var re = FORN.fornTabaco(x.category), f = re && SUG.forn.find(function (y) { return y.ativo !== false && re.test(y.nome); });
+      if (f) SUG.pref[x.repsol_code] = f.id;
+    });
+  }
 }
 function sugFornSelect(i) {
   if (!SUG.forn) return "";

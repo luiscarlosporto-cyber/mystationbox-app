@@ -26,6 +26,11 @@ var FORN = (function () {
    * itens = artigos da lista (os tirados já fora). Menos de 5 kg de café também leva um conjunto. */
   var JUNTOS = [{forn: /DELTA/i, artigo: /CAF[ÉE]/i, unidade: "kg", porCada: 5,
     juntar: [{nome: "COPOS CAFÉ PEQUENOS", qtd: 900, unidade: "un."}, {nome: "PALHETAS", qtd: 900, unidade: "un."}, {nome: "AÇÚCAR", qtd: 1, unidade: "kg"}]}];
+  /* Tabaco (dono, 02/12/2026: «estes artigos são sempre da Logista»): a mesma divisão do módulo de stock (SUP_B):
+   * tabaco aquecido e cigarros eletrónicos (recargas) → LOGISTA; o resto do tabaco → ADELAIDE SOUSA FERREIRA.
+   * fornTabaco(categoria do artigo no stock) → padrão do nome do fornecedor, ou null se não for tabaco. */
+  var TAB_LOGISTA = ["Tabaco aquecido", "Cigarros eletrónicos"], TAB_ADELAIDE = ["Cigarros", "Cigarrilhas", "Onças", "Latas", "Sacos"];
+  function fornTabaco(cat) { return TAB_LOGISTA.indexOf(cat) >= 0 ? /LOGISTA/i : TAB_ADELAIDE.indexOf(cat) >= 0 ? /ADELAIDE/i : null; }
   function acompanhamentos(fornNome, itens) {
     var out = [];
     JUNTOS.forEach(function (r) {
@@ -54,6 +59,6 @@ var FORN = (function () {
     itens.filter(function (i) { return i.decisao === "encomendar"; }).forEach(function (i) { var k = i.fornecedor_id || 0; (g[k] = g[k] || []).push(i); });
     return g;
   }
-  return {acompanhamentos: acompanhamentos, qtdTxt: qtdTxt, EMPRESA: EMPRESA, ENVIO: ENVIO, numeroWa: numeroWa, mensagem: mensagem, ligacao: ligacao, porFornecedor: porFornecedor};
+  return {fornTabaco: fornTabaco, acompanhamentos: acompanhamentos, qtdTxt: qtdTxt, EMPRESA: EMPRESA, ENVIO: ENVIO, numeroWa: numeroWa, mensagem: mensagem, ligacao: ligacao, porFornecedor: porFornecedor};
 })();
 if (typeof module !== "undefined") module.exports = FORN;
