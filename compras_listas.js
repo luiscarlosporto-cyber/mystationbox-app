@@ -174,7 +174,8 @@ async function lcfNumerar(l) {
 }
 
 /* Artigos que vão sempre juntos (dono, 02/12/2026; regra em FORN.acompanhamentos): acrescenta o que falta ou sobe a quantidade
-   do que já lá está; nunca baixa nem tira (o dono pode acertar à mão). Devolve true se mudou alguma coisa. */
+   do que já lá está ao café da lista, para cima e para baixo (dono: «mexi nos kgs e agora não volta atrás»). Sem café em kg
+   não mexe em nada. Devolve true se mudou alguma coisa. */
 function lcfDaLista(itemId) { return LCF.L.find(function (l) { return (l.msb_compras_itens || []).some(function (i) { return i.id === itemId; }); }); }
 async function lcfAcompanhar(l) {
   if (!l || l.estado !== "aberta") return false;
@@ -182,7 +183,7 @@ async function lcfAcompanhar(l) {
   var faltam = FORN.acompanhamentos(f.nome, I);
   for (var k = 0; k < faltam.length; k++) {
     var j = faltam[k], ja = I.find(function (i) { return String(i.nome).toUpperCase() === j.nome; });
-    var r = ja ? (Number(ja.qtd) >= j.qtd ? null : await sb.from("msb_compras_itens").update({qtd: j.qtd, unidade: j.unidade}).eq("id", ja.id))
+    var r = ja ? (Number(ja.qtd) === j.qtd && ja.unidade === j.unidade ? null : await sb.from("msb_compras_itens").update({qtd: j.qtd, unidade: j.unidade}).eq("id", ja.id))
       : await sb.from("msb_compras_itens").insert({lista_id: l.id, estacao: EST, nome: j.nome, qtd: j.qtd, unidade: j.unidade});
     if (r && r.error) { LCF.msg = {ok: false, t: falhou(r.error)}; return true; }
     if (r) mudou = true;

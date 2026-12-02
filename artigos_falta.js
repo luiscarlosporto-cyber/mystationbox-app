@@ -208,7 +208,7 @@ function sugDesenhar() {
       var vista = s.estado === "enviada" ? "<button class='btn p g' id='sugVista'>✅ Marcar lista como vista</button>" : "";
       h += "<section class='card sugLista'>" +
         "<div class='sugCab'><div><h2 class='m0'>" + esc(nomeEst(s.estacao)) + " · " + esc(s.quem || "—") + "</h2><div class='mut'>" + (s.reenvios ? "Alterada pelo colaborador " + falData(s.enviada_em) + " (1.º envio " + falData(s.primeiro_envio) + ")" : "Enviada " + falData(s.enviada_em)) + " · " + IT.length + " artigos" + (s.vista_em ? " · vista " + falData(s.vista_em) + " por " + esc(s.vista_por || "") : "") + "</div>" +
-        "<div class='sugConta'>" + (nNa ? "<span class='sugNa'>✓ " + nNa + " na lista</span>" : "") + (nNao ? "<span class='sugNao'>✋ " + nNao + " de fora</span>" : "") + (nPor ? "<b>" + nPor + " por decidir</b>" : "") + "</div></div>" + vista + "</div>" +
+        "<div class='sugConta'>" + (nNa ? "<span class='sugNa'>✓ " + nNa + " na lista</span> <button class='lk' id='sugVerNa'>" + (SUG.verNa ? "esconder" : "mostrar") + "</button>" : "") + (nNao ? "<span class='sugNao'>✋ " + nNao + " de fora</span>" : "") + (nPor ? "<b>" + nPor + " por decidir</b>" : "") + "</div></div>" + vista + "</div>" +
         (s.nota ? "<div class='sugNota'><span class='mut'>Nota:</span> «" + esc(s.nota) + "»</div>" : "");
       var G = [], gi = {};
       IT.forEach(function (i) { var f = i.poscode ? (CATALOGO_CBOS.familia(i.poscode) || "Outros") : "Escritos à mão"; if (!gi[f]) { gi[f] = {f: f, it: []}; G.push(gi[f]); } gi[f].it.push(i); });
@@ -219,8 +219,11 @@ function sugDesenhar() {
         var todos = SUG.forn && pend.length > 1 ? "<span class='sugTodos'><select class='sugForn' data-famforn='" + gk + "' aria-label='Fornecedor para toda a família " + esc(g.f) + "'><option value=''>— fornecedor —</option>" +
           SUG.forn.filter(function (f) { return f.ativo || f.id === igual; }).map(function (f) { return "<option value='" + f.id + "'" + (f.id === igual ? " selected" : "") + ">" + esc(f.nome) + "</option>"; }).join("") + "</select>" +
           "<button class='btn az' data-famadd='" + gk + "' data-itens='" + pend.map(function (i) { return i.id; }).join(",") + "'>＋ Adicionar os " + pend.length + "</button></span>" : "";
-        return "<div class='sugFam'><div class='sugFamCab'><b>" + esc(g.f) + " · " + g.it.length + "</b>" + todos + "</div>" +
-          g.it.map(function (i) {
+        /* 02/12/2026 (dono): o que já passou para a lista de compras não ocupa espaço; «mostrar» no topo volta a pô-lo à vista */
+        var vis = SUG.verNa ? g.it : g.it.filter(function (i) { return !estaNa(i); }), nNaF = g.it.length - pend.length;
+        if (!vis.length) return "";   // família toda na lista: não aparece (dono, 02/12/2026)
+        return "<div class='sugFam'><div class='sugFamCab'><b>" + esc(g.f) + " · " + g.it.length + (nNaF && !SUG.verNa ? " <span class='mut f13'>(" + nNaF + " já na lista)</span>" : "") + "</b>" + todos + "</div>" +
+          vis.map(function (i) {
             var dup = i.poscode && hoje[s.estacao + d + i.poscode] > 1, naLista = estaNa(i), fn = naLista && SUG.forn ? (SUG.forn.find(function (f) { return f.id === i.fornecedor_id; }) || {}).nome : "";
             var ctl = naLista ? "<span class='sugNa'>✓ Na lista" + (fn ? " · " + esc(fn) : "") + "</span>" :
               (SUG.forn ? sugFornSelect(i) : "") + "<span class='sugBts'>" + (i.decisao === "nao" ? "<span class='sugNao'>✋ Fica de fora</span>" : "") +
@@ -239,6 +242,7 @@ function sugDesenhar() {
   box.querySelectorAll("[data-dec]").forEach(function (b) { b.onclick = function () { sugDecidir(+b.dataset.item, b.dataset.dec); }; });
   if ($("#sugVista")) $("#sugVista").onclick = sugVista;
   if ($("#sugVista2")) $("#sugVista2").onclick = sugVista;
+  if ($("#sugVerNa")) $("#sugVerNa").onclick = function () { SUG.verNa = !SUG.verNa; sugDesenhar(); };
   box.querySelectorAll("[data-famadd]").forEach(function (b) { b.onclick = function () {
     var sel = box.querySelector("[data-famforn='" + b.dataset.famadd + "']"), forn = sel && sel.value ? +sel.value : null;
     if (!forn) { SUG.msg = "Escolha o fornecedor para a família toda antes de adicionar."; return sugDesenhar(); }
