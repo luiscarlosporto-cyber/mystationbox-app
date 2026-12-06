@@ -1,11 +1,46 @@
 /* mystationbox · Selar turno na Caixa (dono, 21/11/2026): bloqueia o turno para não se mexer sem querer; «Reabrir» volta a deixar mexer.
  * Guarda msb_turnos.selado_em/selado_por (histórico em msb_eventos). Um turno selado fica com a moldura verde e tudo o que se edita nele
  * desligado (campos, saídas, cofre, clientes, saídas TABACO). O quadro Faltas continua a poder dar uma saída como recebida.
+ * Obrigatório para selar (dono, 06/12/2026): Vendas, MB, Solred €, Solred litros gravados (0 conta) e, em Santo Tirso, todas as saídas
+ * de caixa do turno entregues. A diferença não impede (aviso). Selado: carimbo «SELADO» em marca de água sobre o turno.
  * Usa do index.html: sb, EST, DIA, ADMIN, PERFIL, LINHAS, guardar, desenharDia, status, falhou, esc. */
 "use strict";
 (function () {
   function selado(t) { return !!(LINHAS[t] && LINHAS[t].selado_em); }
   window.turnoSelado = selado;
+
+  var OBRIG = [["vendas_c", "Vendas"], ["mb_c", "MB"], ["solred_c", "Solred €"], ["lit_cl", "Solred litros"]];
+  function hora(t) { return new Date(t).toLocaleString("pt-PT", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}).replace(",", " ·"); }
+  // O que falta para poder selar: [{ok, txt}] e se está tudo.
+  function verificar(t) {
+    var r = LINHAS[t] || {}, L = [];
+    OBRIG.forEach(function (c) { L.push({ok: r[c[0]] != null, txt: c[1] + (r[c[0]] != null ? "" : ": falta")}); });
+    if (EST !== "pnf") {
+      var S = (SAIDAS || []).filter(function (x) { return x.turno === t; }), por = S.filter(function (x) { return !x.recebido; });
+      L.push({ok: !por.length, txt: por.length ? "Saídas: " + por.length + " por entregar (" + eur(por.reduce(function (a, x) { return a + (x.valor_c || 0); }, 0)) + ")" : "Saídas: " + (S.length ? "todas entregues (" + S.length + ")" : "nenhuma")});
+    }
+    var d = typeof dif === "function" ? dif(r) : null;
+    return {L: L, pronto: L.every(function (x) { return x.ok; }), dif: d};
+  }
+  function caixa(card, t, s) {
+    var box = card.querySelector(".selChk");
+    if (!ADMIN || s) { if (box) box.remove(); return; }
+    var v = verificar(t), h = "<div class='selTit'>Para selar o turno</div>" +
+      v.L.map(function (x) { return "<div class='" + (x.ok ? "sOk" : "sNo") + "'>" + (x.ok ? "✔ " : "✖ ") + esc(x.txt) + "</div>"; }).join("") +
+      (v.dif ? "<div class='sAv'>⚠ Diferença " + (v.dif > 0 ? "+" : "") + eur(v.dif) + " (não impede de selar)</div>" : "") +
+      "<button class='btn " + (v.pronto ? "p" : "") + " selBig' data-selbig='" + t + "'" + (v.pronto ? "" : " disabled") + ">🔒 Selar turno — nada mais a rever</button>" +
+      (v.pronto ? "" : "<div class='mut f12'>Complete o que está a vermelho.</div>");
+    if (!box) { box = document.createElement("div"); box.className = "selChk"; var cb = card.querySelector(".cb"); (cb || card).appendChild(box); }
+    if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; box.querySelector("[data-selbig]").onclick = function () { mudar(t); }; }
+  }
+  function marca(card, t, s) {
+    var m = card.querySelector(".selMarca"), r = LINHAS[t] || {};
+    card.classList.toggle("selado", s);
+    if (!s) { if (m) m.remove(); return; }
+    var h = "<div class='selCarimbo'>SELADO</div><div class='selQuando'>" + esc(hora(r.selado_em)) + (r.selado_por && NOMES[r.selado_por] ? " · " + esc(NOMES[r.selado_por]) : "") + "</div>";
+    if (!m) { m = document.createElement("div"); m.className = "selMarca"; m.setAttribute("aria-hidden", "true"); card.appendChild(m); }
+    if (m.dataset.h !== h) { m.dataset.h = h; m.innerHTML = h; }
+  }
 
   function aplicar() {
     ["t1", "t2"].forEach(function (t) {
@@ -13,10 +48,12 @@
       var card = h.closest(".card"), s = selado(t);
       var b = h.querySelector("[data-selar]");
       if (ADMIN && !b) { b = document.createElement("button"); b.className = "mini"; b.dataset.selar = t; b.style.marginLeft = "8px"; h.appendChild(b); b.onclick = function () { mudar(t); }; }
-      if (b) { b.textContent = s ? "🔓 Reabrir" : "🔒 Selar"; b.title = s ? "Selado: carregue para voltar a poder mexer neste turno" : "Bloquear este turno para não se mexer sem querer"; }
+      var pronto = s || verificar(t).pronto;
+      if (b) { var tx = s ? "🔓 Reabrir" : "🔒 Selar"; if (b.textContent !== tx) b.textContent = tx; b.title = s ? "Selado: carregue para voltar a poder mexer neste turno" : pronto ? "Nada mais a rever neste turno" : "Falta preencher o obrigatório (ver no fim do turno)"; if (b.disabled !== !pronto) b.disabled = !pronto; }
       card.style.outline = s ? "2px solid #15803D" : ""; card.style.outlineOffset = s ? "-2px" : "";
+      caixa(card, t, s); marca(card, t, s);
       card.querySelectorAll("input,button,select,textarea").forEach(function (el) {
-        if (el.dataset.selar) return;
+        if (el.dataset.selar || el.dataset.selbig) return;
         if (s) { if (!el.disabled) { el.disabled = true; el.dataset.seladoOff = "1"; } }
         else if (el.dataset.seladoOff) { el.disabled = false; delete el.dataset.seladoOff; }
       });
@@ -25,6 +62,7 @@
 
   async function mudar(t) {
     var s = selado(t);
+    if (!s) { var v = verificar(t); if (!v.pronto) { status(false, "⚠ Para selar falta: " + v.L.filter(function (x) { return !x.ok; }).map(function (x) { return x.txt; }).join("; ")); aplicar(); return; } }
     if (s && !(await msbConfirma("Reabrir o " + (t === "t1" ? "Turno 1" : "Turno 2") + "? Fica outra vez editável.", "Reabrir"))) return;
     var linha = {estacao: EST, dia: DIA, turno: t, selado_em: s ? null : new Date().toISOString(), selado_por: s ? null : (PERFIL && PERFIL.id) || null};
     try {
@@ -35,7 +73,7 @@
 
   // Não gravar num turno selado, venha de onde vier (pré-preenchimento do CBOS incluído).
   var guardar0 = guardar;
-  guardar = async function (el) { if (el && el.dataset && selado(el.dataset.t)) { status(false, "🔒 Turno selado: reabra-o para mexer"); return; } return guardar0(el); };
+  guardar = async function (el) { if (el && el.dataset && selado(el.dataset.t)) { status(false, "🔒 Turno selado: reabra-o para mexer"); return; } var r = await guardar0(el); agendar(); return r; };
 
   // Sempre que o turno é redesenhado (Caixa, saídas, cofre de Penafiel, saídas TABACO), volta a aplicar.
   var vez = null;

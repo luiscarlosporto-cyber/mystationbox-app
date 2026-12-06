@@ -776,3 +776,15 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .saiLin.pend{background:var(--wnb);border-left:4px solid var(--wn);color:var(--wn)}
 .saiLin.pend .mut{color:var(--wn)}
 .saiLin.feita{background:var(--okb);border-left:4px solid var(--ok)}
+
+/* Selar turno (06/12/2026): lista do obrigatório e carimbo «SELADO» em marca de água. */
+.selChk{margin-top:12px;padding:12px;border:1px solid var(--bd);border-radius:12px;display:grid;gap:4px;font-size:13.5px}
+.selChk .selTit{font-weight:600;margin-bottom:2px}.selChk .sOk{color:var(--ok)}.selChk .sNo{color:var(--bad);font-weight:600}.selChk .sAv{color:var(--wn);border-top:1px solid var(--bd);padding-top:6px;margin-top:2px}
+.selChk .selBig{width:100%;min-height:46px;margin-top:6px}.selChk .selBig:disabled{opacity:.45;cursor:not-allowed}
+.card.selado{position:relative;overflow:hidden}
+.card.selado .ch{background:var(--okb)}
+.card.selado .cb{opacity:.62}
+.selMarca{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:3;transform:rotate(-22deg)}
+.selCarimbo{border:6px solid #15803D;color:#15803D;border-radius:16px;padding:4px 26px;font:800 clamp(40px,7vw,64px)/1.1 var(--f,system-ui);letter-spacing:8px;opacity:.26}
+.selQuando{color:#15803D;font-size:14px;font-weight:600;opacity:.5;margin-top:8px}
+[data-selar]:disabled{opacity:.45;cursor:not-allowed}
