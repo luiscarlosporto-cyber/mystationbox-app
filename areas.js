@@ -205,7 +205,8 @@ function nexAplicar(pg) {
   try { NEX_OBS = new d.defaultView.MutationObserver(function () { if (NEXP[PAGINA]) nexVis(PAGINA); }); NEX_OBS.observe(d.body, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true}); } catch (e) { NEX_OBS = null; }
   nexVis(pg);
   if (pg === "nova") nexOutroForn(d);
-  if (pg === "enc" && window.tabpAvisoEspera) tabpAvisoEspera(d).catch(function () { /* sem aviso */ });   // pedidos de tabaco dos funcionários (02/12/2026)
+  if (pg === "enc" && window.tabpAvisoEspera) tabpAvisoEspera(d).catch(function () { /* sem aviso */ });
+  if (pg === "enc" && window.tabpAvisoContagem) tabpAvisoContagem(d).catch(function () { /* sem aviso */ });   // contagem de stock na encomenda (06/12/2026)   // pedidos de tabaco dos funcionários (02/12/2026)
   try { d.defaultView.scrollTo(0, 0); } catch (e) { /* nada */ }
   if (pg === "maq" && typeof maqAuto === "function") { try { maqVigiar(d.defaultView); } catch (e) { /* nada */ } maqAuto(); if (typeof maqTurnosAuto === "function") maqTurnosAuto(); }
 

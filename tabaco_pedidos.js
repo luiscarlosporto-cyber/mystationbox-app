@@ -110,10 +110,67 @@ async function tabpAvisoEspera(d) {
   b.onclick = async function () { b.disabled = true; b.textContent = "A juntar…"; var o = await tabpJuntar(prontos, EST); if (o.erro) { b.disabled = false; b.textContent = "Juntar à encomenda"; window.alert(o.erro); } else av.remove(); };
   av.appendChild(b);
 }
+/* Contagem de stock na encomenda das vendas (dono, 06/12/2026): se houver uma contagem enviada no dia da encomenda ou
+   depois, aviso em «Tabaco por aprovar» e botão para ajustar (TABACO.ajustarContagem). */
+function tabpDia(t) { return new Date(t).toLocaleDateString("en-CA", {timeZone: "Europe/Lisbon"}); }
+function tabpHora(t) { return new Date(t).toLocaleString("pt-PT", {timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}); }
+async function tabpAvisoContagem(d) {
+  var sec = d && d.getElementById("tab-count"); if (!sec) return;
+  var r = await sb.from("orders").select("id,status,created_at,operator,lines,count_lines").eq("company_id", EST).in("status", ["pendente", "enviada", "cancelada"]).order("created_at", {ascending: false}).limit(40);
+  if (r.error) return;
+  var O = r.data || [], vendas = O.filter(function (o) { return o.status === "pendente" && /^Vendas/.test(o.operator || ""); });
+  var conts = O.filter(function (o) { return Array.isArray(o.count_lines) && o.count_lines.length; });
+  var pares = [];
+  vendas.forEach(function (o) {
+    var c = conts.find(function (x) { return tabpDia(x.created_at) >= tabpDia(o.created_at); });   // a mais recente (lista por data, da mais nova)
+    if (!c) return;
+    var feita = (o.lines || []).some(function (l) { return l.contado_em && l.contado_em >= c.created_at; });
+    if (feita) return;
+    var C = {}; c.count_lines.forEach(function (x) { C[x.id] = {vol: x.vol, un: x.un}; });
+    var A = TABACO.ajustarContagem(o.lines, C, c.created_at);
+    pares.push({o: o, c: c, C: C, n: A.mudou.length});
+  });
+  var av = d.getElementById("msbTabCont");
+  if (!pares.length) { if (av) av.remove(); return; }
+  if (!av) { av = d.createElement("div"); av.id = "msbTabCont"; av.className = "card"; sec.insertBefore(av, sec.firstChild); }
+  av.style.cssText = "border:2px solid var(--g,#0B3D91);display:grid;gap:8px";
+  av.innerHTML = "<b>📦 Há uma contagem de stock de " + tabpHora(pares[0].c.created_at) + (pares[0].c.operator ? " (" + esc(pares[0].c.operator) + ")" : "") + "</b>" +
+    "<div style='font-size:13px;opacity:.8'>A encomenda das vendas passa a pedir só o que falta em cada artigo contado: precisa − contado. O acerto da encomenda anterior deixa de contar nesses artigos. " +
+    pares.reduce(function (t, p) { return t + p.n; }, 0) + " artigo(s) mudam. Quantidades que mudou à mão ficam; a sugestão nova aparece ao lado.</div>";
+  var b = d.createElement("button"); b.className = "btn"; b.textContent = "Ajustar a encomenda à contagem"; b.style.cssText = "min-height:44px;justify-self:start";
+  b.onclick = async function () {
+    if (tabpModuloOcupado()) return window.alert("A encomenda tem alterações por gravar. Grave ou aprove primeiro e tente de novo.");
+    b.disabled = true; b.textContent = "A ajustar…";
+    for (var k = 0; k < pares.length; k++) {
+      var p = pares[k], f = await sb.from("orders").select("lines,status").eq("id", p.o.id).single();
+      if (f.error || f.data.status !== "pendente") continue;
+      var A = TABACO.ajustarContagem(f.data.lines, p.C, p.c.created_at);
+      var u = await sb.from("orders").update({lines: A.linhas}).eq("id", p.o.id).eq("status", "pendente");
+      if (u.error) { window.alert(falhou(u.error)); break; }
+    }
+    av.remove(); tabpRecarregarModulo();
+  };
+  av.appendChild(b);
+  if (pares.some(function (p) { return p.c.status === "pendente"; })) {
+    var n = d.createElement("div"); n.style.cssText = "font-size:12px;opacity:.7";
+    n.textContent = "A encomenda feita pela contagem continua por aprovar à parte; depois de ajustar, se já não precisar dela, pode eliminá-la.";
+    av.appendChild(n);
+  }
+}
 function tabpMarcas(d) {
   var w = d && d.defaultView, card = d && d.getElementById("ordCard"); if (!w || !card) return;
   var L; try { L = w.eval("(orders[ordIdx]||{}).lines||[]"); } catch (e) { return; }
   var por = {}; L.forEach(function (l) { if (l.pedido_por !== undefined) por[l.name] = l.pedido_por; });
+  L.forEach(function (l) {
+    if (!l.contado_em) return;
+    Array.prototype.forEach.call(card.querySelectorAll(".pname"), function (n) {
+      if ((n.firstChild && n.firstChild.textContent || "").trim() !== l.name || n.querySelector(".msbCont")) return;
+      var per = +l.vol_size || 1, v = per > 1 ? Math.floor(l.counted / per) + " vol." + (l.counted % per ? " + " + (l.counted % per) + " un." : "") : l.counted + " un.";
+      var s = d.createElement("span"); s.className = "badge msbCont"; s.style.cssText = "background:#DCFCE7;color:#166534";
+      s.textContent = "📦 contado " + tabpHora(l.contado_em).slice(0, 5) + ": " + v + (l.qty_antes_contagem !== undefined && +l.qty_antes_contagem !== +l.qty ? " (era " + l.qty_antes_contagem + ")" : "") + (l.mao_contagem ? " · sugerido " + l.suggested : "");
+      n.appendChild(d.createTextNode(" ")); n.appendChild(s);
+    });
+  });
   Array.prototype.forEach.call(card.querySelectorAll(".pname"), function (n) {
     var nome = (n.firstChild && n.firstChild.textContent || "").trim();
     if (!(nome in por) || n.querySelector(".msbPed")) return;

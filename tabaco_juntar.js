@@ -34,8 +34,26 @@ var TABACO = (function () {
   function naMaquina(regra, cat, code, marcado) {
     return !!marcado || !!(regra && (regra.categorias || []).indexOf(cat) >= 0 && (regra.fora || []).indexOf(String(code)) < 0);
   }
+  /* Contagem de stock na encomenda (dono, 06/12/2026): numa encomenda das vendas, cada artigo contado passa a pedir só o que
+   * falta, precisa − contado (unidades), sem o acerto da encomenda anterior (a contagem já diz o que há). contagem = {id do
+   * artigo: {vol, un}} (count_lines do módulo de stock). Linhas mudadas à mão (qty ≠ sugerido) ficam com a quantidade e
+   * levam a sugestão nova. Devolve {linhas, mudou: [{nome, antes, depois, contado, mao}]}. */
+  function ajustarContagem(linhas, contagem, quando) {
+    var mudou = [];
+    var L = (linhas || []).map(function (l0) {
+      var c = contagem && contagem[l0.id]; if (!c) return Object.assign({}, l0);
+      var l = Object.assign({}, l0), per = +l.vol_size || 1, un = (+c.vol || 0) * per + (+c.un || 0);
+      var q = Math.max(0, Math.ceil(((+l.need || 0) - un) / per - 1e-9));
+      var mao = l.qty_antes_contagem === undefined ? +l.qty !== +l.suggested : !!l.mao_contagem, antes = l.qty_antes_contagem === undefined ? +l.qty : +l.qty_antes_contagem;
+      l.qty_antes_contagem = antes; l.mao_contagem = mao; l.counted = un; l.contado_em = quando || null; l.carry = 0; l.adj = Math.round(((+l.need || 0) - un) / per * 1000) / 1000;
+      l.suggested = q; if (!mao) l.qty = q;
+      if (antes !== q) mudou.push({nome: l.name, antes: antes, depois: q, contado: un, mao: mao});
+      return l;
+    });
+    return {linhas: L, mudou: mudou};
+  }
   function qtdTxt(q, unidade) { return q + " " + (unidade === "volumes" ? (q === 1 ? "volume" : "volumes") : (q === 1 ? "unidade" : "unidades")); }
-  return {naMaquina: naMaquina, grupo: grupo, fornecedor: fornecedor, grupoDaEncomenda: grupoDaEncomenda, encomendaPara: encomendaPara, juntar: juntar, qtdTxt: qtdTxt};
+  return {ajustarContagem: ajustarContagem, naMaquina: naMaquina, grupo: grupo, fornecedor: fornecedor, grupoDaEncomenda: grupoDaEncomenda, encomendaPara: encomendaPara, juntar: juntar, qtdTxt: qtdTxt};
 })();
 if (typeof module !== "undefined") module.exports = TABACO;
 if (typeof globalThis !== "undefined") globalThis.TABACO = TABACO;
