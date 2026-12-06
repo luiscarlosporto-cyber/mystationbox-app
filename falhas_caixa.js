@@ -45,14 +45,15 @@ function fcxDesenhar() {
   box.innerHTML = h;
   document.getElementById("fcxAnt").onclick = function () { FCX.mes = addMes(FCX.mes, -1); carregarFalhasCaixa(); };
   document.getElementById("fcxSeg").onclick = function () { FCX.mes = addMes(FCX.mes, 1); carregarFalhasCaixa(); };
-  box.querySelectorAll("[data-ms]").forEach(function (sel) { sel.onchange = function () { var i = sel.parentNode.querySelector("[data-m]"); i.hidden = sel.value !== "Outro"; if (!i.hidden) i.focus(); }; });
+  box.querySelectorAll("[data-ms]").forEach(function (sel) { sel.addEventListener("change", function () { var i = sel.parentNode.querySelector("[data-m]"); i.hidden = sel.value !== "Outro"; if (!i.hidden) i.focus(); }); });
+  box.querySelectorAll(".fcx-c").forEach(function (card) { card.addEventListener("input", function () { fcxRecalc(card); }); card.addEventListener("change", function () { fcxRecalc(card); }); });
   var pt = document.getElementById("fcxPdfTodos"); if (pt) pt.onclick = function () { fcxPdf(FCX.L, pt); };
   box.querySelectorAll("[data-fcx]").forEach(function (b) {
     var c = FCX.L[+b.dataset.i], a = b.dataset.fcx;
     b.onclick = function () {
       if (a === "selar") fcxSelar(c, b); else if (a === "reabrir") fcxReabrir(c, b); else if (a === "pdf") fcxPdf([c], b);
       else if (a === "ver") { FCX.abertos[c.colaborador] = !FCX.abertos[c.colaborador]; fcxDesenhar(); }
-      else if (a === "gravar") fcxGravarTurno(c, b.dataset.dia, b.dataset.t, b);
+      else if (a === "gravarTodos") fcxGravarTodos(c, b);
       else if (a === "solto") fcxSolto(c, b);
       else if (a === "anular") fcxAnular(+b.dataset.id, b);
     };
@@ -71,15 +72,17 @@ function fcxCartao(c, i) {
     h += "<div class='sc'><table class='fcx-t'><thead><tr><th class='l'>Dia</th><th class='l'>Turno</th><th>Diferença</th><th class='l'>Acerto e motivo</th><th>A imputar</th></tr></thead><tbody>";
     comDif.forEach(function (t) {
       var ac = t.acertos, mot = ac.map(function (a) { return a.motivo; }).join("; ");
-      h += "<tr><td class='l'>" + dmy(t.dia).slice(0, 5) + "</td><td class='l'>" + (t.turno === "t1" ? "T1" : "T2") + "</td><td class='n " + fcxCor(t.dif_c) + "'>" + sinal(t.dif_c) + "</td><td class='l'>" +
+      var mo = ac.length === 1 ? ac[0].motivo : mot;
+      h += "<tr" + (sel ? "" : " class='fcx-lin' data-dia='" + t.dia + "' data-t='" + t.turno + "' data-dif='" + t.dif_c + "' data-ac='" + t.acerto_c + "' data-mot='" + esc(mo) + "'") + "><td class='l'>" + dmy(t.dia).slice(0, 5) + "</td><td class='l'>" + (t.turno === "t1" ? "T1" : "T2") + "</td><td class='n " + fcxCor(t.dif_c) + "'>" + sinal(t.dif_c) + "</td><td class='l'>" +
         (sel ? (t.acerto_c ? sinal(t.acerto_c) + " · " + esc(mot) : "<span class='mut'>—</span>")
-          : "<span class='fcx-ed'><input inputmode='decimal' placeholder='0,00' value='" + (t.acerto_c ? fmt(t.acerto_c) : "") + "' data-v>" + fcxMotivoHtml(ac.length === 1 ? ac[0].motivo : mot) + "<button class='mini' data-fcx='gravar' data-i='" + i + "' data-dia='" + t.dia + "' data-t='" + t.turno + "'>Gravar</button></span>") +
-        "</td><td class='n " + fcxCor(t.imputar_c) + "'><b>" + sinal(t.imputar_c) + "</b></td></tr>";
+          : "<span class='fcx-ed'><input inputmode='decimal' placeholder='0,00' value='" + (t.acerto_c ? fmt(t.acerto_c) : "") + "' data-v>" + fcxMotivoHtml(mo) + "</span>") +
+        "</td><td class='n " + fcxCor(t.imputar_c) + "' data-imp><b>" + sinal(t.imputar_c) + "</b></td></tr>";
     });
     c.soltos.forEach(function (a) {
       h += "<tr><td class='l' colspan='2'>Acerto do mês</td><td class='n mut'>—</td><td class='l'>" + sinal(a.valor_c) + " · " + esc(a.motivo) + (sel ? "" : " <button class='lk' data-fcx='anular' data-i='" + i + "' data-id='" + a.id + "'>anular</button>") + "</td><td class='n " + fcxCor(a.valor_c) + "'><b>" + sinal(a.valor_c) + "</b></td></tr>";
     });
-    h += "</tbody></table></div>";
+    h += "</tbody><tfoot><tr class='fcx-res'><td class='l' colspan='4'><b>Resultado do caixa</b> <span class='mut f12' data-pend></span></td><td class='n " + fcxCor(c.imputar_c) + "' data-tot><b>" + fcxEur(c.imputar_c) + "</b></td></tr></tfoot></table></div>";
+    if (!sel) h += "<div class='fcx-gravar'><button class='btn p' data-fcx='gravarTodos' data-i='" + i + "' disabled>Gravar alterações</button></div>";
     if (semDif) h += "<div class='mut f12'>+ " + semDif + " turno" + (semDif === 1 ? "" : "s") + " sem diferença</div>";
     if (!sel) h += "<div class='fcx-ed fcx-solto'><input inputmode='decimal' placeholder='Acerto do mês (ex.: -5,00)' data-v>" + fcxMotivoHtml("") + "<button class='mini' data-fcx='solto' data-i='" + i + "'>+ Acerto manual</button></div>";
   }
@@ -103,18 +106,46 @@ function fcxMotivo(linha) {
 }
 function fcxValor(s) { var v = String(s || "").trim(); if (!v) return 0; var n = num(v); return isNaN(n) ? NaN : Math.round(n * 100); }
 
-async function fcxGravarTurno(c, dia, t, b) {
-  var linha = b.closest(".fcx-ed"), v = fcxValor(linha.querySelector("[data-v]").value), mot = fcxMotivo(linha);
-  var tt = c.turnos.find(function (x) { return x.dia === dia && x.turno === t; }), antes = tt.acertos;
-  if (isNaN(v)) return status(false, "⚠ Valor do acerto inválido.");
-  if (v === tt.acerto_c && mot === antes.map(function (a) { return a.motivo; }).join("; ")) return status(true, "Sem alterações.");
-  if (v && mot.length < 3) return status(false, "⚠ Escolha o motivo do acerto (em «Outro», escreva qual).");
-  b.disabled = true;
+// Edita-se tudo e grava-se de uma vez (dono, 06/12/2026). O resultado do caixa, em baixo, acompanha o que se escreve.
+function fcxMudancas(card) {
+  var M = [];
+  card.querySelectorAll("tr.fcx-lin").forEach(function (tr) {
+    var v = fcxValor(tr.querySelector("[data-v]").value), mot = fcxMotivo(tr), ac = +tr.dataset.ac, mo = tr.dataset.mot;
+    if (v === ac && (v === 0 || mot === mo || mot === "Outro: " + mo)) return;
+    M.push({tr: tr, dia: tr.dataset.dia, turno: tr.dataset.t, v: v, mot: mot});
+  });
+  return M;
+}
+function fcxRecalc(card) {
+  var tot = 0, n = 0;
+  card.querySelectorAll("tr.fcx-lin").forEach(function (tr) {
+    var v = fcxValor(tr.querySelector("[data-v]").value), imp = +tr.dataset.dif + (isNaN(v) ? 0 : v), td = tr.querySelector("[data-imp]");
+    td.className = "n " + fcxCor(imp); td.innerHTML = "<b>" + sinal(imp) + "</b>"; tot += imp;
+  });
+  var i = +card.querySelector("[data-fcx='gravarTodos']").dataset.i, c = FCX.L[i];
+  c.soltos.forEach(function (a) { tot += a.valor_c; });
+  var M = fcxMudancas(card), td = card.querySelector("[data-tot]"), pe = card.querySelector("[data-pend]"), b = card.querySelector("[data-fcx='gravarTodos']");
+  td.className = "n " + fcxCor(tot); td.innerHTML = "<b>" + fcxEur(tot) + "</b>";
+  pe.textContent = M.length ? "· " + M.length + " alteraç" + (M.length === 1 ? "ão" : "ões") + " por gravar" : "";
+  b.disabled = !M.length; b.textContent = M.length ? "Gravar alterações (" + M.length + ")" : "Gravar alterações";
+}
+async function fcxGravarTodos(c, b) {
+  var card = b.closest(".fcx-c"), M = fcxMudancas(card);
+  if (!M.length) return status(true, "Sem alterações.");
+  for (var k = 0; k < M.length; k++) {
+    if (isNaN(M[k].v)) return status(false, "⚠ Valor inválido no dia " + dmy(M[k].dia).slice(0, 5) + ".");
+    if (M[k].v && M[k].mot.length < 3) return status(false, "⚠ Falta o motivo no dia " + dmy(M[k].dia).slice(0, 5) + " (em «Outro», escreva qual).");
+  }
+  b.disabled = true; b.textContent = "A gravar…";
   try {
-    for (var k = 0; k < antes.length; k++) { var u = await sb.from("msb_falhas_acertos").update({anulado_em: new Date().toISOString()}).eq("id", antes[k].id); if (u.error) throw u.error; }
-    if (v) { var r = await sb.from("msb_falhas_acertos").insert({estacao: EST, mes: FCX.mes, colaborador: c.colaborador, dia: dia, turno: t, valor_c: v, motivo: mot}); if (r.error) throw r.error; }
-    status(true, v ? "Acerto gravado ✓" : "Acerto retirado ✓"); carregarFalhasCaixa();
-  } catch (e) { b.disabled = false; status(false, "⚠ " + falhou(e)); }
+    for (k = 0; k < M.length; k++) {
+      var m = M[k], tt = c.turnos.find(function (x) { return x.dia === m.dia && x.turno === m.turno; });
+      for (var j = 0; j < tt.acertos.length; j++) { var u = await sb.from("msb_falhas_acertos").update({anulado_em: new Date().toISOString()}).eq("id", tt.acertos[j].id); if (u.error) throw u.error; }
+      if (m.v) { var r = await sb.from("msb_falhas_acertos").insert({estacao: EST, mes: FCX.mes, colaborador: c.colaborador, dia: m.dia, turno: m.turno, valor_c: m.v, motivo: m.mot}); if (r.error) throw r.error; }
+    }
+    status(true, M.length + " alteraç" + (M.length === 1 ? "ão gravada" : "ões gravadas") + " ✓");
+  } catch (e) { status(false, "⚠ " + falhou(e) + " (parte pode ter ficado gravada; veja a lista)"); }
+  carregarFalhasCaixa();
 }
 
 async function fcxSolto(c, b) {
@@ -136,6 +167,7 @@ async function fcxAnular(id, b) {
 }
 
 async function fcxSelar(c, b) {
+  var card = b.closest(".fcx-c"); if (card.querySelector("tr.fcx-lin") && fcxMudancas(card).length) return status(false, "⚠ Grave primeiro as alterações e depois sele.");
   if (!(await msbConfirma("Selar o mês de " + c.colaborador + " com " + fcxEur(c.imputar_c) + " a imputar? Os acertos ficam bloqueados até reabrir.", "Selar"))) return;
   b.disabled = true;
   var r = await sb.from("msb_falhas_selos").insert({estacao: EST, mes: FCX.mes, colaborador: c.colaborador, total_c: c.imputar_c, resumo: FALHAS.resumo(c)});

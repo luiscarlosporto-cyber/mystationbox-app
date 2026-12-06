@@ -807,3 +807,4 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .fcx-acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;position:relative;z-index:2}
 .fcx-selinfo{background:var(--okb);color:var(--ok);border-radius:8px;padding:6px 10px;font-size:13px}
 .fcx-marca{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);border:5px solid #15803D;color:#15803D;border-radius:14px;padding:2px 22px;font:800 42px/1.1 var(--f,system-ui);letter-spacing:7px;opacity:.2;pointer-events:none}
+.fcx-res td{background:var(--soft);border-top:2px solid var(--bd);font-size:15px}.fcx-gravar{display:flex;justify-content:flex-end}.fcx-gravar .btn:disabled{opacity:.5}
