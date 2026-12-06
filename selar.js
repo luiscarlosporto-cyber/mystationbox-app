@@ -52,6 +52,15 @@
       if (b) { var tx = s ? "🔓 Reabrir" : "🔒 Selar"; if (b.textContent !== tx) b.textContent = tx; b.title = s ? "Selado: carregue para voltar a poder mexer neste turno" : pronto ? "Nada mais a rever neste turno" : "Falta preencher o obrigatório (ver no fim do turno)"; if (b.disabled !== !pronto) b.disabled = !pronto; }
       card.style.outline = s ? "2px solid #15803D" : ""; card.style.outlineOffset = s ? "-2px" : "";
       caixa(card, t, s); marca(card, t, s);
+      // Casas obrigatórias: laranja enquanto vazias, verde depois de gravadas (dono, 06/12/2026).
+      var r = LINHAS[t] || {};
+      [["vendas", "vendas_c"], ["mb", "mb_c"], ["solred", "solred_c"], ["lit", "lit_cl"]].forEach(function (c) {
+        var el = card.querySelector("input[data-k='" + c[0] + "']"), lb = el && el.closest("label"); if (!lb) return;
+        var cheio = r[c[1]] != null;
+        if (!lb.classList.contains("obr")) lb.classList.add("obr");
+        lb.classList.toggle("obrOk", cheio); lb.classList.toggle("obrFalta", !cheio);
+        var tx = lb.firstChild; if (tx && tx.nodeType === 3) { var nv = (cheio ? "✔ " : "✱ ") + tx.data.replace(/^(✔|✱) /, ""); if (tx.data !== nv) tx.data = nv; }
+      });
       card.querySelectorAll("input,button,select,textarea").forEach(function (el) {
         if (el.dataset.selar || el.dataset.selbig) return;
         if (s) { if (!el.disabled) { el.disabled = true; el.dataset.seladoOff = "1"; } }

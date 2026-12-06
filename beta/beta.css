@@ -788,3 +788,9 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .selCarimbo{border:6px solid #15803D;color:#15803D;border-radius:16px;padding:4px 26px;font:800 clamp(40px,7vw,64px)/1.1 var(--f,system-ui);letter-spacing:8px;opacity:.26}
 .selQuando{color:#15803D;font-size:14px;font-weight:600;opacity:.5;margin-top:8px}
 [data-selar]:disabled{opacity:.45;cursor:not-allowed}
+
+/* Casas obrigatórias do turno (06/12/2026): laranja enquanto vazias, verde depois de gravadas; ✱ / ✔ para não depender só da cor. */
+label.obr.obrFalta{color:var(--wn)}
+label.obr.obrFalta input{background:var(--wnb)!important;border:2px solid var(--wn)!important}
+label.obr.obrOk{color:var(--ok)}
+label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)!important;color:var(--fg)}
