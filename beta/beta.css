@@ -766,3 +766,13 @@ body.b-largar::after{content:"Largue para carregar · a app reconhece cada fiche
 .sugForTab{font-size:12px;font-weight:700;color:#475569;background:#EEF2F7;border-radius:999px;padding:2px 8px}
 .sugSoTab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border:1px dashed var(--bd);border-radius:14px}
 .lcf-apagar{margin-top:12px;text-align:right}
+
+/* Saídas de caixa (06/12/2026, decisão do dono): laranja enquanto estão por entregar, verde depois de entregues. */
+.saiCard{background:var(--wnb);border:1px solid var(--wn);border-left:5px solid var(--wn);border-radius:12px;color:var(--wn)}
+.saiCard b{color:var(--wn)}
+.saiCard.feita{background:var(--okb);border-color:var(--ok);color:var(--ok);font-weight:600}
+.saiTot{color:var(--wn)}
+.saiBtn{background:var(--card,#fff)!important;border:1px solid var(--wn)!important;color:var(--wn)!important}
+.saiLin.pend{background:var(--wnb);border-left:4px solid var(--wn);color:var(--wn)}
+.saiLin.pend .mut{color:var(--wn)}
+.saiLin.feita{background:var(--okb);border-left:4px solid var(--ok)}
