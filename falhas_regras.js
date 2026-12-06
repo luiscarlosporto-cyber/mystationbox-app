@@ -10,15 +10,26 @@ var FALHAS = (function () {
     return RECEBIDO.reduce(function (s, k) { return s + (r[k] || 0); }, 0) + (r.dever_c || 0) - (r.pagou_c || 0) - r.vendas_c;
   }
   function chave(dia, turno) { return dia + "|" + turno; }
+  // O nome escrito na Caixa varia («Carina», «Carina Santos», «Ines Azevedo», «CARLOS  Miguel»). Junta-se ao colaborador da ficha
+  // (msb_colaboradores da estação): nome completo, nome curto ou primeiro nome, se só houver um. Sem ficha, fica o nome escrito.
+  function limpo(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\./g, "").replace(/\s+/g, " ").trim(); }
+  function quem(func, colabs) {
+    var k = limpo(func); if (!k) return "";
+    var L = colabs || [], f = function (cond) { var r = L.filter(cond); return r.length === 1 ? r[0].nome : null; };
+    var n = f(function (c) { return limpo(c.nome) === k; }) || f(function (c) { return limpo(c.curto) === k; }) ||
+      f(function (c) { return limpo(c.nome).split(" ")[0] === k; });
+    if (n) return n;
+    return String(func).trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|\s)\S/g, function (x) { return x.toUpperCase(); });
+  }
   // turnos: linhas de msb_turnos do mês; acertos: linhas de msb_falhas_acertos do mês (ativas e anuladas); selos: ativos.
-  function montar(turnos, acertos, selos) {
+  function montar(turnos, acertos, selos, colabs) {
     var C = {}, porTurno = {};
     function col(n) { return C[n] = C[n] || {colaborador: n, turnos: [], soltos: [], n: 0, falhas_c: 0, sobras_c: 0, acertos_c: 0, imputar_c: 0, selo: null}; }
     (turnos || []).forEach(function (r) {
-      var d = dif(r); if (d == null || !r.func) return;
-      var c = col(r.func), t = {dia: r.dia, turno: r.turno, dif_c: d, acertos: [], acerto_c: 0, imputar_c: d};
+      var d = dif(r), nm = quem(r.func, colabs); if (d == null || !nm) return;
+      var c = col(nm), t = {dia: r.dia, turno: r.turno, dif_c: d, acertos: [], acerto_c: 0, imputar_c: d};
       c.turnos.push(t); c.n++; if (d < 0) c.falhas_c += d; else c.sobras_c += d; c.imputar_c += d;
-      porTurno[r.func + "|" + chave(r.dia, r.turno)] = t;
+      porTurno[nm + "|" + chave(r.dia, r.turno)] = t;
     });
     (acertos || []).forEach(function (a) {
       if (a.anulado_em) return;
@@ -43,7 +54,7 @@ var FALHAS = (function () {
       turnos: c.turnos.filter(function (t) { return t.dif_c || t.acerto_c; }).map(function (t) { return {dia: t.dia, turno: t.turno, dif_c: t.dif_c, acerto_c: t.acerto_c, motivos: t.acertos.map(function (a) { return a.motivo; })}; }),
       soltos: c.soltos.map(function (a) { return {valor_c: a.valor_c, motivo: a.motivo}; })};
   }
-  return {dif: dif, montar: montar, totais: totais, resumo: resumo};
+  return {quem: quem, dif: dif, montar: montar, totais: totais, resumo: resumo};
 })();
 if (typeof module !== "undefined") module.exports = FALHAS;
 if (typeof globalThis !== "undefined") globalThis.FALHAS = FALHAS;

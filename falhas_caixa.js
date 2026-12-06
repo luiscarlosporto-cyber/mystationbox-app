@@ -18,10 +18,13 @@ async function carregarFalhasCaixa() {
     var q = await Promise.all([
       sb.from("msb_turnos").select("dia,turno,func,vendas_c,mb_c,solred_c,pres_c,num_c,forn_c,chq_c,cred_c,dever_c,pagou_c").eq("estacao", EST).gte("dia", m + "-01").lt("dia", fim).order("dia"),
       sb.from("msb_falhas_acertos").select("*").eq("estacao", EST).eq("mes", m).order("criado_em"),
-      sb.from("msb_falhas_selos").select("*").eq("estacao", EST).eq("mes", m).is("reaberto_em", null)
+      sb.from("msb_falhas_selos").select("*").eq("estacao", EST).eq("mes", m).is("reaberto_em", null),
+      sb.from("msb_colab_lojas").select("colaborador_id").eq("estacao", EST)
     ]);
     q.forEach(function (r) { if (r.error) throw r.error; });
-    FCX.L = FALHAS.montar(q[0].data, q[1].data, q[2].data);
+    var ids = (q[3].data || []).map(function (x) { return x.colaborador_id; }), co = ids.length ? await sb.from("msb_colaboradores").select("nome,curto").in("id", ids) : {data: []};
+    if (co.error) throw co.error;
+    FCX.L = FALHAS.montar(q[0].data, q[1].data, q[2].data, co.data);
     fcxDesenhar();
   } catch (e) { box.innerHTML = "<p class='bad'>✖ " + esc(falhou(e)) + "</p>"; }
 }
