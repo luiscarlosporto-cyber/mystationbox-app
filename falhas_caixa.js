@@ -45,6 +45,7 @@ function fcxDesenhar() {
   box.innerHTML = h;
   document.getElementById("fcxAnt").onclick = function () { FCX.mes = addMes(FCX.mes, -1); carregarFalhasCaixa(); };
   document.getElementById("fcxSeg").onclick = function () { FCX.mes = addMes(FCX.mes, 1); carregarFalhasCaixa(); };
+  box.querySelectorAll("[data-ms]").forEach(function (sel) { sel.onchange = function () { var i = sel.parentNode.querySelector("[data-m]"); i.hidden = sel.value !== "Outro"; if (!i.hidden) i.focus(); }; });
   var pt = document.getElementById("fcxPdfTodos"); if (pt) pt.onclick = function () { fcxPdf(FCX.L, pt); };
   box.querySelectorAll("[data-fcx]").forEach(function (b) {
     var c = FCX.L[+b.dataset.i], a = b.dataset.fcx;
@@ -72,7 +73,7 @@ function fcxCartao(c, i) {
       var ac = t.acertos, mot = ac.map(function (a) { return a.motivo; }).join("; ");
       h += "<tr><td class='l'>" + dmy(t.dia).slice(0, 5) + "</td><td class='l'>" + (t.turno === "t1" ? "T1" : "T2") + "</td><td class='n " + fcxCor(t.dif_c) + "'>" + sinal(t.dif_c) + "</td><td class='l'>" +
         (sel ? (t.acerto_c ? sinal(t.acerto_c) + " · " + esc(mot) : "<span class='mut'>—</span>")
-          : "<span class='fcx-ed'><input inputmode='decimal' placeholder='0,00' value='" + (t.acerto_c ? fmt(t.acerto_c) : "") + "' data-v><input placeholder='Motivo' value='" + esc(mot) + "' data-m><button class='mini' data-fcx='gravar' data-i='" + i + "' data-dia='" + t.dia + "' data-t='" + t.turno + "'>Gravar</button></span>") +
+          : "<span class='fcx-ed'><input inputmode='decimal' placeholder='0,00' value='" + (t.acerto_c ? fmt(t.acerto_c) : "") + "' data-v>" + fcxMotivoHtml(ac.length === 1 ? ac[0].motivo : mot) + "<button class='mini' data-fcx='gravar' data-i='" + i + "' data-dia='" + t.dia + "' data-t='" + t.turno + "'>Gravar</button></span>") +
         "</td><td class='n " + fcxCor(t.imputar_c) + "'><b>" + sinal(t.imputar_c) + "</b></td></tr>";
     });
     c.soltos.forEach(function (a) {
@@ -80,7 +81,7 @@ function fcxCartao(c, i) {
     });
     h += "</tbody></table></div>";
     if (semDif) h += "<div class='mut f12'>+ " + semDif + " turno" + (semDif === 1 ? "" : "s") + " sem diferença</div>";
-    if (!sel) h += "<div class='fcx-ed fcx-solto'><input inputmode='decimal' placeholder='Acerto do mês (ex.: -5,00)' data-v><input placeholder='Motivo' data-m><button class='mini' data-fcx='solto' data-i='" + i + "'>+ Acerto manual</button></div>";
+    if (!sel) h += "<div class='fcx-ed fcx-solto'><input inputmode='decimal' placeholder='Acerto do mês (ex.: -5,00)' data-v>" + fcxMotivoHtml("") + "<button class='mini' data-fcx='solto' data-i='" + i + "'>+ Acerto manual</button></div>";
   }
   h += "<div class='fcx-acoes'>" + (sel ? "<button class='mini' data-fcx='ver' data-i='" + i + "'>" + (ver ? "Esconder turnos" : "Ver turnos") + "</button>" : "") +
     "<button class='mini' data-fcx='pdf' data-i='" + i + "'>PDF</button>" +
@@ -89,14 +90,25 @@ function fcxCartao(c, i) {
   return h + "</section>";
 }
 
+// Motivos do acerto (dono, 06/12/2026): Cafetaria, Duplicação de cobrança ou Outro (com texto). Grava-se «Outro: texto».
+var FCX_MOTIVOS = ["Cafetaria", "Duplicação de cobrança", "Outro"];
+function fcxMotivoHtml(m) {
+  m = m || ""; var esc0 = FCX_MOTIVOS.indexOf(m) >= 0 && m !== "Outro" ? m : m ? "Outro" : "", livre = esc0 === "Outro" ? m.replace(/^Outro:\s*/, "") : "";
+  return "<select data-ms><option value=''>Motivo…</option>" + FCX_MOTIVOS.map(function (o) { return "<option" + (o === esc0 ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>" +
+    "<input placeholder='Qual?' value='" + esc(livre) + "' data-m" + (esc0 === "Outro" ? "" : " hidden") + ">";
+}
+function fcxMotivo(linha) {
+  var o = linha.querySelector("[data-ms]").value, t = linha.querySelector("[data-m]").value.trim();
+  return o === "Outro" ? (t ? "Outro: " + t : "") : o;
+}
 function fcxValor(s) { var v = String(s || "").trim(); if (!v) return 0; var n = num(v); return isNaN(n) ? NaN : Math.round(n * 100); }
 
 async function fcxGravarTurno(c, dia, t, b) {
-  var linha = b.closest(".fcx-ed"), v = fcxValor(linha.querySelector("[data-v]").value), mot = linha.querySelector("[data-m]").value.trim();
+  var linha = b.closest(".fcx-ed"), v = fcxValor(linha.querySelector("[data-v]").value), mot = fcxMotivo(linha);
   var tt = c.turnos.find(function (x) { return x.dia === dia && x.turno === t; }), antes = tt.acertos;
   if (isNaN(v)) return status(false, "⚠ Valor do acerto inválido.");
   if (v === tt.acerto_c && mot === antes.map(function (a) { return a.motivo; }).join("; ")) return status(true, "Sem alterações.");
-  if (v && mot.length < 3) return status(false, "⚠ Escreva o motivo do acerto.");
+  if (v && mot.length < 3) return status(false, "⚠ Escolha o motivo do acerto (em «Outro», escreva qual).");
   b.disabled = true;
   try {
     for (var k = 0; k < antes.length; k++) { var u = await sb.from("msb_falhas_acertos").update({anulado_em: new Date().toISOString()}).eq("id", antes[k].id); if (u.error) throw u.error; }
@@ -106,9 +118,9 @@ async function fcxGravarTurno(c, dia, t, b) {
 }
 
 async function fcxSolto(c, b) {
-  var linha = b.closest(".fcx-ed"), v = fcxValor(linha.querySelector("[data-v]").value), mot = linha.querySelector("[data-m]").value.trim();
+  var linha = b.closest(".fcx-ed"), v = fcxValor(linha.querySelector("[data-v]").value), mot = fcxMotivo(linha);
   if (!v || isNaN(v)) return status(false, "⚠ Escreva o valor do acerto (negativo se é falta).");
-  if (mot.length < 3) return status(false, "⚠ Escreva o motivo do acerto.");
+  if (mot.length < 3) return status(false, "⚠ Escolha o motivo do acerto (em «Outro», escreva qual).");
   b.disabled = true;
   var r = await sb.from("msb_falhas_acertos").insert({estacao: EST, mes: FCX.mes, colaborador: c.colaborador, valor_c: v, motivo: mot});
   if (r.error) { b.disabled = false; return status(false, "⚠ " + falhou(r.error)); }
