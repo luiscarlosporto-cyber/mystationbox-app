@@ -38,6 +38,25 @@ var TABACO = (function () {
    * falta, precisa − contado (unidades), sem o acerto da encomenda anterior (a contagem já diz o que há). contagem = {id do
    * artigo: {vol, un}} (count_lines do módulo de stock). Linhas mudadas à mão (qty ≠ sugerido) ficam com a quantidade e
    * levam a sugestão nova. Devolve {linhas, mudou: [{nome, antes, depois, contado, mao}]}. */
+  // Contagem gravada pelo módulo de stock (msb_stock_contagens.contagem = {código de barras: quantidade lida})
+  // → unidades por artigo, como o módulo faz (findCode/kindOf/qtyOf): maço = 1, volume = maços do volume.
+  function contagemUnidades(contagem, produtos, codigos) {
+    var P = produtos || [], B = {}, R = {};
+    (codigos || []).forEach(function (b) { B[String(b.barcode).trim()] = b; });
+    Object.keys(contagem || {}).forEach(function (c0) {
+      var n = +contagem[c0] || 0; if (n <= 0) return;
+      var c = String(c0).trim(), b = B[c], volSz = function (p) { return +p.volume_size || 10; };
+      var p = P.find(function (x) { return String(x.barcode || "").trim() === c || String(x.volume_barcode || "").trim() === c; }) ||
+        (b && P.find(function (x) { return x.id === b.product_id; }));
+      if (!p) return;
+      var q;
+      if (String(p.barcode || "").trim() === c) q = 1;
+      else if (String(p.volume_barcode || "").trim() === c) q = volSz(p);
+      else q = b && b.qty > 1 ? (b.product_id === p.id ? +b.qty : volSz(p)) : 1;
+      R[p.id] = R[p.id] || {vol: 0, un: 0}; R[p.id].un += n * q;
+    });
+    return R;
+  }
   function ajustarContagem(linhas, contagem, quando) {
     var mudou = [];
     var L = (linhas || []).map(function (l0) {
@@ -53,7 +72,7 @@ var TABACO = (function () {
     return {linhas: L, mudou: mudou};
   }
   function qtdTxt(q, unidade) { return q + " " + (unidade === "volumes" ? (q === 1 ? "volume" : "volumes") : (q === 1 ? "unidade" : "unidades")); }
-  return {ajustarContagem: ajustarContagem, naMaquina: naMaquina, grupo: grupo, fornecedor: fornecedor, grupoDaEncomenda: grupoDaEncomenda, encomendaPara: encomendaPara, juntar: juntar, qtdTxt: qtdTxt};
+  return {contagemUnidades: contagemUnidades, ajustarContagem: ajustarContagem, naMaquina: naMaquina, grupo: grupo, fornecedor: fornecedor, grupoDaEncomenda: grupoDaEncomenda, encomendaPara: encomendaPara, juntar: juntar, qtdTxt: qtdTxt};
 })();
 if (typeof module !== "undefined") module.exports = TABACO;
 if (typeof globalThis !== "undefined") globalThis.TABACO = TABACO;

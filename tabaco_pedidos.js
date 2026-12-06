@@ -116,25 +116,32 @@ function tabpDia(t) { return new Date(t).toLocaleDateString("en-CA", {timeZone: 
 function tabpHora(t) { return new Date(t).toLocaleString("pt-PT", {timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}); }
 async function tabpAvisoContagem(d) {
   var sec = d && d.getElementById("tab-count"); if (!sec) return;
-  var r = await sb.from("orders").select("id,status,created_at,operator,lines,count_lines").eq("company_id", EST).in("status", ["pendente", "enviada", "cancelada"]).order("created_at", {ascending: false}).limit(40);
+  // A contagem fica gravada pelo módulo de stock em msb_stock_contagens (uma linha por estação, reaproveitada).
+  var rc = await sb.from("msb_stock_contagens").select("contagem,enviada_em,enviada_por").eq("estacao", EST).eq("estado", "enviada").order("enviada_em", {ascending: false}).limit(1);
+  var ct = rc.data && rc.data[0]; if (rc.error || !ct || !ct.enviada_em) return;
+  var r = await sb.from("orders").select("id,status,created_at,operator,lines").eq("company_id", EST).eq("status", "pendente").order("created_at", {ascending: false}).limit(40);
   if (r.error) return;
-  var O = r.data || [], vendas = O.filter(function (o) { return o.status === "pendente" && /^Vendas/.test(o.operator || ""); });
-  var conts = O.filter(function (o) { return Array.isArray(o.count_lines) && o.count_lines.length; });
+  var vendas = (r.data || []).filter(function (o) { return /^Vendas/.test(o.operator || "") && tabpDia(ct.enviada_em) >= tabpDia(o.created_at); });
+  if (!vendas.length) { var a0 = d.getElementById("msbTabCont"); if (a0) a0.remove(); return; }
+  var ids = {}; vendas.forEach(function (o) { (o.lines || []).forEach(function (l) { ids[l.id] = 1; }); });
+  var rp = await sb.from("products").select("id,barcode,volume_barcode,volume_size").in("id", Object.keys(ids));
+  var rb = await sb.from("product_barcodes").select("barcode,product_id,qty").in("product_id", Object.keys(ids));
+  if (rp.error || rb.error) return;
+  var C = TABACO.contagemUnidades(ct.contagem, rp.data || [], rb.data || []);
+  var c = {created_at: ct.enviada_em, operator: "", status: "enviada"};
   var pares = [];
   vendas.forEach(function (o) {
-    var c = conts.find(function (x) { return tabpDia(x.created_at) >= tabpDia(o.created_at); });   // a mais recente (lista por data, da mais nova)
-    if (!c) return;
-    var feita = (o.lines || []).some(function (l) { return l.contado_em && l.contado_em >= c.created_at; });
+    var feita = (o.lines || []).some(function (l) { return l.contado_em && l.contado_em >= ct.enviada_em; });
     if (feita) return;
-    var C = {}; c.count_lines.forEach(function (x) { C[x.id] = {vol: x.vol, un: x.un}; });
-    var A = TABACO.ajustarContagem(o.lines, C, c.created_at);
-    pares.push({o: o, c: c, C: C, n: A.mudou.length});
+    var A = TABACO.ajustarContagem(o.lines, C, ct.enviada_em);
+    if (A.mudou.length || (o.lines || []).some(function (l) { return C[l.id]; })) pares.push({o: o, c: c, C: C, n: A.mudou.length});
   });
   var av = d.getElementById("msbTabCont");
   if (!pares.length) { if (av) av.remove(); return; }
   if (!av) { av = d.createElement("div"); av.id = "msbTabCont"; av.className = "card"; sec.insertBefore(av, sec.firstChild); }
   av.style.cssText = "border:2px solid var(--g,#0B3D91);display:grid;gap:8px";
-  av.innerHTML = "<b>📦 Há uma contagem de stock de " + tabpHora(pares[0].c.created_at) + (pares[0].c.operator ? " (" + esc(pares[0].c.operator) + ")" : "") + "</b>" +
+  av.innerHTML = "<b>📦 Há uma contagem de stock de " + tabpHora(pares[0].c.created_at) + "</b>" +
+    "<div style='font-size:13px'>Encomenda das vendas de " + pares.map(function (p) { return tabpDia(p.o.created_at).split("-").reverse().join("/"); }).join(", ") + " (por aprovar).</div>" +
     "<div style='font-size:13px;opacity:.8'>A encomenda das vendas passa a pedir só o que falta em cada artigo contado: precisa − contado. O acerto da encomenda anterior deixa de contar nesses artigos. " +
     pares.reduce(function (t, p) { return t + p.n; }, 0) + " artigo(s) mudam. Quantidades que mudou à mão ficam; a sugestão nova aparece ao lado.</div>";
   var b = d.createElement("button"); b.className = "btn"; b.textContent = "Ajustar a encomenda à contagem"; b.style.cssText = "min-height:44px;justify-self:start";
@@ -151,11 +158,6 @@ async function tabpAvisoContagem(d) {
     av.remove(); tabpRecarregarModulo();
   };
   av.appendChild(b);
-  if (pares.some(function (p) { return p.c.status === "pendente"; })) {
-    var n = d.createElement("div"); n.style.cssText = "font-size:12px;opacity:.7";
-    n.textContent = "A encomenda feita pela contagem continua por aprovar à parte; depois de ajustar, se já não precisar dela, pode eliminá-la.";
-    av.appendChild(n);
-  }
 }
 function tabpMarcas(d) {
   var w = d && d.defaultView, card = d && d.getElementById("ordCard"); if (!w || !card) return;
