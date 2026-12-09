@@ -71,11 +71,11 @@
       guarda("picagens de hoje", sb.from("msb_ponto_registos").select("estacao,colaborador_id,tipo,hora,estado,anulado_por").eq("dia", hoje).eq("teste", false)),
       guarda("colaboradores", sb.from("msb_colaboradores").select("id,nome,curto"))
     ]);
-    return {cur: (R[11] || []).concat(R[12] || []), hoje: hoje, mes: mes, ant: ant, tur: R[0], fol: R[1], sai: R[2], enc: R[3], pre: R[4], tms: R[5], vm: R[6], va: R[7], ped: R[8], doc: R[9], avi: R[10], err: R[13], cop: R[14], div: R[15], sin: R[16], cmp: R[17],
+    return {cur: PN.marcar((R[11] || []).concat(R[12] || [])), hoje: hoje, mes: mes, ant: ant, tur: R[0], fol: R[1], sai: R[2], enc: R[3], pre: R[4], tms: R[5], vm: R[6], va: R[7], ped: R[8], doc: R[9], avi: R[10], err: R[13], cop: R[14], div: R[15], sin: R[16], cmp: R[17],
       pend: {av: R[18], oc: R[19], fl: R[20], dsp: R[21], fat: R[22]}, eq: {dias: R[23], horas: R[24], regs: R[25], colabs: R[26]}, falhas: f};
   }
 
-  function pedidosMes(m) { return sb.from("msb_pedidos").select("id,estacao,estado,de,ate,linhas,dias,familias").eq("pasta", "PAINEL").gte("de", m + "-01").lt("de", addMes(m, 1) + "-01").order("id", {ascending: false}).limit(6); }
+  function pedidosMes(m) { return sb.from("msb_pedidos").select("id,estacao,estado,de,ate,linhas,dias,familias").eq("pasta", "PAINEL").gte("de", m + "-01").lt("de", addMes(m, 1) + "-01").order("id", {ascending: false}).limit(40); }
   /* Mês em curso: uma leitura por dia e por loja, até ontem; no dia 1 ainda não há nada. Mês fechado: uma leitura do mês inteiro. Traz também as vendas por dia. */
   async function pedir(X, m) {
     var ontem = hojeISO(-1), ate = m === X.mes ? ontem : PN.ultimoDia(m); if (!ADMIN || !X.cur || ate.slice(0, 7) !== m) return;
@@ -97,7 +97,7 @@
     var a = await sb.from("msb_folha_fecho").select("estacao,mes,dados").eq("mes", m), b = await pedidosMes(m);
     if (a.error || b.error) throw a.error || b.error;
     X.fol = (X.fol || []).filter(function (x) { return x.mes !== m; }).concat(a.data || []);
-    X.cur = (b.data || []).concat((X.cur || []).filter(function (x) { return x.de.slice(0, 7) !== m; }));
+    X.cur = PN.marcar(b.data || []).concat((X.cur || []).filter(function (x) { return x.de.slice(0, 7) !== m; }));
   }
   /* Enquanto o OCTAN AI lê, volta a ver de 30 em 30 segundos, no máximo 4 minutos */
   async function aguardar(X, nr) {

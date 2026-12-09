@@ -39,6 +39,10 @@
     }
     return v;
   }
+  /* Leitura do mês sem combustíveis (dono, 09/12/2026): desde 07/12 o CBOS devolveu só a pasta TABACO. Uma leitura assim fica
+     marcada «incompleto»: não entra nas contas (usa-se a anterior, completa) e não se volta a pedir o mesmo período. */
+  function completa(q) { return !(q && q.estado === "feito" && Array.isArray(q.linhas) && q.linhas.length && !q.linhas.some(function (l) { return /^\d{1,2}$/.test(String(l[0])); })); }
+  function marcar(P) { return (P || []).map(function (q) { return completa(q) ? q : Object.assign({}, q, {estado: "incompleto"}); }); }
   /* Ainda há leitura a caminho? Um pedido feito com `dias` vazio não conta: já foi lido */
   function aLer(P, m, ids) { return ids.some(function (id) { return (P || []).some(function (q) { return q.estacao === id && q.de.slice(0, 7) === m && (q.estado === "pendente" || q.estado === "a_ler"); }); }); }
   /* Falta pedir este período? Um pedido antigo, feito sem `dias`, volta a pedir-se; um erro também */
@@ -178,6 +182,6 @@
     var n = Math.round((Date.parse(dia(agora)) - Date.parse(dia(Date.parse(iso)))) / 864e5);
     return n <= 0 ? "hoje" : n === 1 ? "ontem" : "há " + n + " dias";
   }
-  var PN = {tipoPend: tipoPend, urgente: urgente, chavePend: chavePend, adiada: adiada, contarPend: contarPend, idade: idade, caixaDias: caixaDias, equipaDia: equipaDia, pendencias: pendencias, avariaNumero: avariaNumero, octan: octan, copiaAtrasada: copiaAtrasada, ense: ense, avisoAprovado: avisoAprovado, totaisFam: totaisFam, serieFam: serieFam, diasMes: diasMes, ultimoDia: ultimoDia, serie: serie, aLer: aLer, pedir: pedir, escala: escala, ritmo: ritmo, formas: formas};
+  var PN = {tipoPend: tipoPend, urgente: urgente, chavePend: chavePend, adiada: adiada, contarPend: contarPend, idade: idade, caixaDias: caixaDias, equipaDia: equipaDia, pendencias: pendencias, avariaNumero: avariaNumero, octan: octan, copiaAtrasada: copiaAtrasada, ense: ense, avisoAprovado: avisoAprovado, totaisFam: totaisFam, serieFam: serieFam, diasMes: diasMes, ultimoDia: ultimoDia, serie: serie, aLer: aLer, pedir: pedir, completa: completa, marcar: marcar, escala: escala, ritmo: ritmo, formas: formas};
   if (typeof module !== "undefined" && module.exports) module.exports = PN; else raiz.PN = PN;
 })(this);
