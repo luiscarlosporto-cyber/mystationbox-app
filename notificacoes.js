@@ -191,10 +191,13 @@ async function notifGuardarSub(s) {
   return r.data;
 }
 /* [DIAG-push] registo temporário (29/11/2026, autorizado pelo dono): «ativo as notificações no telemóvel e elas desaparecem».
-   Grava em msb_erros (só o administrador lê) o que o telemóvel respondeu em cada passo. Sem dados pessoais; tirar quando se souber a causa. */
+   Grava em msb_erros (só o administrador lê) o que o telemóvel respondeu. Sem dados pessoais.
+   09/12/2026 (dono, «sim, siga»): a inscrição refaz-se sozinha em cada arranque e deixou de se perder (só 3 casos até 03/12);
+   passa a gravar só as FALHAS. Os passos normais enchiam a lista de erros (390 registos) e tapavam os erros verdadeiros. */
 var NOTIF_DIAG_N = 0;
 function notifDiag(passo, extra) {
   try {
+    if (passo.indexOf("falhou") < 0) return;
     if (!window.sb || NOTIF_DIAG_N++ > 25) return;
     var sw = navigator.serviceWorker, info = {perm: window.Notification ? Notification.permission : "-", inst: notifInstalada(), ctrl: !!(sw && sw.controller), pag: location.pathname};
     sb.from("msb_erros").insert({mensagem: ("[DIAG-push] " + passo + " · " + JSON.stringify(Object.assign(info, extra || {}))).slice(0, 500), pagina: "notificacoes",
