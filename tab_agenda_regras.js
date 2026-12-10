@@ -3,7 +3,7 @@
  * de dados: os recusados não ocupam o dia). Cada pedido fica «por validar» até o dono decidir. */
 "use strict";
 var TAGENDA = (function () {
-  var MARCAS = ["JTI", "Tabaqueira", "GLO"];
+  var MARCAS = ["JTI", "Tabaqueira", "BAT"];   // «GLO» passou a «BAT» (dono, 10/12/2026)
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function ocupa(m) { return m.estado !== "recusada"; }
   // Quem já ocupa esse dia na estação (ou null).

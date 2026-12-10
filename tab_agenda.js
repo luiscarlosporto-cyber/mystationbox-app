@@ -1,10 +1,10 @@
 /* mystationbox · Compras → Tabaco → Agenda das tabaqueiras (dono, 10/12/2026).
- * As marcas (JTI, Tabaqueira, GLO) pedem um dia inteiro para a ação de venda. O dono marca (marca, dia, promotor) e fica logo
+ * As marcas (JTI, Tabaqueira, BAT) pedem um dia inteiro para a ação de venda. O dono marca (marca, dia, promotor) e fica logo
  * aprovada; só uma marca por dia em cada estação (a base de dados recusa a segunda). Pode desmarcar (fica recusada, com rasto).
  * Regras em app/tab_agenda_regras.js; tabela msb_tab_agenda. Usa do index.html: sb, EST, esc, dmy, status, falhou, msbConfirma. */
 "use strict";
 var TAG = {mes: null, L: []};
-var TAG_COR = {JTI: "tag-jti", Tabaqueira: "tag-tbq", GLO: "tag-glo"};
+var TAG_COR = {JTI: "tag-jti", Tabaqueira: "tag-tbq", BAT: "tag-glo"};
 var TAG_EST = {por_validar: "?", aprovada: "✔", recusada: "✖"};
 
 async function carregarTabAgenda() {
