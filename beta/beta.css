@@ -808,3 +808,15 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .fcx-selinfo{background:var(--okb);color:var(--ok);border-radius:8px;padding:6px 10px;font-size:13px}
 .fcx-marca{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);border:5px solid #15803D;color:#15803D;border-radius:14px;padding:2px 22px;font:800 42px/1.1 var(--f,system-ui);letter-spacing:7px;opacity:.2;pointer-events:none}
 .fcx-res td{background:var(--soft);border-top:2px solid var(--bd);font-size:15px}.fcx-gravar{display:flex;justify-content:flex-end}.fcx-gravar .btn:disabled{opacity:.5}
+
+/* Agenda das tabaqueiras (10/12/2026) */
+.tag-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:8px 0}.tag-form label{display:grid;gap:3px;font-size:13px}.tag-larga{grid-column:span 2}
+@media (max-width:600px){.tag-larga{grid-column:auto}}
+.tag-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.tag-top>b{font-size:16px}.tag-leg{margin-left:auto;display:flex;gap:4px}
+.tag-grelha{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.tag-sem{text-align:center;font-size:12px;color:var(--mut)}
+.tag-dia{background:var(--soft);border-radius:8px;min-height:64px;padding:4px;display:grid;align-content:start;gap:3px;font-size:13px}.tag-dia.tag-nada{background:transparent;border:0}.tag-dia.hoje{outline:2px solid var(--est,#1A63E8)}
+.tag-chip{border-radius:6px;padding:2px 5px;font-size:11.5px;font-weight:600;overflow-wrap:anywhere;line-height:1.25}
+.tag-jti{background:#E6F1FB;color:#0C447C}.tag-tbq{background:#FAECE7;color:#712B13}.tag-glo{background:#EEEDFE;color:#3C3489}
+.tag-chip.por_validar{outline:1.5px dashed currentColor;background:transparent}.tag-chip.recusada{opacity:.45;text-decoration:line-through}
+.tag-chip .lk{padding:0 2px;font-size:11px}
+.tag-pv{display:grid;gap:6px;margin:8px 0}.tag-lin{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--bd);padding-bottom:6px}

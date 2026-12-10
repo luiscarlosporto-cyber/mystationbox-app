@@ -69,10 +69,12 @@
       guarda("horário de hoje", sb.from("msb_horario_dias").select("estacao,colaborador_id,codigo").eq("dia", hoje)),
       guarda("horas dos turnos", sb.from("msb_ponto_horas").select("estacao,codigo,parte,inicio,fim")),
       guarda("picagens de hoje", sb.from("msb_ponto_registos").select("estacao,colaborador_id,tipo,hora,estado,anulado_por").eq("dia", hoje).eq("teste", false)),
-      guarda("colaboradores", sb.from("msb_colaboradores").select("id,nome,curto"))
+      guarda("colaboradores", sb.from("msb_colaboradores").select("id,nome,curto")),
+      // Agenda das tabaqueiras (10/12/2026): por validar (pendência) e a de hoje (zona Hoje)
+      guarda("agenda das tabaqueiras", sb.from("msb_tab_agenda").select("estacao,dia,marca,promotor,estado").gte("dia", hoje).neq("estado", "recusada"))
     ]);
     return {cur: PN.marcar((R[11] || []).concat(R[12] || [])), hoje: hoje, mes: mes, ant: ant, tur: R[0], fol: R[1], sai: R[2], enc: R[3], pre: R[4], tms: R[5], vm: R[6], va: R[7], ped: R[8], doc: R[9], avi: R[10], err: R[13], cop: R[14], div: R[15], sin: R[16], cmp: R[17],
-      pend: {av: R[18], oc: R[19], fl: R[20], dsp: R[21], fat: R[22]}, eq: {dias: R[23], horas: R[24], regs: R[25], colabs: R[26]}, falhas: f};
+      pend: {av: R[18], oc: R[19], fl: R[20], dsp: R[21], fat: R[22], tag: R[27]}, tag: R[27], eq: {dias: R[23], horas: R[24], regs: R[25], colabs: R[26]}, falhas: f};
   }
 
   function pedidosMes(m) { return sb.from("msb_pedidos").select("id,estacao,estado,de,ate,linhas,dias,familias").eq("pasta", "PAINEL").gte("de", m + "-01").lt("de", addMes(m, 1) + "-01").order("id", {ascending: false}).limit(40); }
@@ -370,6 +372,10 @@
   /* Zona 3 (nova): Hoje, por estação — os turnos de ontem e de hoje na Caixa e a equipa do dia (horário + Ponto Digital) */
   function horaPt(h) { return new Date(h).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon"}); }
   function minAgora() { var t = new Date().toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Lisbon"}); return +t.slice(0, 2) * 60 + +t.slice(3, 5); }
+  function tagHoje(X, est) {   // ação de venda de uma tabaqueira aprovada para hoje (10/12/2026)
+    var t = (X.tag || []).find(function (x) { return x.estacao === est && x.dia === X.hoje && x.estado === "aprovada"; });
+    return t ? "<div class='pnPes'><span><b>🚬 Hoje: " + esc(t.marca) + "</b>" + (t.promotor ? "<small>" + esc(t.promotor) + "</small>" : "") + "</span><span class='mut'>ação de venda</span></div>" : "";
+  }
   function zonaHoje(X) {
     var ontem = hojeISO(-1);
     return "<div class='pnHoje'>" + lojasVer().map(function (e) {
@@ -387,7 +393,7 @@
         return "<div class='pnPes'><span><b>" + esc(p.nome) + "</b>" + (p.turno ? "<small>" + esc(p.turno) + " · " + esc(p.horas) + "</small>" : "") + "</span>" + (p.tom ? tag(p.txt, p.tom) : "<span class='mut'>" + esc(p.txt) + "</span>") + "</div>";
       }).join("") : "<p class='vz'>Ninguém no horário de hoje.</p>";
       return "<section class='pnEst pnHj' style='--ec:" + i.c + "'><header><b>" + i.s + "</b>" + esc(i.n) + "</header>" +
-        "<div class='pnHjB'><h4>Caixa</h4>" + cx + "</div><div class='pnHjB'><h4>Equipa de hoje</h4>" + eq + "<button class='mini' data-e='" + e.id + "' data-p='ptg'>Ver picagens</button></div>" +
+        "<div class='pnHjB'><h4>Caixa</h4>" + cx + "</div><div class='pnHjB'><h4>Equipa de hoje</h4>" + eq + tagHoje(X, e.id) + "<button class='mini' data-e='" + e.id + "' data-p='ptg'>Ver picagens</button></div>" +
         "<button class='btn' data-e='" + e.id + "' data-p='reg'>Entrar na Caixa de " + esc(i.n) + " ›</button></section>";
     }).join("") + "</div>";
   }

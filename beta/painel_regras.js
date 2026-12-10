@@ -121,6 +121,7 @@
     junta(F.dsp, function (x) { return x.estado === "por_confirmar"; }, 2, "despesa por confirmar", "despesas por confirmar", "dsp");
     junta(F.dsp, function (x) { return x.estado === "por_preencher"; }, 3, "despesa por preencher", "despesas por preencher", "dsp");
     junta(F.fl, function (x) { return x.estado === "enviada"; }, 2, "lista em falta por ver", "listas em falta por ver", "sug");
+    junta(F.tag, function (x) { return x.estado === "por_validar"; }, 2, "ação de tabaqueira por validar", "ações de tabaqueiras por validar", "tag");   // 10/12/2026
     return L;
   }
   /* Zona «Hoje» do Painel (layout aprovado a 28/11/2026). Caixas: os dois turnos de cada dia pedido; null = turno sem registo.
