@@ -83,10 +83,13 @@ function quadroENSE(x, L) {
   if (x.dia < hoje) avisos.push("A data em vigor (" + dmy(x.dia) + ") já passou.");
   return "<div class='card' style='padding:14px;border:2px solid var(--laranja)'><h2>📝 Para comunicar à ENSE · em vigor a " + dmy(x.dia) + " " + esc(x.hora || "00:00") + "</h2>" +
     "<p class='mut' style='margin:0 0 6px;font-size:13px'>Balcão Único → Comercialização → Registo de preços praticados → + Novo registo → instalação → Criar. Data em vigor: <b>" + dmy(x.dia) + " " + esc(x.hora || "00:00") + "</b>.</p>" +
-    "<div class='sc'><table><thead><tr><th class='l'>Campo na ENSE</th><th>Escrever</th><th>Semana anterior</th><th>Diferença</th><th class='l'>No PDF da Repsol</th></tr></thead><tbody>" +
-    PRE_CAMPOS.map(function (c) { var pr = (x.produtos || []).find(function (y) { return y.ense === c; }) || {}, d = p[c] != null && a[c] != null ? p[c] - a[c] : null;
-      return "<tr><td class='l'>" + esc(c) + "</td><td class='n'><b>" + m4(p[c]) + "</b></td><td class='n'>" + m3(a[c]) + "</td><td class='n'>" + (d == null ? "—" : (d > 0 ? "+" : "") + m3(d)) + "</td><td class='l'>" + esc(pr.pdf || "—") + " <small class='mut'>ref. " + m3(pr.ref) + "</small></td></tr>"; }).join("") +
-    "</tbody></table></div>" + (avisos.length ? avisos.map(function (t) { return "<div class='aviso mt6'>⚠ " + esc(t) + "</div>"; }).join("") : "<div class='msgOk mt6'>✔ Todos os campos com preço; variações normais face à semana anterior.</div>") +
+    // Um cartão por combustível (dono, 11/12/2026): o preço a gravar em grande, a semana anterior e a diferença; o nome longo da ENSE
+    // e a linha do PDF ficam no detalhe. Assim lê-se no telemóvel sem arrastar a tabela.
+    "<div class='preCartoes'>" + PRE_CAMPOS.map(function (c) { var pr = (x.produtos || []).find(function (y) { return y.ense === c; }) || {}, d = p[c] != null && a[c] != null ? p[c] - a[c] : null;
+      return "<div class='preCartao'><b>" + esc(PRE_CURTO[c] || c) + "</b><b class='preNovo'>" + m4(p[c]) + "</b>" +
+        "<span class='mut'>antes " + m3(a[c]) + "</span><span class='preDif " + (d > 0 ? "bad" : d < 0 ? "ok" : "mut") + "'>" + (d == null ? "—" : d > 0 ? "▲ +" + m3(d) : d < 0 ? "▼ " + m3(d) : "= 0,000") + "</span>" +
+        "<details class='preDet'><summary>Nome na ENSE e linha do PDF</summary><div>" + esc(c) + "</div><div class='mut'>PDF: " + esc(pr.pdf || "—") + " · ref. " + m3(pr.ref) + "</div></details></div>"; }).join("") +
+    "</div>" + (avisos.length ? avisos.map(function (t) { return "<div class='aviso mt6'>⚠ " + esc(t) + "</div>"; }).join("") : "<div class='msgOk mt6'>✔ Todos os campos com preço; variações normais face à semana anterior.</div>") +
     (ADMIN ? octanEstado(x) + "<div class='bar mt8'>" + octanBotao(x) + "<button class='btn' data-com='" + x.dia + "'>✔ Já gravei na ENSE</button></div>" : "") + "</div>";
 }
 

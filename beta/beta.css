@@ -820,3 +820,9 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .tag-chip.por_validar{outline:1.5px dashed currentColor;background:transparent}.tag-chip.recusada{opacity:.45;text-decoration:line-through}
 .tag-chip .lk{padding:0 2px;font-size:11px}
 .tag-pv{display:grid;gap:6px;margin:8px 0}.tag-lin{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--bd);padding-bottom:6px}
+
+/* Preços ENSE: um cartão por combustível (11/12/2026) */
+.preCartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:8px}
+.preCartao{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;align-items:baseline}
+.preCartao .preNovo{font:700 20px var(--f-num);text-align:right}.preCartao .preDif{text-align:right;font-weight:600}
+.preCartao .preDet{grid-column:1/-1;font-size:12.5px;margin-top:2px}.preCartao .preDet summary{cursor:pointer;color:var(--mut)}
