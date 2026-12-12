@@ -104,7 +104,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}.btn{background:va
 .res.r-ok{background:var(--okb);box-shadow:inset 5px 0 0 var(--ok)}.res.r-wn,.res.r-bad{background:var(--wnb);box-shadow:inset 5px 0 0 #F36C21}
 .ok{color:var(--ok)}.wn{color:var(--wn)}.bad{color:var(--bad)}
 .sai{border:1px dashed var(--bd);border-radius:12px;padding:10px;display:grid;gap:8px;font-size:14px}
-.sai .lin{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.sai .lin.saiLin{padding:8px 10px;border-radius:8px;margin-top:6px}.sai .lin{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .sai>*{min-width:0}
 .sai form{display:flex;gap:6px;flex-wrap:wrap}
 .sai input{border:1px solid var(--bd);border-radius:9px;background:var(--in);padding:8px;min-width:0}
@@ -204,7 +204,7 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
 .pto-cp{display:grid;gap:3px;font-size:13px;color:var(--mut)}.pto-cp input{font-size:16px;padding:8px;border:1px solid var(--bd);border-radius:8px;color:var(--fg)}
 #ptoHoras input{font-size:15px;padding:5px;border:1px solid var(--bd);border-radius:6px}
 </style>
-<link rel="stylesheet" href="beta/beta.css?v=729b543d">
+<link rel="stylesheet" href="beta/beta.css?v=c690644f">
 </head>
 <body>
 <div style="position:sticky;top:0;z-index:99999;background:#B00020;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:6px 10px;text-align:center">ENSAIO · dados reais: o que gravar aqui fica gravado · <a href="../" style="color:#fff;text-decoration:underline">voltar à app</a></div>
@@ -313,6 +313,9 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
   <div id="v-avg" class="v" hidden><div id="avgCorpo"></div></div>
   <div id="v-pto" class="v" hidden><div class="pilha14" id="ptoCorpo"></div></div>
   <div id="v-lcf" class="v" hidden><div class="pilha14" id="lcfCorpo"></div></div>
+  <div id="v-tag" class="v" hidden><div class="pilha14" id="tagCorpo"></div></div>
+  <div id="v-fcx" class="v" hidden><div class="pilha14" id="fcxCorpo"></div></div>
+  <div id="v-efn" class="v" hidden><div class="pilha14" id="efnCorpo"></div></div>
   <div id="v-fnc" class="v" hidden><div class="pilha14" id="fncCorpo"></div></div>
   <div id="v-ptp" class="v" hidden><div class="pilha14" id="ptpCorpo"></div></div>
   <div id="v-ptg" class="v" hidden><div class="pilha14" id="ptgCorpo"></div></div>
@@ -532,8 +535,8 @@ async function guardar(el){var t=el.dataset.t,k=el.dataset.k,val=el.value.trim()
     LINHAS[t]=res.data;totais();status(true,"Guardado ✓")}catch(e){status(false,"⚠ "+falhou(e))}}
 /* saídas pela ordem em que foram feitas no turno (nº do movimento do CBOS; as registadas à mão no fim, pela hora) */
 function ordemSaidas(a,b){var x=a.cbos_id?Number(a.cbos_id):Infinity,y=b.cbos_id?Number(b.cbos_id):Infinity;return x!==y?(x<y?-1:1):String(a.criado).localeCompare(String(b.criado))}
-function desenharSaidas(t){var box=$("#sai-"+t);if(!box)return;var L=SAIDAS.filter(function(s){return s.turno===t}).sort(ordemSaidas),h="<div class='lin'><b>📦 Saídas de caixa</b><span class='mut'>"+(L.filter(function(s){return !s.recebido}).length||"nenhuma")+" por entregar</span></div>";
-  L.forEach(function(s,i){var q=[s.colaborador&&window.CAIXA_CBOS?CAIXA_CBOS.nome(s.colaborador):s.colaborador,s.nota].filter(Boolean).join(" · ");h+="<div class='lin'><span><b class='sNum'>"+(i+1)+".</b> "+eur(s.valor_c)+" <span class='mut'>"+esc(q)+"</span>"+(s.cbos_id?" <span class='mut' style='font-size:11px'>CBOS</span>":"")+"</span>"+(s.recebido?"<span class='ok'>✔ entregue "+dmy(s.recebido)+(ADMIN?" <button class='mini' data-sr='"+s.id+"' data-x='1'>desfazer</button>":"")+"</span>":(ADMIN?"<button class='mini' data-sr='"+s.id+"'>Marcar entregue</button>":"<span class='wn'>por entregar</span>"))+"</div>"});
+function desenharSaidas(t){var box=$("#sai-"+t);if(!box)return;var L=SAIDAS.filter(function(s){return s.turno===t}).sort(ordemSaidas),h="<div class='lin'><b>📦 Saídas de caixa</b><span class='"+(L.some(function(s){return !s.recebido})?"saiTot":"mut")+"'>"+(L.filter(function(s){return !s.recebido}).length||"nenhuma")+" por entregar</span></div>";
+  L.forEach(function(s,i){var q=[s.colaborador&&window.CAIXA_CBOS?CAIXA_CBOS.nome(s.colaborador):s.colaborador,s.nota].filter(Boolean).join(" · ");h+="<div class='lin saiLin "+(s.recebido?"feita":"pend")+"'><span><b class='sNum'>"+(i+1)+".</b> "+eur(s.valor_c)+" <span class='mut'>"+esc(q)+"</span>"+(s.cbos_id?" <span class='mut' style='font-size:11px'>CBOS</span>":"")+"</span>"+(s.recebido?"<span class='ok'>✔ entregue "+dmy(s.recebido)+(ADMIN?" <button class='mini' data-sr='"+s.id+"' data-x='1'>desfazer</button>":"")+"</span>":(ADMIN?"<span>⏳ por entregar <button class='mini saiBtn' data-sr='"+s.id+"'>Marcar entregue</button></span>":"<span>⏳ por entregar</span>"))+"</div>"});
   if(ADMIN)h+="<form data-t='"+t+"'><input class='v' inputmode='decimal' placeholder='Valor €' required><input class='n' placeholder='Nota (opcional)'><button class='mini' style='background:var(--okb)'>+ Registar</button></form>";
   box.innerHTML=h;if(window.pnfDeposito&&EST==="pnf")pnfDeposito();
   var f=box.querySelector("form");if(f)f.onsubmit=async function(ev){ev.preventDefault();var v=cent(f.querySelector(".v").value);if(!v||v<=0){status(false,"Valor inválido");return}
@@ -588,12 +591,28 @@ $("#hDia").onchange=carregarHist;
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&EU&&VISTA==="reg"&&!document.activeElement.matches("input"))irDia(DIA)});
 sb.auth.onAuthStateChange(function(ev){if(ev==="SIGNED_OUT"){EU=null;$("#vApp").hidden=true;$("#vLogin").hidden=false}});
 /* ensaio: sem service worker */
-/* atualizações: quando a app volta ao ecrã (telemóvel), vê se há versão nova e recarrega sozinha */
-var VERSAO_APP=null;
+/* atualizações (12/12/2026): a app abre com a versão guardada no aparelho (sw.js) e a nova descarrega-se em segundo plano.
+   Quando estiver pronta, entra sozinha se ninguém estiver a escrever; se estiver, aparece a faixa «Atualizar». */
+var VERSAO_APP=null,A_TROCAR=false;
 function versaoPublicada(){return fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/mystationbox-v(\d+)/);return m?m[1]:null}).catch(function(){return null})}
-versaoPublicada().then(function(v){VERSAO_APP=v;var e=$("#versaoApp");if(e&&v)e.textContent="versão "+v});
-function verAtualizacao(){if(document.hidden||!VERSAO_APP)return;versaoPublicada().then(function(v){if(v&&v!==VERSAO_APP){var ativo=document.activeElement;if(ativo&&ativo.matches&&ativo.matches("input,textarea,select")&&ativo.value)return;
-  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update()}).catch(function(){});location.reload()}})}
+function versaoNoAparelho(){return fetch("versao_atual.txt",{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();return /^\d+$/.test(t)?t:null}).catch(function(){return null})}
+function aEscrever(){var a=document.activeElement;return !!(a&&a.matches&&a.matches("input,textarea,select")&&a.value)}
+function versaoPronta(){var sw=navigator.serviceWorker;if(!sw||!sw.getRegistration)return Promise.resolve(null);
+  return sw.getRegistration().then(function(r){if(!r)return null;if(r.waiting)return r.waiting;return r.update().then(function(){var w=r.installing||r.waiting;if(!w)return null;
+    return w.state==="installed"?w:new Promise(function(ok){w.addEventListener("statechange",function(){if(w.state==="installed")ok(w);else if(w.state==="redundant")ok(null)})})})}).catch(function(){return null})}
+function trocarVersao(w){if(w){A_TROCAR=true;w.postMessage("ativar")}else if(!(navigator.serviceWorker&&navigator.serviceWorker.controller))location.reload()}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("controllerchange",function(){if(A_TROCAR)location.reload()});
+function faixaVersao(w){var f=$("#verFaixa");if(!f){f=document.createElement("div");f.id="verFaixa";f.className="verFaixa";f.setAttribute("role","status");
+  f.innerHTML='<span>🔄 Há uma versão nova da app.</span><button type="button" class="verBtn">Atualizar</button>';document.body.appendChild(f)}
+  f.querySelector("button").onclick=function(){this.disabled=true;this.textContent="A atualizar…";trocarVersao(w)}}
+function verAtualizacao(){if(document.hidden||!VERSAO_APP||A_TROCAR)return;versaoPublicada().then(function(v){if(!v||v===VERSAO_APP)return;
+  versaoPronta().then(function(w){if(!w&&navigator.serviceWorker&&navigator.serviceWorker.controller)return;if(aEscrever())faixaVersao(w);else trocarVersao(w)})})}
+/* página vinda da rede (ainda sem versão guardada, p. ex. na primeira vez): a versão guardada que se instale entra logo, sem recarregar */
+function assumirSemRecarregar(){var sw=navigator.serviceWorker;if(!sw||!sw.getRegistration)return;sw.getRegistration().then(function(r){if(!r)return;
+  function ativar(w){if(w.state==="installed")w.postMessage("ativar");else w.addEventListener("statechange",function(){if(w.state==="installed")w.postMessage("ativar")})}
+  if(r.waiting)ativar(r.waiting);else if(r.installing)ativar(r.installing);else r.addEventListener("updatefound",function(){if(r.installing)ativar(r.installing)})}).catch(function(){})}
+Promise.all([versaoNoAparelho(),versaoPublicada()]).then(function(v){VERSAO_APP=v[0]||v[1];var e=$("#versaoApp");if(e&&VERSAO_APP)e.textContent="versão "+VERSAO_APP;
+  if(!v[0])assumirSemRecarregar();verAtualizacao()});
 document.addEventListener("visibilitychange",verAtualizacao);window.addEventListener("focus",verAtualizacao);setInterval(verAtualizacao,10*60*1000);
 entrar().catch(function(e){$("#vLogin").hidden=false;$("#lErro").textContent=falhou(e)});
 </script>
@@ -664,13 +683,22 @@ entrar().catch(function(e){$("#vLogin").hidden=false;$("#lErro").textContent=fal
 <script src="definicoes.js"></script>
 <script src="cartoes.js"></script>
 <script src="fornecedores_regras.js"></script>
+<script src="encomenda_regras.js"></script>
+<script src="tabaco_juntar.js"></script>
+<script src="tabaco_pedidos.js"></script>
 <script src="compras_listas.js"></script>
+<script src="tab_agenda_regras.js"></script>
+<script src="tab_agenda.js"></script>
+<script src="tab_stock.js"></script>
+<script src="falhas_regras.js"></script>
+<script src="falhas_caixa.js"></script>
+<script src="encomendas_forn.js"></script>
 <script src="ponto_painel_regras.js"></script>
 <script src="ponto_painel.js"></script>
 <script src="ponto_meu.js"></script>
 <script src="beta/beta.js?v=3ae808a2"></script>
-<script src="beta/painel_regras.js?v=adc03c07"></script>
-<script src="beta/painel.js?v=bc937a61"></script>
+<script src="beta/painel_regras.js?v=09e9c5f9"></script>
+<script src="beta/painel.js?v=a9f0befe"></script>
 <script src="beta/paginas.js?v=3bc1e46a"></script>
 <script src="beta/horario_regras.js?v=870cde57"></script>
 <script src="beta/horario_gerar.js?v=cb8777a1"></script>

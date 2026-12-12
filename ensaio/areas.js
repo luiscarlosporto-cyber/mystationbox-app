@@ -7,10 +7,10 @@ var AREAS = [
   {id: "col", n: "Início", func: 1, p: [["col", "Início"], ["fsc", "Formação"], ["seg", "Segurança"], ["per", "Perfil"], ["far", "Fardamento"]]},   // Área do Colaborador (26/11/2026, «sim» do dono): só contas de colaborador (func), app/colaborador.js
   // reorganização de 10/11/2026 (dono, «avança com tudo»): campo b = bloco do menu (Dia a dia · Controlo · Gestão). Terceiro campo de cada página: g = subgrupo, adm = só administrador.
   {id: "ini", n: "Painel", b: "Dia a dia", adm: 1, p: [["ini", "Painel de Gestão"], ["avi", "OCTAN AI"]]},
-  {id: "cx", n: "Caixa", adm: 1, p: [["reg", "Registo diário"], ["sai", "Saídas de caixa", {g: "Saídas e dívidas"}], ["cdv", "Clientes a dever", {g: "Saídas e dívidas"}], ["div", "Acordos de dívida", {g: "Saídas e dívidas"}], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Por colaborador", {g: "Mês"}], ["his", "Histórico"]]},   // «Mês dia a dia» e «Por colaborador» vieram de Resultados e «Acordos de dívida» de Equipa (auditoria de 28/11/2026, «siga» do dono)   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js
+  {id: "cx", n: "Caixa", adm: 1, p: [["reg", "Registo diário"], ["sai", "Saídas de caixa", {g: "Saídas e dívidas"}], ["cdv", "Clientes a dever", {g: "Saídas e dívidas"}], ["div", "Acordos de dívida", {g: "Saídas e dívidas"}], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Por colaborador", {g: "Mês"}], ["fcx", "Falhas por colaborador", {g: "Mês"}], ["his", "Histórico"]]},   // «Mês dia a dia» e «Por colaborador» vieram de Resultados e «Acordos de dívida» de Equipa (auditoria de 28/11/2026, «siga» do dono)   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js
   {id: "cmb", n: "Combustível", adm: 1, p: [["comb", "Receções de combustível"], ["pre", "Preços ENSE", {g: "ENSE"}], ["ense", "Reporte mensal ENSE", {g: "ENSE"}], ["red", "Redução Repsol", {g: "Preços"}]]},   // «Redução Repsol» 16/11/2026: app/reducao.js
   {id: "stk", n: "Stock", p: [["contar", "Contar"], ["art", "Artigos"], ["fal", "Em falta"], ["stock", "Stock atual", {nfunc: 1}], ["inv", "Inventário"], ["mov", "Movimentos"]]},   // «Ler código» saiu do menu a 29/11/2026 («tira já», dono): «Artigos» faz o mesmo e funciona no iPhone; NEXP.ler fica para se poder voltar
-  {id: "cpr", n: "Compras", adm: 1, p: [["enc", "Por aprovar"], ["nova", "Nova encomenda"], ["comh", "Encomendas feitas"], ["sug", "Sugeridas pelos funcionários"], ["lcf", "Lista compras por fornecedor"], ["ent", "Entrada de mercadoria", {g: "Receções"}], ["dig", "Digitalizar fatura", {g: "Receções"}], ["fad", "Faturas da Adelaide", {g: "Receções"}], ["fnc", "Lista de fornecedores", {g: "Fornecedores"}], ["forn", "Por fornecedor", {g: "Fornecedores"}]]},   // «Por fornecedor» veio da área Fornecedores (28/11/2026)
+  {id: "cpr", n: "Compras", adm: 1, p: [["nova", "Nova encomenda de tabaco", {g: "Tabaco"}], ["enc", "Tabaco por aprovar", {g: "Tabaco"}], ["comh", "Encomendas de tabaco feitas", {g: "Tabaco"}], ["tag", "Agenda das tabaqueiras", {g: "Tabaco"}], ["sug", "Sugeridas pelos funcionários", {g: "Outros fornecedores"}], ["lcf", "Nova encomenda a fornecedor", {g: "Outros fornecedores"}], ["efn", "Encomendas enviadas a fornecedores", {g: "Outros fornecedores"}], ["ent", "Entrada de mercadoria", {g: "Receções"}], ["dig", "Digitalizar fatura", {g: "Receções"}], ["fad", "Faturas da Adelaide", {g: "Receções"}], ["fnc", "Lista de fornecedores", {g: "Fornecedores"}], ["forn", "Por fornecedor", {g: "Fornecedores"}]]},   // «Por fornecedor» veio da área Fornecedores (28/11/2026)
   {id: "avr", n: "Avarias", p: [["avn", "Comunicar avaria"], ["avg", "Gestão de avarias"]]},   // 25/11/2026, aprovado pelo dono: app/avarias.js (todos os perfis)
   /* Controlo e resultados (Fase 2 da auditoria de 28/11/2026, «sim» do dono): junta as antigas áreas Conferências, Fornecedores (Despesas),
      Resultados, Fraude e Documentos. As páginas são as mesmas, com os mesmos endereços; só mudaram de sítio. */
@@ -26,7 +26,7 @@ var AREAS = [
    O cartão da encomenda muda de título ("Encomenda LOGISTA · Penafiel · por validar"), por isso vai pelo id. */
 var NEXP = {
   contar: {tab: "count", hide: ["Encomenda para validar", "#ordCard"]},
-  enc: {tab: "count", only: ["Encomenda para validar", "#ordCard"], vazio: "Não há encomendas por aprovar nesta estação. Faça uma em Compras → Nova encomenda."},
+  enc: {tab: "count", only: ["Encomenda para validar", "#ordCard"], vazio: "Não há encomendas por aprovar nesta estação. Faça uma em Compras → Nova encomenda de tabaco."},
   ler: {tab: "scan"}, stock: {tab: "stock"}, inv: {tab: "inventory"},
   nova: {tab: "settings", only: ["Encomenda a partir das vendas", "Encomenda manual"]},
   ent: {tab: "settings", only: ["Entrada de mercadoria"]},
@@ -34,7 +34,7 @@ var NEXP = {
   prod: {tab: "settings", only: ["Gestão de produtos"]},
   cfg: {tab: "settings", only: ["Configuração da base de dados central", "Importante"]}
 };
-var VISTA_DA = {avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", seg: "seg", sga: "seg", red: "red", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
+var VISTA_DA = {tag: "tag", fcx: "fcx", efn: "efn", avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", seg: "seg", sga: "seg", red: "red", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
 /* Tudo o que define o menu está neste ficheiro (auditoria de 28/11/2026, «siga» do dono): AREAS (áreas e páginas), VISTA_DA,
    NEXP, GESTOR_PAGINAS e MENU (ícones, páginas com separadores, barras do telemóvel). beta/beta.js e beta/paginas.js só desenham.
    Testes: node app/testes/menu.js (cada página aparece a quem deve e só a quem deve). */
@@ -127,6 +127,9 @@ window.depoisVista = function (v) {
   if (v === "pto") carregarPonto();
   if (v === "ptp") carregarPtp();
   if (v === "fnc") carregarFornecedores();
+  if (v === "tag") carregarTabAgenda();   // Compras → Agenda das tabaqueiras (10/12/2026): app/tab_agenda.js
+  if (v === "fcx") carregarFalhasCaixa();   // Caixa → Falhas por colaborador (06/12/2026): app/falhas_caixa.js
+  if (v === "efn") carregarEncomendasForn();   // Compras → Encomendas a fornecedores (02/12/2026): app/encomendas_forn.js
   if (v === "lcf") carregarListasForn();   // Compras → Listas por fornecedor (29/11/2026): app/compras_listas.js   // Compras → Lista de fornecedores (29/11/2026): app/artigos_falta.js   // Painel do Ponto (fase C, 29/11/2026): app/ponto_painel.js
   if (v === "ptg") carregarPtg();
   if (v === "ptf") carregarPtf();
@@ -203,12 +206,27 @@ function nexAplicar(pg) {
   if (NEX_OBS) NEX_OBS.disconnect();
   try { NEX_OBS = new d.defaultView.MutationObserver(function () { if (NEXP[PAGINA]) nexVis(PAGINA); }); NEX_OBS.observe(d.body, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true}); } catch (e) { NEX_OBS = null; }
   nexVis(pg);
+  if (pg === "nova") nexOutroForn(d);
+  if (pg === "enc" && window.tabpAvisoEspera) tabpAvisoEspera(d).catch(function () { /* sem aviso */ });
+  if (pg === "enc" && window.tabpAvisoContagem) tabpAvisoContagem(d).catch(function () { /* sem aviso */ });   // contagem de stock na encomenda (06/12/2026)   // pedidos de tabaco dos funcionários (02/12/2026)
   try { d.defaultView.scrollTo(0, 0); } catch (e) { /* nada */ }
   if (pg === "maq" && typeof maqAuto === "function") { try { maqVigiar(d.defaultView); } catch (e) { /* nada */ } maqAuto(); if (typeof maqTurnosAuto === "function") maqTurnosAuto(); }
 
 }
+/* Encomenda manual a qualquer outro fornecedor (dono, 02/12/2026): botão no cartão «Encomenda manual» do módulo de stock,
+   que leva à Lista compras por fornecedor com a escolha do fornecedor pronta («＋ Nova lista»). O módulo não muda. */
+function nexOutroForn(d) {
+  var sec = d.getElementById("tab-settings"); if (!sec || d.getElementById("msbOutroForn")) return;
+  var c = Array.prototype.find.call(sec.querySelectorAll(".card"), function (x) { var h = x.querySelector("h2"); return h && /Encomenda manual/.test(h.textContent); });
+  if (!c) return;
+  var b = d.createElement("button"); b.id = "msbOutroForn"; b.type = "button"; b.textContent = "Outro fornecedor (café, bebidas, loja…)";
+  b.style.cssText = "display:block;width:100%;margin-top:8px;min-height:44px;border-radius:10px;border:2px solid var(--g,#0B3D91);background:#fff;color:var(--g,#0B3D91);font:inherit;font-weight:700;cursor:pointer";
+  b.onclick = function () { window.LCF_NOVA = true; ir("lcf"); };
+  c.appendChild(b);
+}
 function nexVis(pg) {
   var cfg = NEXP[pg], d = nexDoc(); if (!cfg || !d) return;
+  if (pg === "enc" && window.tabpMarcas) tabpMarcas(d);
   var sec = d.getElementById("tab-" + cfg.tab), vis = 0;
   if (sec) Array.prototype.forEach.call(sec.querySelectorAll(".card"), function (c) { if (c.parentElement === sec && c.style.display !== "none" && !c.classList.contains("hidden")) vis++; });
   var vz = $("#nexVazio"), espera = cfg.vazio && !vis && Date.now() - NEX_T0 < 6000;

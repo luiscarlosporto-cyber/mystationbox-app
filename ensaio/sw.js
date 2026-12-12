@@ -1,12 +1,35 @@
-// Rede primeiro (as atualizações chegam logo); a cache só serve quando não há rede.
-const CACHE = 'mystationbox-v253';
-self.addEventListener('install', e => { self.skipWaiting(); });
+// Abrir com o que está guardado (12/12/2026): ao instalar-se, cada versão guarda a app inteira no aparelho e a app abre logo,
+// sem esperar pela rede. A versão nova descarrega-se em segundo plano e só entra quando a página pede («ativar»): sozinha se
+// ninguém estiver a escrever, senão pela faixa «Atualizar». Os dados (Supabase) são de outro endereço: não passam por aqui.
+const CACHE = 'mystationbox-v285';
+const VERSAO = 'versao_atual.txt';   // só existe aqui: diz à página que versão está a correr no aparelho
+const EXTRA = ['manifest.webmanifest', 'marca_pdf.png', 'icone-64.png', 'icone-192.png'];   // pedidos pelo código, não pela página
+// O ensaio e o próprio sw.js vão sempre à rede (o ensaio muda sem mudar a versão; o sw.js diz qual é a versão publicada).
+function aRede(u) { return /\/ensaio\//.test(u.pathname) || /\/sw\.js$/.test(u.pathname); }
+async function guardarTudo() {
+  const c = await caches.open(CACHE);
+  const pag = await fetch('./', {cache: 'reload'});
+  if (!pag.ok) throw new Error('página ' + pag.status);   // sem a página não se instala: fica a versão anterior e tenta-se depois
+  const html = await pag.clone().text();
+  await c.put('./', pag.clone()); await c.put('index.html', pag);
+  const lista = new Set(EXTRA);
+  for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (!m[1].startsWith('..')) lista.add(m[1]);
+  // um ficheiro que falhe não impede a instalação: é pedido à rede quando for preciso
+  await Promise.allSettled([...lista].map(f => fetch(f, {cache: 'reload'}).then(r => { if (r.ok) return c.put(f, r); })));
+}
+self.addEventListener('install', e => e.waitUntil(guardarTudo()));
+self.addEventListener('message', e => { if (e.data === 'ativar') self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(fetch(r, {cache: 'no-cache'}).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); } return res; })
-    .catch(() => caches.match(r, {ignoreSearch: true})));
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  if (u.origin !== location.origin || !u.pathname.startsWith(new URL(self.registration.scope).pathname) || aRede(u)) return;
+  if (u.pathname.endsWith('/' + VERSAO))
+    return e.respondWith(new Response(CACHE.replace(/\D/g, ''), {headers: {'Content-Type': 'text/plain', 'Cache-Control': 'no-store'}}));
+  e.respondWith(caches.open(CACHE).then(c => c.match(r, {ignoreSearch: r.mode === 'navigate'}).then(guardado => guardado ||
+    fetch(r).then(res => { if (res.ok && res.type === 'basic') c.put(r, res.clone()); return res; })
+      .catch(() => c.match(r, {ignoreSearch: true})))));
 });
 
 /* Notificações push (Ponto Digital e Avarias, 25/11/2026): um só recetor para as duas, com a mesma chave VAPID e as mesmas

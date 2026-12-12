@@ -40,7 +40,7 @@ function falDesenhar() {
       "<div><b>" + falData(l.enviada_em) + "</b> · " + l.n + (l.n === 1 ? " artigo" : " artigos") + (l.reenvios ? " <span class='mut'>(alterada)</span>" : "") + "</div>" +
       "<span class='b' style='white-space:nowrap'>" + (vista ? "✅ Vista pela gerência" : "📨 Enviada") + "</span></summary>" +
       "<ol style='margin:0 0 8px;padding-left:24px'>" + it.map(function (x) {
-        var dec = x.decisao === "encomendar" ? " <span class='b'>Vai ser encomendado</span>" : x.decisao === "nao" ? " <span class='b'>Não encomendar</span>" : "";
+        var dec = x.decisao === "encomendar" ? " <span class='b'>Vai ser encomendado</span>" : x.decisao === "nao" ? " <span class='b'>Não encomendar</span>" : x.decisao === "tabaco" ? " <span class='b'>Vai ser encomendado</span>" : "";
         return "<li style='padding:4px 0'>" + esc(x.nome) + dec + "</li>";
       }).join("") + "</ol>" + (l.nota ? "<div class='mut' style='margin-bottom:8px'>Nota: «" + esc(l.nota) + "»</div>" : "") +
       (vista ? "" : "<button class='btn' data-reabrir='" + l.id + "' style='width:100%;min-height:48px;margin-bottom:6px'>Editar esta lista</button>") + "</details>";
@@ -148,7 +148,7 @@ async function carregarSugeridas() {
   if (SUG.est !== EST) { SUG.est = EST; SUG.sel = null; }
   var ests = [EST];
   try {
-    var q = sb.from("msb_faltas_listas").select("id,estacao,quem,estado,nota,enviada_em,vista_em,vista_por,reenvios,primeiro_envio,msb_faltas_itens(id,poscode,texto,nome,decisao,decidido_por,fornecedor_id,compra_item_id)")
+    var q = sb.from("msb_faltas_listas").select("id,estacao,quem,estado,nota,enviada_em,vista_em,vista_por,reenvios,primeiro_envio,msb_faltas_itens(id,poscode,texto,nome,decisao,decidido_por,fornecedor_id,compra_item_id,tabaco_order,tabaco_estado,tabaco_qtd)")
       .in("estacao", ests).order("enviada_em", {ascending: false}).limit(60);
     q = SUG.estado === "enviada" ? q.eq("estado", "enviada") : q.eq("estado", "vista");
     var r = await q; if (r.error) throw r.error;
@@ -171,6 +171,17 @@ async function sugFornecedores() {
     SUG.forn.forEach(function (f) { if (f.ligacao) f.email = (c.data || {})[f.ligacao] || ""; });
   }
   (q[1].data || []).forEach(function (x) { SUG.pref[x.poscode] = x.fornecedor_id; });
+  if (window.tabpArtigos) { try { await tabpArtigos(cods); var eo = await sb.from("orders").select("id,status,created_at,lines").eq("status", "pendente").eq("company_id", EST); SUG.encTab = eo.data || []; } catch (e) { /* sem categorias: o tabaco segue como os outros artigos */ } }
+  /* tabaco sem preferido: Logista ou Adelaide pela categoria do artigo no módulo de stock (FORN.fornTabaco) */
+  var tab = cods.filter(function (c) { return /^59/.test(c) && !SUG.pref[c]; });
+  if (SUG.forn && tab.length) {
+    var pr = await sb.from("products").select("repsol_code,category").in("repsol_code", tab);
+    (pr.data || []).forEach(function (x) {
+      if (window.tabpMaquina && tabpMaquina(x.repsol_code)) return;   // tabaco da máquina: não é da Adelaide nem da Logista
+      var re = FORN.fornTabaco(x.category), f = re && SUG.forn.find(function (y) { return y.ativo !== false && re.test(y.nome); });
+      if (f) SUG.pref[x.repsol_code] = f.id;
+    });
+  }
 }
 function sugFornSelect(i) {
   if (!SUG.forn) return "";
@@ -187,38 +198,70 @@ function sugDesenhar() {
   var h = "<section class='card'><div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between'><h2 class='m0'>🛒 Compras sugeridas · " + esc(nomeEst(EST)) + "</h2>" +
     "<div style='display:flex;flex-wrap:wrap;gap:6px'>" + bt("enviada", "Por ver", SUG.estado === "enviada", "estado") + bt("vista", "Vistas", SUG.estado === "vista", "estado") +
     (SUG.forn ? "<button class='btn' id='sugFornBtn' style='min-height:40px'>🏢 Fornecedores</button>" : "") + "</div></div>" +
-    "<p class='mut' style='margin:6px 0 0'>Listas de artigos em falta enviadas pelos colaboradores. Escolha o fornecedor e «Adicionar à lista»: o artigo vai para a lista de compras desse fornecedor (Compras → Lista compras por fornecedor).</p>" +
+    "<p class='mut' style='margin:6px 0 0'>Listas de artigos em falta enviadas pelos colaboradores. Escolha o fornecedor e «Adicionar à lista»: o artigo vai para a lista de compras desse fornecedor (Compras → Nova encomenda a fornecedor).</p>" +
     (SUG.msg ? "<div class='bad mt8'>" + esc(SUG.msg) + "</div>" : "") + "</section>";
   if (!SUG.msg && !SUG.L.length) h += "<section class='card'><div class='mut'>" + (SUG.estado === "enviada" ? "Não há listas por ver." : "Ainda não há listas vistas.") + "</div></section>";
   if (SUG.L.length) {
     var hoje = {}; SUG.L.forEach(function (l) { var d = (l.enviada_em || "").slice(0, 10); l.msb_faltas_itens.forEach(function (i) { if (i.poscode) { var k = l.estacao + d + i.poscode; hoje[k] = (hoje[k] || 0) + 1; } }); });
     var s = SUG.L.find(function (l) { return l.id === SUG.sel; });
-    h += "<div style='display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start'>" +
-      "<section style='flex:1 1 260px;max-width:360px;display:grid;gap:8px'>" + SUG.L.map(function (l) {
-        return "<button data-lista='" + l.id + "' class='card' style='text-align:left;cursor:pointer;font:inherit;color:inherit;margin:0;" + (l.id === SUG.sel ? "outline:2px solid #1A63E8" : "") + "'>" +
-          "<div style='display:flex;justify-content:space-between;gap:8px'><b>" + esc(nomeEst(l.estacao)) + "</b><span class='b'>" + (l.estado === "vista" ? "✅ Vista" : "📨 Por ver") + "</span></div>" +
-          "<div style='font-weight:600;margin-top:4px'>" + esc(l.quem || "—") + " · " + l.msb_faltas_itens.length + " artigos</div>" +
-          "<div class='mut f13'>" + falData(l.enviada_em) + (l.reenvios ? " · alterada" : "") + (l.nota ? " · «" + esc(l.nota.slice(0, 60)) + "»" : "") + "</div></button>";
-      }).join("") + "</section>";
+    /* 02/12/2026 (dono: «desconfigurado», também no telemóvel): sem tabela; listas em cartões pequenos por cima, artigos agrupados
+       por família, cada artigo numa linha com fornecedor, «＋ Lista» e «Não» sempre visíveis; «＋ Adicionar os N» põe a família toda no mesmo fornecedor */
+    h += "<div class='sugListas'>" + SUG.L.map(function (l) {
+        return "<button data-lista='" + l.id + "' class='sugLst" + (l.id === SUG.sel ? " on" : "") + "'>" +
+          "<b>" + esc(l.quem || "—") + " · " + l.msb_faltas_itens.length + " artigos</b>" +
+          "<span class='mut f13'>" + falData(l.enviada_em) + " · " + (l.estado === "vista" ? "✅ Vista" : "📨 Por ver") + (l.reenvios ? " · alterada" : "") + "</span>" +
+          (l.nota ? "<span class='mut f13'>«" + esc(l.nota.slice(0, 50)) + "»</span>" : "") + "</button>";
+      }).join("") + "</div>";
     if (s) {
-      var d = (s.enviada_em || "").slice(0, 10);
-      h += "<section class='card' style='flex:999 1 420px;min-width:0;margin:0'>" +
-        "<div style='display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start'><div><h2 class='m0'>" + esc(nomeEst(s.estacao)) + " · " + esc(s.quem || "—") + "</h2><div class='mut'>" + (s.reenvios ? "Alterada pelo colaborador " + falData(s.enviada_em) + " (1.º envio " + falData(s.primeiro_envio) + ")" : "Enviada " + falData(s.enviada_em)) + " · " + s.msb_faltas_itens.length + " artigos" + (s.vista_em ? " · vista " + falData(s.vista_em) + " por " + esc(s.vista_por || "") : "") + "</div></div>" +
-        (s.estado === "enviada" ? "<button class='btn p g' id='sugVista'>✅ Marcar lista como vista</button>" : "") + "</div>" +
-        (s.nota ? "<div style='margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg2, #F1F5FA)'><span class='mut'>Nota:</span> «" + esc(s.nota) + "»</div>" : "") +
-        "<div style='overflow-x:auto;margin-top:10px'><table class='t w100'><thead><tr><th>Artigo</th><th>CBOS</th><th>Família</th>" + (SUG.forn ? "<th>Fornecedor</th>" : "") + "<th style='text-align:right'>Decisão</th></tr></thead><tbody>" +
-        s.msb_faltas_itens.slice().sort(function (a, b) { return a.id - b.id; }).map(function (i) {
-          var dup = i.poscode && hoje[s.estacao + d + i.poscode] > 1;
-          /* 29/11/2026 (dono): «Adicionar à lista de compras» (não é comprar); depois de adicionado fica o visto verde e o nome do fornecedor */
-          var naLista = i.compra_item_id || (i.decisao === "encomendar" && !SUG.forn), fn = naLista && SUG.forn ? (SUG.forn.find(function (f) { return f.id === i.fornecedor_id; }) || {}).nome : "";
-          var dec = naLista ? "<span class='sugNa' title='" + esc(fn || "") + "'>✓ Na lista de compras</span>" : i.decisao === "nao" ? "<span class='sugNao'>✋ Fica de fora</span> " : "";
-          return "<tr><td><b>" + esc(i.nome) + "</b>" + (i.poscode ? "" : " <span class='mut'>(escrito à mão)</span>") + (dup ? "<div style='font-size:13px;color:#92400E;font-weight:600'>⚠️ Também noutra lista desse dia</div>" : "") + "</td>" +
-            "<td>" + esc(i.poscode || "—") + "</td><td>" + esc(i.poscode ? CATALOGO_CBOS.familia(i.poscode) : "—") + "</td>" + (SUG.forn ? "<td>" + sugFornSelect(i) + "</td>" : "") +
-            "<td><div class='sugDec'>" + dec + (!naLista ? "<button class='btn az' data-dec='encomendar' data-item='" + i.id + "' style='min-height:36px'>＋ Adicionar à lista</button> " : "") +
-            (!naLista && i.decisao !== "nao" ? "<button class='btn' data-dec='nao' data-item='" + i.id + "' style='min-height:36px'>Não</button>" : "") + "</div></td></tr>";
-        }).join("") + "</tbody></table></div>" + sugEnviarHtml(s) + "</section>";
+      var d = (s.enviada_em || "").slice(0, 10), IT = s.msb_faltas_itens.slice().sort(function (a, b) { return a.id - b.id; });
+      /* tabaco (02/12/2026): vai para a encomenda de tabaco por aprovar (tabaco_pedidos.js), não para a lista de compras */
+      var ehTab = function (i) { return !!(i.poscode && window.tabpGrupo && tabpGrupo(i.poscode)); };
+      var estaNa = function (i) { return i.compra_item_id || (i.decisao === "encomendar" && !SUG.forn) || (i.decisao === "tabaco" && i.tabaco_order); };
+      var espera = function (i) { return i.decisao === "tabaco" && !i.tabaco_order; };
+      var nNa = IT.filter(estaNa).length, nNao = IT.filter(function (i) { return !estaNa(i) && i.decisao === "nao"; }).length, nEsp = IT.filter(espera).length, nPor = IT.length - nNa - nNao - nEsp;
+      var vista = s.estado === "enviada" ? "<button class='btn p g' id='sugVista'>✅ Marcar lista como vista</button>" : "";
+      h += "<section class='card sugLista'>" +
+        "<div class='sugCab'><div><h2 class='m0'>" + esc(nomeEst(s.estacao)) + " · " + esc(s.quem || "—") + "</h2><div class='mut'>" + (s.reenvios ? "Alterada pelo colaborador " + falData(s.enviada_em) + " (1.º envio " + falData(s.primeiro_envio) + ")" : "Enviada " + falData(s.enviada_em)) + " · " + IT.length + " artigos" + (s.vista_em ? " · vista " + falData(s.vista_em) + " por " + esc(s.vista_por || "") : "") + "</div>" +
+        "<div class='sugConta'>" + (nNa ? "<span class='sugNa'>✓ " + nNa + " na lista</span> <button class='lk' id='sugVerNa'>" + (SUG.verNa ? "esconder" : "mostrar") + "</button>" : "") + (nNao ? "<span class='sugNao'>✋ " + nNao + " de fora</span>" : "") + (nEsp ? "<span class='sugEsp'>⏳ " + nEsp + " à espera da encomenda de tabaco</span>" : "") + (nPor ? "<b>" + nPor + " por decidir</b>" : "") + "</div></div>" + vista + "</div>" +
+        (s.nota ? "<div class='sugNota'><span class='mut'>Nota:</span> «" + esc(s.nota) + "»</div>" : "");
+      /* «Fazer encomenda só com estes pedidos» (02/12/2026): por fornecedor de tabaco sem encomenda por aprovar */
+      var soTab = ["aquecido", "tabaco"].map(function (g) {
+        var I = IT.filter(function (i) { return ehTab(i) && tabpGrupo(i.poscode) === g && !estaNa(i) && i.decisao !== "nao"; });
+        if (!I.length || TABACO.encomendaPara(SUG.encTab || [], g)) return "";
+        return "<button class='btn az' data-tabso='" + g + "' data-itens='" + I.map(function (i) { return i.id; }).join(",") + "'>🛒 Fazer encomenda à " + esc(TABACO.fornecedor(g).split(" ")[0]) + " só com " + (I.length === 1 ? "este pedido" : "estes " + I.length + " pedidos") + "</button>";
+      }).join("");
+      if (soTab) h += "<div class='sugSoTab'><span class='mut f13'>Tabaco sem encomenda por aprovar:</span>" + soTab + "</div>";
+      var G = [], gi = {};
+      IT.forEach(function (i) { var f = i.poscode ? (CATALOGO_CBOS.familia(i.poscode) || "Outros") : "Escritos à mão"; if (!gi[f]) { gi[f] = {f: f, it: []}; G.push(gi[f]); } gi[f].it.push(i); });
+      G.sort(function (a, b) { return (a.f === "Escritos à mão") - (b.f === "Escritos à mão") || a.f.localeCompare(b.f, "pt"); });
+      h += G.map(function (g, gk) {
+        var pend = g.it.filter(function (i) { return !estaNa(i); });
+        var fs = pend.map(function (i) { return i.fornecedor_id || (i.poscode && SUG.pref[i.poscode]) || ""; }), igual = fs.length && fs.every(function (x) { return x && x === fs[0]; }) ? fs[0] : "";
+        var tabTodos = pend.length > 1 && pend.every(ehTab);
+        var todos = tabTodos ? "<span class='sugTodos'><button class='btn az' data-tabfam='" + pend.map(function (i) { return i.id; }).join(",") + "'>＋ Juntar os " + pend.length + " às encomendas de tabaco</button></span>" :
+          SUG.forn && pend.length > 1 ? "<span class='sugTodos'><select class='sugForn' data-famforn='" + gk + "' aria-label='Fornecedor para toda a família " + esc(g.f) + "'><option value=''>— fornecedor —</option>" +
+          SUG.forn.filter(function (f) { return f.ativo || f.id === igual; }).map(function (f) { return "<option value='" + f.id + "'" + (f.id === igual ? " selected" : "") + ">" + esc(f.nome) + "</option>"; }).join("") + "</select>" +
+          "<button class='btn az' data-famadd='" + gk + "' data-itens='" + pend.map(function (i) { return i.id; }).join(",") + "'>＋ Adicionar os " + pend.length + "</button></span>" : "";
+        /* 02/12/2026 (dono): o que já passou para a lista de compras não ocupa espaço; «mostrar» no topo volta a pô-lo à vista */
+        var vis = SUG.verNa ? g.it : g.it.filter(function (i) { return !estaNa(i); }), nNaF = g.it.length - pend.length;
+        if (!vis.length) return "";   // família toda na lista: não aparece (dono, 02/12/2026)
+        return "<div class='sugFam'><div class='sugFamCab'><b>" + esc(g.f) + " · " + g.it.length + (nNaF && !SUG.verNa ? " <span class='mut f13'>(" + nNaF + " já na lista)</span>" : "") + "</b>" + todos + "</div>" +
+          vis.map(function (i) {
+            var dup = i.poscode && hoje[s.estacao + d + i.poscode] > 1, naLista = estaNa(i), fn = naLista && SUG.forn ? (SUG.forn.find(function (f) { return f.id === i.fornecedor_id; }) || {}).nome : "";
+            var tg = ehTab(i) && tabpGrupo(i.poscode), tforn = tg ? TABACO.fornecedor(tg).split(" ")[0] : "";
+            var ctl = naLista && i.decisao === "tabaco" ? "<span class='sugNa'>✓ " + (i.tabaco_estado === "ja" ? "Já na encomenda" : "Juntado à encomenda") + " · " + TABACO.qtdTxt(+i.tabaco_qtd || 0, (TABP.cat[i.poscode] && ["Latas", "Sacos"].indexOf(TABP.cat[i.poscode].category) < 0) ? "volumes" : "unidades") + "</span>" :
+              naLista ? "<span class='sugNa'>✓ Na lista" + (fn ? " · " + esc(fn) : "") + "</span>" :
+              tg ? (espera(i) ? "<span class='sugEsp'>⏳ À espera da encomenda da " + esc(tforn) + "</span>" : "") + "<span class='sugBts'>" + (i.decisao === "nao" ? "<span class='sugNao'>✋ Fica de fora</span>" : "") +
+                "<button class='btn az' data-tab='" + i.id + "' title='Juntar à encomenda de tabaco por aprovar'>＋ Encomenda de tabaco</button>" +
+                (i.decisao !== "nao" ? "<button class='btn' data-dec='nao' data-item='" + i.id + "'>Não</button>" : "") + "</span>" :
+              (SUG.forn ? sugFornSelect(i) : "") + "<span class='sugBts'>" + (i.decisao === "nao" ? "<span class='sugNao'>✋ Fica de fora</span>" : "") +
+              "<button class='btn az' data-dec='encomendar' data-item='" + i.id + "' title='Adicionar à lista de compras'>＋ Lista</button>" +
+              (i.decisao !== "nao" ? "<button class='btn' data-dec='nao' data-item='" + i.id + "'>Não</button>" : "") + "</span>";
+            return "<div class='sugArt'><div class='sugNome'><b>" + esc(i.nome) + "</b><span class='mut f13'>" + (i.poscode ? "CBOS " + esc(i.poscode) : "escrito à mão, sem código") + (tforn ? " · <span class='sugForTab'>" + esc(tforn) + "</span>" : i.poscode && window.tabpMaquina && tabpMaquina(i.poscode) ? " · <span class='sugForTab'>🎰 máquina</span>" : "") + "</span>" +
+              (dup ? "<span class='sugDup'>⚠️ Também noutra lista desse dia</span>" : "") + "</div><div class='sugCtl'>" + ctl + "</div></div>";
+          }).join("") + "</div>";
+      }).join("") + (vista ? "<div class='sugFim'>" + vista.replace("id='sugVista'", "id='sugVista2'") + "</div>" : "") + sugEnviarHtml(s) + "</section>";
     }
-    h += "</div>";
   }
   box.innerHTML = h;
   box.querySelectorAll("[data-est]").forEach(function (b) { b.onclick = function () { SUG.est = b.dataset.est; carregarSugeridas(); }; });
@@ -226,6 +269,20 @@ function sugDesenhar() {
   box.querySelectorAll("[data-lista]").forEach(function (b) { b.onclick = function () { SUG.sel = +b.dataset.lista; sugDesenhar(); }; });
   box.querySelectorAll("[data-dec]").forEach(function (b) { b.onclick = function () { sugDecidir(+b.dataset.item, b.dataset.dec); }; });
   if ($("#sugVista")) $("#sugVista").onclick = sugVista;
+  if ($("#sugVista2")) $("#sugVista2").onclick = sugVista;
+  box.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { b.disabled = true; sugTabaco([+b.dataset.tab]); }; });
+  box.querySelectorAll("[data-tabso]").forEach(function (b) { b.onclick = async function () {
+    b.disabled = true; var l = SUG.L.find(function (x) { return x.id === SUG.sel; }) || {};
+    var I = b.dataset.itens.split(",").map(Number).map(sugItem).filter(Boolean).map(function (i) { i.quem = l.quem || ""; return i; });
+    var o = await tabpCriarSo(I, EST, b.dataset.tabso);
+    if (o.erro) { SUG.msg = o.erro; return sugDesenhar(); }
+    msbAviso("✓ " + tabpResumo(o) + ".", false); carregarSugeridas(); }; });
+  box.querySelectorAll("[data-tabfam]").forEach(function (b) { b.onclick = function () { b.disabled = true; sugTabaco(b.dataset.tabfam.split(",").map(Number)); }; });
+  if ($("#sugVerNa")) $("#sugVerNa").onclick = function () { SUG.verNa = !SUG.verNa; sugDesenhar(); };
+  box.querySelectorAll("[data-famadd]").forEach(function (b) { b.onclick = function () {
+    var sel = box.querySelector("[data-famforn='" + b.dataset.famadd + "']"), forn = sel && sel.value ? +sel.value : null;
+    if (!forn) { SUG.msg = "Escolha o fornecedor para a família toda antes de adicionar."; return sugDesenhar(); }
+    b.disabled = true; sugDecidirVarios(b.dataset.itens.split(",").map(Number), forn); }; });
   box.querySelectorAll("[data-forn]").forEach(function (sel) { sel.onchange = function () { sugGuardarForn(+sel.dataset.forn, sel.value ? +sel.value : null); }; });
   if ($("#sugFornBtn")) $("#sugFornBtn").onclick = sugJanelaFornecedores;
   if ($("#sugIrLcf")) $("#sugIrLcf").onclick = function () { ir("lcf"); };
@@ -270,19 +327,34 @@ async function sugGuardarForn(item, forn) {
   } catch (e) { SUG.msg = falhou(e); }
   sugDesenhar();
 }
+/* tabaco para a encomenda por aprovar do módulo de stock (02/12/2026) */
+async function sugTabaco(ids) {
+  var l = SUG.L.find(function (x) { return x.id === SUG.sel; }) || {};
+  var I = ids.map(sugItem).filter(Boolean).map(function (i) { i.quem = l.quem || ""; return i; });
+  var o = await tabpJuntar(I, EST);
+  if (o.erro) { SUG.msg = o.erro; return sugDesenhar(); }
+  var t = tabpResumo(o); if (t) msbAviso("✓ " + t + ".", false);
+  carregarSugeridas();
+}
 function sugQuem() { return (window.EU && (EU.email || (EU.user && EU.user.email))) || "administrador"; }
-async function sugDecidir(item, dec) {
-  var i = sugItem(item), sel = $("[data-forn='" + item + "']"), forn = sel && sel.value ? +sel.value : null, extra = {};
+/* a família toda para o mesmo fornecedor (02/12/2026), um artigo de cada vez e só no fim volta a carregar */
+async function sugDecidirVarios(ids, forn) {
+  for (var k = 0; k < ids.length; k++) { if (await sugDecidir(ids[k], "encomendar", forn, true) === false) break; }
+  carregarSugeridas();
+}
+async function sugDecidir(item, dec, fornForcado, semRecarregar) {
+  var i = sugItem(item), sel = $("[data-forn='" + item + "']"), forn = fornForcado || (sel && sel.value ? +sel.value : null), extra = {};
   if (dec === "encomendar" && SUG.forn && !forn) { SUG.msg = "Escolha o fornecedor de «" + (i ? i.nome : "") + "» antes de o adicionar à lista de compras."; return sugDesenhar(); }
   if (dec === "encomendar" && i && forn && forn !== i.fornecedor_id) await sugGuardarForn(item, forn);   // fica gravado o preferido que estava escolhido
   /* 29/11/2026: «Encomendar» junta o artigo à lista do fornecedor (Compras → Listas por fornecedor); uma vez, mesmo que se carregue duas vezes */
   if (dec === "encomendar" && i && forn && !i.compra_item_id && window.lcfJuntar) {
     try { extra.compra_item_id = await lcfJuntar(EST, forn, i); SUG.juntou = (SUG.forn.find(function (f) { return f.id === forn; }) || {}).nome; }
-    catch (e) { if (!/msb_compras|does not exist|42P01|schema cache/i.test(falhou(e) + (e.code || ""))) { SUG.msg = falhou(e); return sugDesenhar(); } }   // sem as tabelas: só marca, como antes
+    catch (e) { if (!/msb_compras|does not exist|42P01|schema cache/i.test(falhou(e) + (e.code || ""))) { SUG.msg = falhou(e); sugDesenhar(); return false; } }   // sem as tabelas: só marca, como antes
   }
-  try { var r = await sb.from("msb_faltas_itens").update(Object.assign({decisao: dec, decidido_em: new Date().toISOString(), decidido_por: sugQuem()}, extra)).eq("id", item); if (r.error) throw r.error; }
-  catch (e) { SUG.msg = falhou(e); }
-  carregarSugeridas();
+  try { var r = await sb.from("msb_faltas_itens").update(Object.assign({decisao: dec, decidido_em: new Date().toISOString(), decidido_por: sugQuem()}, extra)).eq("id", item); if (r.error) throw r.error; if (i) { i.decisao = dec; if (extra.compra_item_id) i.compra_item_id = extra.compra_item_id; } }
+  catch (e) { SUG.msg = falhou(e); if (semRecarregar) { sugDesenhar(); return false; } }
+  if (!semRecarregar) carregarSugeridas();
+  return true;
 }
 async function sugVista() {
   try { var r = await sb.from("msb_faltas_listas").update({estado: "vista", vista_em: new Date().toISOString(), vista_por: sugQuem()}).eq("id", SUG.sel).eq("estado", "enviada"); if (r.error) throw r.error; }

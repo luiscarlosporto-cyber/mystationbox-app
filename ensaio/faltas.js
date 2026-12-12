@@ -43,11 +43,11 @@ if (typeof window !== "undefined") (function () {
     // Penafiel (21/11/2026, decisão do dono): as saídas de caixa vão para o cofre e entram no depósito; o quadro mostra só os clientes.
     var soClientes = !!C;
     var h = "<div style='display:flex;justify-content:space-between;align-items:baseline'><h2 class='m0'>Faltas</h2><span class='mut f12'>todas as datas</span></div>";
-    if (!soClientes) h += "<div style='display:flex;justify-content:space-between;margin-top:12px'><b>Saídas de caixa por entregar</b><b>" + eur(FALTAS_REGRAS.total(S)) + "</b></div>";
+    if (!soClientes) h += "<div style='display:flex;justify-content:space-between;margin-top:12px'><b>Saídas de caixa por entregar</b><b class='saiTot'>" + eur(FALTAS_REGRAS.total(S)) + "</b></div>";
     if (!soClientes) h += S.length ? S.map(function (x) {
-      return "<div style='border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px'>" +
-        "<div><b>" + eur(x.valor_c) + "</b><div class='mut f12'>" + dmy(x.dia).slice(0, 5) + " · " + turno(x.turno) + (x.func ? " · " + esc(window.CAIXA_CBOS ? CAIXA_CBOS.nome(x.func) : x.func) : "") + (x.nota ? " · " + esc(x.nota) : "") + "</div></div>" +
-        "<button class='mini' data-frec='" + esc(x.id) + "' style='background:var(--okb);min-height:40px;white-space:nowrap'>✔ Recebido</button></div>";
+      return "<div class='saiCard' style='padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px'>" +
+        "<div><b>" + eur(x.valor_c) + "</b><div class='f12'>⏳ por entregar · " + dmy(x.dia).slice(0, 5) + " · " + turno(x.turno) + (x.func ? " · " + esc(window.CAIXA_CBOS ? CAIXA_CBOS.nome(x.func) : x.func) : "") + (x.nota ? " · " + esc(x.nota) : "") + "</div></div>" +
+        "<button class='mini saiBtn' data-frec='" + esc(x.id) + "' style='min-height:40px;white-space:nowrap'>Marcar entregue</button></div>";
     }).join("") : "<div class='ok mt8'>✔ Nenhuma saída por entregar.</div>";
     if (C) {
       h += "<div style='display:flex;justify-content:space-between;margin-top:12px'><b>Clientes a dever</b><b>" + eur(FALTAS_REGRAS.total(C)) + "</b></div>";
@@ -67,6 +67,9 @@ if (typeof window !== "undefined") (function () {
     b.disabled = true;
     try {
       var r = await sb.from("msb_saidas").update({recebido: iso(new Date())}).eq("estacao", EST).eq("id", id).is("recebido", null).select().single(); if (r.error) throw r.error;
+      // A verde por uns segundos, depois sai da lista.
+      var card = b.closest(".saiCard");
+      if (card) { card.className = "saiCard feita"; card.innerHTML = "<div>✔ " + eur(r.data.valor_c) + " entregue hoje</div>"; await new Promise(function (ok) { setTimeout(ok, 2500); }); }
       if (r.data.dia === DIA) { SAIDAS = SAIDAS.map(function (s) { return s.id === r.data.id ? r.data : s; }); desenharSaidas(r.data.turno); }
       if (VISTA === "sai") carregarSaidas();
       status(true, "Saída de " + eur(r.data.valor_c) + " de " + dmy(r.data.dia) + " recebida ✓");

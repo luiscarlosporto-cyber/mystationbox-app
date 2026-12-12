@@ -15,7 +15,8 @@ var NOTIF_TIPOS = [
   ["comentario", "Comentários", "Novos comentários nas avarias que comunicou ou trata"],
   ["ponto", "Ponto", "Picagens em falta, justificações e decisões"],
   ["compras", "Listas em falta", "Quando um colaborador envia uma lista de artigos em falta (administradores)"],
-  ["farda", "Fardamento", "Pedidos de fardamento e respostas a esses pedidos"]
+  ["farda", "Fardamento", "Pedidos de fardamento e respostas a esses pedidos"],
+  ["tabaco", "Visitas das tabaqueiras", "Contar as máquinas antes da visita do promotor e as respostas"]
 ];
 function notifEsc(s) { return window.esc ? esc(s) : String(s == null ? "" : s); }
 function notifQuando(t) { return window.AVARIAS ? AVARIAS.idade(t) : new Date(t).toLocaleString("pt-PT"); }
@@ -147,6 +148,13 @@ async function notifAbrirLink(url, est) {
   if (m && !est) est = m[1];
   var nAv = window.AVARIAS ? AVARIAS.lerNumero(hs) : null;
   if (/^#(ponto|ptg|sug|fdm)\b/.test(hs) || nAv) await notifIrEst(est || (nAv && nAv.estacao));
+  if (/^#tagstock=/.test(hs) && window.ir) {   // stock de máquinas antes da visita (12/12/2026): colaborador → Início; administrador → Agenda
+    await notifIrEst(est);
+    try { if (/#tagstock/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    ir(ADMIN ? "tag" : "col");
+    if (ADMIN) setTimeout(function () { var s = document.getElementById("tagStockSec"); if (s) s.scrollIntoView({behavior: "smooth"}); }, 900);
+    return true;
+  }
   if (/^#fs-ext/.test(hs) && window.ir) {   // extintores (28/11/2026): ecrã Segurança, para todos
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
     if (est) await notifIrEst(est);
@@ -191,10 +199,13 @@ async function notifGuardarSub(s) {
   return r.data;
 }
 /* [DIAG-push] registo temporário (29/11/2026, autorizado pelo dono): «ativo as notificações no telemóvel e elas desaparecem».
-   Grava em msb_erros (só o administrador lê) o que o telemóvel respondeu em cada passo. Sem dados pessoais; tirar quando se souber a causa. */
+   Grava em msb_erros (só o administrador lê) o que o telemóvel respondeu. Sem dados pessoais.
+   09/12/2026 (dono, «sim, siga»): a inscrição refaz-se sozinha em cada arranque e deixou de se perder (só 3 casos até 03/12);
+   passa a gravar só as FALHAS. Os passos normais enchiam a lista de erros (390 registos) e tapavam os erros verdadeiros. */
 var NOTIF_DIAG_N = 0;
 function notifDiag(passo, extra) {
   try {
+    if (passo.indexOf("falhou") < 0) return;
     if (!window.sb || NOTIF_DIAG_N++ > 25) return;
     var sw = navigator.serviceWorker, info = {perm: window.Notification ? Notification.permission : "-", inst: notifInstalada(), ctrl: !!(sw && sw.controller), pag: location.pathname};
     sb.from("msb_erros").insert({mensagem: ("[DIAG-push] " + passo + " · " + JSON.stringify(Object.assign(info, extra || {}))).slice(0, 500), pagina: "notificacoes",
