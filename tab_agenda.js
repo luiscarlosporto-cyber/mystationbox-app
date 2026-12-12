@@ -48,7 +48,9 @@ function tagDesenhar() {
           (m.estado === "aprovada" && c.dia >= hoje ? " <button class='lk' data-tag='recusada' data-id='" + m.id + "' title='Desmarcar'>✖</button>" : "") + "</div>";
       }).join("") + "</div>";
     }).join("") + "</div><p class='mut f12 m0'>✔ aprovada · ? por validar · ✖ recusada (não ocupa o dia)</p></section>";
+  h += "<div id='tagStock'></div>";   // stock de máquinas antes da visita (12/12/2026): app/tab_stock.js
   box.innerHTML = h;
+  if (window.tstAgenda) tstAgenda();
   document.getElementById("tagAnt").onclick = function () { TAG.mes = tagMesMais(TAG.mes, -1); carregarTabAgenda(); };
   document.getElementById("tagSeg").onclick = function () { TAG.mes = tagMesMais(TAG.mes, 1); carregarTabAgenda(); };
   document.getElementById("tagDia").onchange = tagVerDia;

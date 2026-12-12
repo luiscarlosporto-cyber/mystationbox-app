@@ -15,7 +15,8 @@ var NOTIF_TIPOS = [
   ["comentario", "Comentários", "Novos comentários nas avarias que comunicou ou trata"],
   ["ponto", "Ponto", "Picagens em falta, justificações e decisões"],
   ["compras", "Listas em falta", "Quando um colaborador envia uma lista de artigos em falta (administradores)"],
-  ["farda", "Fardamento", "Pedidos de fardamento e respostas a esses pedidos"]
+  ["farda", "Fardamento", "Pedidos de fardamento e respostas a esses pedidos"],
+  ["tabaco", "Visitas das tabaqueiras", "Contar as máquinas antes da visita do promotor e as respostas"]
 ];
 function notifEsc(s) { return window.esc ? esc(s) : String(s == null ? "" : s); }
 function notifQuando(t) { return window.AVARIAS ? AVARIAS.idade(t) : new Date(t).toLocaleString("pt-PT"); }
@@ -147,6 +148,13 @@ async function notifAbrirLink(url, est) {
   if (m && !est) est = m[1];
   var nAv = window.AVARIAS ? AVARIAS.lerNumero(hs) : null;
   if (/^#(ponto|ptg|sug|fdm)\b/.test(hs) || nAv) await notifIrEst(est || (nAv && nAv.estacao));
+  if (/^#tagstock=/.test(hs) && window.ir) {   // stock de máquinas antes da visita (12/12/2026): colaborador → Início; administrador → Agenda
+    await notifIrEst(est);
+    try { if (/#tagstock/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    ir(ADMIN ? "tag" : "col");
+    if (ADMIN) setTimeout(function () { var s = document.getElementById("tagStockSec"); if (s) s.scrollIntoView({behavior: "smooth"}); }, 900);
+    return true;
+  }
   if (/^#fs-ext/.test(hs) && window.ir) {   // extintores (28/11/2026): ecrã Segurança, para todos
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
     if (est) await notifIrEst(est);
