@@ -10,7 +10,7 @@ var FALHAS = (function () {
     return RECEBIDO.reduce(function (s, k) { return s + (r[k] || 0); }, 0) + (r.dever_c || 0) - (r.pagou_c || 0) - r.vendas_c;
   }
   function chave(dia, turno) { return dia + "|" + turno; }
-  // O nome escrito na Caixa varia («Carina», «Carina Santos», «Ines Azevedo», «CARLOS  Miguel»). Junta-se ao colaborador da ficha
+  // O nome escrito na Caixa varia (ex.: só o primeiro nome, ou o nome completo sem acentos ou com espaços a mais). Junta-se ao colaborador da ficha
   // (msb_colaboradores da estação): nome completo, nome curto ou primeiro nome, se só houver um. Sem ficha, fica o nome escrito.
   function limpo(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\./g, "").replace(/\s+/g, " ").trim(); }
   function quem(func, colabs) {

@@ -77,7 +77,7 @@ function desenharEquipa() {
 }
 function formNovo() {
   var f = $("#eqNovo"); f.hidden = !f.hidden; if (f.hidden) return;
-  f.innerHTML = "<div class='ff'><label>Nome<input id='nvN' placeholder='Ex.: Carina'></label><label>Email<input id='nvM' type='email' placeholder='email@exemplo.pt' autocomplete='off'></label><label>Palavra-passe inicial<input id='nvS' value='" + senhaSugerida() + "' autocomplete='new-password'></label><label>Função<select id='nvP'>" + optsPapel("staff") + "</select></label><label>Estação<select id='nvE'>" + optsEst(EST) + "</select></label></div><div class='bar mt8'><button class='btn p' id='nvOk'>Criar conta</button></div>";
+  f.innerHTML = "<div class='ff'><label>Nome<input id='nvN' placeholder='Ex.: Ana'></label><label>Email<input id='nvM' type='email' placeholder='email@exemplo.pt' autocomplete='off'></label><label>Palavra-passe inicial<input id='nvS' value='" + senhaSugerida() + "' autocomplete='new-password'></label><label>Função<select id='nvP'>" + optsPapel("staff") + "</select></label><label>Estação<select id='nvE'>" + optsEst(EST) + "</select></label></div><div class='bar mt8'><button class='btn p' id='nvOk'>Criar conta</button></div>";
   $("#nvOk").onclick = async function () { var b = this; b.disabled = true; $("#eqMsg").textContent = "";
     try { var s = $("#nvS").value.trim(), m = $("#nvM").value.trim();
       await equipa("criar", {nome: $("#nvN").value, email: m, password: s, role: $("#nvP").value, company_id: $("#nvE").value});

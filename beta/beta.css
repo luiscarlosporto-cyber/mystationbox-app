@@ -841,3 +841,9 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .card.tVisto{position:relative;overflow:hidden}
 .visMarca{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3;transform:rotate(-18deg)}
 .visCarimbo{border:5px dashed #185FA5;color:#185FA5;border-radius:16px;padding:4px 26px;font:800 clamp(40px,7vw,64px)/1.1 var(--f,system-ui);letter-spacing:8px;opacity:.13}
+
+/* Faixa «Há uma versão nova» (12/12/2026): só aparece se a versão nova chegar enquanto se escreve; senão a app muda sozinha */
+.verFaixa{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;
+  background:#fff;border:1px solid #CFE0FB;border-radius:14px;box-shadow:0 8px 24px rgba(16,40,90,.18);padding:10px 12px 10px 16px;font-size:14px;max-width:calc(100vw - 24px)}
+.verFaixa .verBtn{margin:0;white-space:nowrap;background:#1A63E8;color:#fff;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;min-height:40px;cursor:pointer}
+.verFaixa .verBtn:disabled{opacity:.7}
