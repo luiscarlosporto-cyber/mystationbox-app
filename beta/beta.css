@@ -838,3 +838,6 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .selDia .sdS{background:var(--okb);color:var(--ok);border-radius:6px;padding:3px 8px;font-weight:600}
 .selDia .sdV{background:#E6F1FB;color:#0C447C;border-radius:6px;padding:3px 8px;font-weight:600}
 .selDia .sdP{background:var(--soft);color:var(--mut);border-radius:6px;padding:3px 8px}
+.card.tVisto{position:relative;overflow:hidden}
+.visMarca{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3;transform:rotate(-18deg)}
+.visCarimbo{border:5px dashed #185FA5;color:#185FA5;border-radius:16px;padding:4px 26px;font:800 clamp(40px,7vw,64px)/1.1 var(--f,system-ui);letter-spacing:8px;opacity:.13}

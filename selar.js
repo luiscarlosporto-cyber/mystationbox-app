@@ -41,6 +41,10 @@
     card.classList.toggle("tVisto", vv);
     if (hd && vv && !tag) { tag = document.createElement("span"); tag.className = "visTag"; tag.textContent = "👁 Visto"; var b = hd.querySelector("[data-selar]"); hd.insertBefore(tag, b || null); }
     if (tag && !vv) tag.remove();
+    // Carimbo «VISTO» desbotado (dono, 12/12/2026): azul, tracejado e mais leve que o SELADO; os números ficam nítidos.
+    var mv = card.querySelector(".visMarca");
+    if (vv && !mv) { mv = document.createElement("div"); mv.className = "visMarca"; mv.setAttribute("aria-hidden", "true"); mv.innerHTML = "<div class='visCarimbo'>VISTO</div>"; card.appendChild(mv); }
+    if (!vv && mv) mv.remove();
     if (!vv) { if (f) f.remove(); return; }
     var falta = verificar(t).L.filter(function (x) { return !x.ok; }).map(function (x) { return x.txt; });
     var h = "Visto" + (r.visto_por && NOMES[r.visto_por] ? " por " + esc(NOMES[r.visto_por]) : "") + " · " + esc(hora(r.visto_em)) +
