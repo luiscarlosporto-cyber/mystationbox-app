@@ -826,3 +826,4 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .preCartao{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;align-items:baseline}
 .preCartao .preNovo{font:700 20px var(--f-num);text-align:right}.preCartao .preDif{text-align:right;font-weight:600}
 .preCartao .preDet{grid-column:1/-1;font-size:12.5px;margin-top:2px}.preCartao .preDet summary{cursor:pointer;color:var(--mut)}
+.prePdf{display:grid;gap:8px;margin-top:8px}.prePdf canvas{width:100%;border-radius:10px;border:1px solid var(--bd)}

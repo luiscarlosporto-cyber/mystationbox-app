@@ -70,6 +70,7 @@ async function carregarPrecos() {
       "<p class='mut' style='margin:6px 0 0;font-size:13px'>" + (L.some(function (x) { return (x.produtos || []).some(function (p) { return p.fora; }); }) ? "O AdBlue a granel vem no PDF mas não se comunica à ENSE. " : "") + "▲ subiu · ▼ desceu face à semana anterior. As garrafas de gás não vêm no PDF da Repsol: na ENSE ficam com o último valor registado.</p></div>";
     corpo.innerHTML = h;
     $$("#preCorpo [data-orig]").forEach(function (b) { b.onclick = function () { abrirOriginal(b.dataset.orig); }; });
+    $$("#preCorpo [data-verpdf]").forEach(function (b) { b.onclick = function () { verPdfAqui(b); }; });
     $$("#preCorpo [data-apr]").forEach(function (b) { b.onclick = function () { aprovarOctan(b.dataset.apr); }; });
     $$("#preCorpo [data-com]").forEach(function (b) { b.onclick = function () { marcarComunicado(b.dataset.com, L.find(function (x) { return x.dia === b.dataset.com; })); }; });
   } catch (e) { corpo.innerHTML = "<div class='bad'>" + esc(falhou(e)) + "</div>"; }
@@ -90,7 +91,29 @@ function quadroENSE(x, L) {
         "<span class='mut'>antes " + m3(a[c]) + "</span><span class='preDif " + (d > 0 ? "bad" : d < 0 ? "ok" : "mut") + "'>" + (d == null ? "—" : d > 0 ? "▲ +" + m3(d) : d < 0 ? "▼ " + m3(d) : "= 0,000") + "</span>" +
         "<details class='preDet'><summary>Nome na ENSE e linha do PDF</summary><div>" + esc(c) + "</div><div class='mut'>PDF: " + esc(pr.pdf || "—") + " · ref. " + m3(pr.ref) + "</div></details></div>"; }).join("") +
     "</div>" + (avisos.length ? avisos.map(function (t) { return "<div class='aviso mt6'>⚠ " + esc(t) + "</div>"; }).join("") : "<div class='msgOk mt6'>✔ Todos os campos com preço; variações normais face à semana anterior.</div>") +
+    // O PDF da Repsol à mão para confrontar (dono, 12/12/2026): abrir noutra janela ou ver aqui, por baixo dos cartões.
+    (x.original ? "<div class='bar mt8'><button class='btn' data-verpdf='" + esc(x.original) + "'>👁 Ver o PDF aqui</button><button class='btn' data-orig='" + esc(x.original) + "'>📄 Abrir PDF da Repsol</button></div><div class='prePdf'></div>" : "") +
     (ADMIN ? octanEstado(x) + "<div class='bar mt8'>" + octanBotao(x) + "<button class='btn' data-com='" + x.dia + "'>✔ Já gravei na ENSE</button></div>" : "") + "</div>";
+}
+
+/* Mostra as páginas do PDF da Repsol dentro do quadro, por baixo dos cartões (como em cursos.js). Tocar outra vez esconde. */
+async function verPdfAqui(b) {
+  var alvo = b.closest(".card").querySelector(".prePdf");
+  if (alvo.childNodes.length) { alvo.innerHTML = ""; b.textContent = "👁 Ver o PDF aqui"; return; }
+  b.disabled = true; b.textContent = "A abrir…";
+  try {
+    var u = await sb.storage.from("msb-originais").createSignedUrl(b.dataset.verpdf, 600);
+    if (u.error || !u.data) throw new Error("PDF não disponível.");
+    await carregarPdfJsCBOS();
+    var doc = await pdfjsLib.getDocument({url: u.data.signedUrl, isEvalSupported: false}).promise, larg = Math.min(alvo.clientWidth || 360, 900);
+    for (var p = 1; p <= doc.numPages; p++) {
+      var pg = await doc.getPage(p), v1 = pg.getViewport({scale: 1}), k = (larg / v1.width) * (window.devicePixelRatio || 1), vp = pg.getViewport({scale: k});
+      var cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; cv.setAttribute("aria-label", "PDF da Repsol, página " + p + " de " + doc.numPages);
+      await pg.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise; alvo.appendChild(cv);
+    }
+    b.textContent = "Esconder o PDF";
+  } catch (e) { b.textContent = "👁 Ver o PDF aqui"; status(false, "⚠ " + (e.message || falhou(e))); }
+  b.disabled = false;
 }
 
 /* OCTAN AI: a aprovação aqui autoriza UMA gravação na ENSE; o PC grava na volta seguinte (6h-23h59, de 2 em 2 horas desde 21/11/2026) ou às 00:30 (16/11/2026). */
