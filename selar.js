@@ -7,6 +7,8 @@
 "use strict";
 (function () {
   function selado(t) { return !!(LINHAS[t] && LINHAS[t].selado_em); }
+  // «Visto» (dono, 12/12/2026): já revi este turno, mas ainda falta algo para selar. Fica azul, com quem viu, quando e o que falta.
+  function visto(t) { return !selado(t) && !!(LINHAS[t] && LINHAS[t].visto_em); }
   window.turnoSelado = selado;
 
   var OBRIG = [["vendas_c", "Vendas"], ["mb_c", "MB"], ["solred_c", "Solred €"], ["lit_cl", "Solred litros"]];
@@ -29,9 +31,40 @@
       v.L.map(function (x) { return "<div class='" + (x.ok ? "sOk" : "sNo") + "'>" + (x.ok ? "✔ " : "✖ ") + esc(x.txt) + "</div>"; }).join("") +
       (v.dif ? "<div class='sAv'>⚠ Diferença " + (v.dif > 0 ? "+" : "") + eur(v.dif) + " (não impede de selar)</div>" : "") +
       "<button class='btn " + (v.pronto ? "p" : "") + " selBig' data-selbig='" + t + "'" + (v.pronto ? "" : " disabled") + ">🔒 Selar turno — nada mais a rever</button>" +
-      (v.pronto ? "" : "<div class='mut f12'>Complete o que está a vermelho.</div>");
+      (v.pronto ? "" : "<div class='mut f12'>Complete o que está a vermelho.</div>") +
+      "<button class='btn selVisBtn' data-selvis='" + t + "'>" + (visto(t) ? "Desfazer visto" : "👁 Marcar como visto") + "</button>";
     if (!box) { box = document.createElement("div"); box.className = "selChk"; var cb = card.querySelector(".cb"); (cb || card).appendChild(box); }
-    if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; box.querySelector("[data-selbig]").onclick = function () { mudar(t); }; }
+    if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; box.querySelector("[data-selbig]").onclick = function () { mudar(t); }; box.querySelector("[data-selvis]").onclick = function () { marcarVisto(t); }; }
+  }
+  function faixaVisto(card, t, s) {
+    var f = card.querySelector(".visInfo"), hd = card.querySelector(".ch"), tag = hd && hd.querySelector(".visTag"), vv = visto(t), r = LINHAS[t] || {};
+    card.classList.toggle("tVisto", vv);
+    if (hd && vv && !tag) { tag = document.createElement("span"); tag.className = "visTag"; tag.textContent = "👁 Visto"; var b = hd.querySelector("[data-selar]"); hd.insertBefore(tag, b || null); }
+    if (tag && !vv) tag.remove();
+    if (!vv) { if (f) f.remove(); return; }
+    var falta = verificar(t).L.filter(function (x) { return !x.ok; }).map(function (x) { return x.txt; });
+    var h = "Visto" + (r.visto_por && NOMES[r.visto_por] ? " por " + esc(NOMES[r.visto_por]) : "") + " · " + esc(hora(r.visto_em)) +
+      (falta.length ? "<br><b>Falta: " + esc(falta.join("; ")) + "</b>" : "<br><b>Pronto a selar.</b>");
+    if (!f) { f = document.createElement("div"); f.className = "visInfo"; hd ? hd.after(f) : card.prepend(f); }
+    if (f.dataset.h !== h) { f.dataset.h = h; f.innerHTML = h; }
+  }
+  // Junto à data: estado dos dois turnos do dia (🔒 selado · 👁 visto · por ver).
+  function faixaDia() {
+    var d = document.getElementById("dDia"); if (!d) return;
+    var el = document.getElementById("selDia");
+    if (!el) { el = document.createElement("span"); el.id = "selDia"; el.className = "selDia"; d.parentNode.insertBefore(el, document.getElementById("dHoje") ? document.getElementById("dHoje").nextSibling : null); }
+    var h = ["t1", "t2"].filter(function (t) { return document.querySelector("#turnos .ch." + t); }).map(function (t) {
+      var n = t === "t1" ? "T1" : "T2";
+      return selado(t) ? "<span class='sdS'>🔒 " + n + "</span>" : visto(t) ? "<span class='sdV'>👁 " + n + "</span>" : "<span class='sdP'>" + n + " por ver</span>";
+    }).join(" ");
+    if (el.innerHTML !== h) el.innerHTML = h;
+  }
+  async function marcarVisto(t) {
+    var v = visto(t), linha = {estacao: EST, dia: DIA, turno: t, visto_em: v ? null : new Date().toISOString(), visto_por: v ? null : (PERFIL && PERFIL.id) || null};
+    try {
+      var r = await sb.from("msb_turnos").upsert(linha, {onConflict: "estacao,dia,turno"}).select().single(); if (r.error) throw r.error;
+      LINHAS[t] = r.data; aplicar(); status(true, v ? "Visto desfeito" : "Turno marcado como visto 👁");
+    } catch (e) { status(false, "⚠ " + falhou(e)); }
   }
   function marca(card, t, s) {
     var m = card.querySelector(".selMarca"), r = LINHAS[t] || {};
@@ -51,7 +84,7 @@
       var pronto = s || verificar(t).pronto;
       if (b) { var tx = s ? "🔓 Reabrir" : "🔒 Selar"; if (b.textContent !== tx) b.textContent = tx; b.title = s ? "Selado: carregue para voltar a poder mexer neste turno" : pronto ? "Nada mais a rever neste turno" : "Falta preencher o obrigatório (ver no fim do turno)"; if (b.disabled !== !pronto) b.disabled = !pronto; }
       card.style.outline = s ? "2px solid #15803D" : ""; card.style.outlineOffset = s ? "-2px" : "";
-      caixa(card, t, s); marca(card, t, s);
+      caixa(card, t, s); marca(card, t, s); faixaVisto(card, t, s);
       // Casas obrigatórias: laranja enquanto vazias, verde depois de gravadas (dono, 06/12/2026).
       var r = LINHAS[t] || {};
       [["vendas", "vendas_c"], ["mb", "mb_c"], ["solred", "solred_c"], ["lit", "lit_cl"]].forEach(function (c) {
@@ -62,11 +95,12 @@
         var tx = lb.firstChild; if (tx && tx.nodeType === 3) { var nv = (cheio ? "✔ " : "✱ ") + tx.data.replace(/^(✔|✱) /, ""); if (tx.data !== nv) tx.data = nv; }
       });
       card.querySelectorAll("input,button,select,textarea").forEach(function (el) {
-        if (el.dataset.selar || el.dataset.selbig) return;
+        if (el.dataset.selar || el.dataset.selbig || el.dataset.selvis) return;
         if (s) { if (!el.disabled) { el.disabled = true; el.dataset.seladoOff = "1"; } }
         else if (el.dataset.seladoOff) { el.disabled = false; delete el.dataset.seladoOff; }
       });
     });
+    faixaDia();
   }
 
   async function mudar(t) {

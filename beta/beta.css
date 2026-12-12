@@ -827,3 +827,14 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .preCartao .preNovo{font:700 20px var(--f-num);text-align:right}.preCartao .preDif{text-align:right;font-weight:600}
 .preCartao .preDet{grid-column:1/-1;font-size:12.5px;margin-top:2px}.preCartao .preDet summary{cursor:pointer;color:var(--mut)}
 .prePdf{display:grid;gap:8px;margin-top:8px}.prePdf canvas{width:100%;border-radius:10px;border:1px solid var(--bd)}
+
+/* Turno «visto» (12/12/2026): revisto, ainda por selar */
+.card.tVisto{outline:2px solid #185FA5;outline-offset:-2px}
+.card.tVisto .ch{background:#E6F1FB}
+.visTag{background:#185FA5;color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:6px}
+.visInfo{background:#E6F1FB;color:#0C447C;padding:8px 14px;font-size:13px;border-bottom:1px solid #B5D4F4}
+.selChk .selVisBtn{width:100%;margin-top:4px}
+.selDia{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.selDia .sdS{background:var(--okb);color:var(--ok);border-radius:6px;padding:3px 8px;font-weight:600}
+.selDia .sdV{background:#E6F1FB;color:#0C447C;border-radius:6px;padding:3px 8px;font-weight:600}
+.selDia .sdP{background:var(--soft);color:var(--mut);border-radius:6px;padding:3px 8px}
