@@ -4,8 +4,11 @@
 (function (raiz) {
   function diasMes(m) { return new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(); }
   function ultimoDia(m) { return m + "-" + String(diasMes(m)).padStart(2, "0"); }
+  /* Só os pedidos do mês desde o dia 1 (os que o Painel faz). Um pedido de outro período na pasta PAINEL (ex.: teste ao CBOS de 13/12/2026,
+     só do dia 12) não pode passar pelo mês inteiro: fazia cair as vendas ~90 % no Painel. */
+  function doMesInteiro(q, id, m) { return q.estacao === id && q.de === m + "-01" && q.estado === "feito"; }
   function doMes(P, id, m) {   // o pedido mais recente vem primeiro
-    return (P || []).find(function (q) { return q.estacao === id && q.de.slice(0, 7) === m && q.estado === "feito" && q.dias && Object.keys(q.dias).length; }) || null;
+    return (P || []).find(function (q) { return doMesInteiro(q, id, m) && q.dias && Object.keys(q.dias).length; }) || null;
   }
   /* Soma das lojas pedidas, em euros, um valor por dia do mês; null nos dias sem leitura. Sem todas as lojas não há série: nunca mostrar um total só com parte */
   function serie(P, m, ids) {
@@ -19,7 +22,7 @@
     return v;
   }
   /* Vendas por família, lidas no campo `familias`: {dia: {família: [quantidade, €]}}. Sem todas as lojas, nada. */
-  function doMesFam(P, id, m) { return (P || []).find(function (q) { return q.estacao === id && q.de.slice(0, 7) === m && q.estado === "feito" && q.familias && Object.keys(q.familias).length; }) || null; }
+  function doMesFam(P, id, m) { return (P || []).find(function (q) { return doMesInteiro(q, id, m) && q.familias && Object.keys(q.familias).length; }) || null; }
   function totaisFam(P, m, ids) {
     var L = ids.map(function (id) { return doMesFam(P, id, m); }); if (!L.length || L.some(function (p) { return !p; })) return null;
     var r = {}; L.forEach(function (p) { Object.keys(p.familias).forEach(function (d) { Object.keys(p.familias[d]).forEach(function (f) { var v = p.familias[d][f]; r[f] = r[f] || [0, 0]; r[f][0] += v[0]; r[f][1] += v[1]; }); }); });

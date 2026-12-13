@@ -87,7 +87,7 @@
     X.cur = L.map(function (q) { return Object.assign({estado: "pendente"}, q); }).concat(X.cur);
   }
   function mesCurso(X, id, M) {   // códigos de 1 ou 2 algarismos = combustíveis, como na família do CBOS
-    var p = (X.cur || []).find(function (q) { return q.estacao === id && q.de.slice(0, 7) === M && q.estado === "feito" && q.linhas; }); if (!p) return null;
+    var p = (X.cur || []).find(function (q) { return q.estacao === id && q.de === M + "-01" && q.estado === "feito" && q.linhas; }); if (!p) return null;
     var c = {ate: p.ate, total: 0, comb: 0, litros: 0};
     p.linhas.forEach(function (l) { var v = Math.round(l[3] * 100); c.total += v; if (/^\d{1,2}$/.test(l[0])) { c.comb += v; c.litros += l[2]; } });
     return c;
