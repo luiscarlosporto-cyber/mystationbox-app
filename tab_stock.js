@@ -1,6 +1,6 @@
 /* mystationbox · Stock de máquinas antes da visita do promotor (dono, 12/12/2026).
  * 4 dias antes de cada visita aprovada na Agenda das tabaqueiras, a base de dados (msb_tab_stock_gerar, 09:05) cria um pedido
- * e avisa os funcionários da estação. Aqui: o cartão do funcionário no Início (contar por modelo e enviar) e, na Agenda, as
+ * e avisa os funcionários que estão nessa estação (de serviço ou escalados lá hoje; 14/12/2026). Aqui: o cartão do funcionário no Início (contar por modelo e enviar) e, na Agenda, as
  * respostas para o administrador e a lista de modelos de cada marca. Tabelas msb_tab_stock e msb_tab_maquinas; a resposta
  * grava-se só pela função msb_tab_stock_responder. Usa do index.html: sb, EST, esc, dmy, status, falhou, ADMIN. */
 "use strict";
@@ -42,7 +42,12 @@ async function tstLer(est) {
 /* ---------- Funcionário: cartão no Início ---------- */
 async function tstColab() {
   var box = document.getElementById("colTst"); if (!box) return;
-  try { await tstLer(EST); } catch (e) { box.innerHTML = ""; return; }
+  /* só quem está de serviço nesta estação (última picagem de hoje é uma entrada aqui) vê o pedido (dono, 13/12/2026: o Carlos
+     respondeu de Penafiel ao pedido de Santo Tirso). A mesma regra trava a resposta na base de dados (msb_tab_stock_responder). */
+  var est = EST;
+  try { var ps = await sb.rpc("msb_tab_stock_posso", {p_estacao: est}); if (ps.error || !ps.data) { box.innerHTML = ""; return; } await tstLer(est); }
+  catch (e) { box.innerHTML = ""; return; }
+  if (est !== EST) return;
   box.innerHTML = TST.P.map(tstCartao).join("");
   box.querySelectorAll("[data-tst-mais],[data-tst-menos]").forEach(function (b) {
     b.onclick = function () { var i = document.getElementById("tstq" + (b.dataset.tstMais || b.dataset.tstMenos)); i.value = Math.max(0, Math.min(999, (+i.value || 0) + (b.dataset.tstMais ? 1 : -1))); tstSomar(i.dataset.p); };
@@ -95,7 +100,7 @@ async function tstAgenda(aberto) {
   var hoje = TSTR.hoje(), lim = new Date(); lim.setDate(lim.getDate() + 45); lim = lim.toLocaleDateString("sv-SE");
   var V = (TST.A || []).filter(function (a) { return a.dia <= lim; });
   var h = "<section class='card cx18' id='tagStockSec'><h3 class='m0'>Stock de máquinas para as próximas visitas</h3>" +
-    "<p class='mut nota'>4 dias antes de cada visita, os funcionários desta estação recebem um aviso para contar as máquinas da marca.</p>" +
+    "<p class='mut nota'>4 dias antes de cada visita, os funcionários de serviço nesta estação recebem um aviso para contar as máquinas da marca. Só quem tem a entrada picada aqui pode responder.</p>" +
     (V.length ? V.map(function (a) {
       var p = porAgenda[a.id], est;
       if (p && p.respondido_em) est = "<span class='ok'>✔ " + esc(p.respondido_nome || "") + " · " + p.total + " máquina(s)</span>";
