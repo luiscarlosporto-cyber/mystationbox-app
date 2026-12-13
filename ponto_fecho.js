@@ -23,7 +23,7 @@ async function carregarPtf() {
   var box = $("#ptfCorpo"); if (!box) return;
   if (!ADMIN || window.GESTOR) { box.innerHTML = "<div class='card p14'>Só o administrador faz o fecho do mês.</div>"; return; }
   if (!PTF.mes) PTF.mes = ptfMesDefeito();
-  if (!PTF.est) PTF.est = EST;
+  if (PTF.est !== EST) { PTF.est = EST; PTF.aberto = {}; }   // segue a estação do topo (dono, 12/12/2026)
   var mes = PTF.mes, est = PTF.est, de = mes + "-01", ate = ptfUltimoDia(mes);
   box.innerHTML = "<div class='mut'>A preparar o fecho…</div>";
   try {
@@ -92,7 +92,7 @@ function ptfDesenhar() {
     "<div class='card' style='padding:16px 18px'><div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start'><div><h2 class='m0'>Fecho de " + esc(ptfMesTxt(D.mes)) + "</h2><div class='mut'>Ponto Digital · " + esc(ptfNomeEst(D.est)) + "</div></div>" + estado + "</div>" +
     "<div class='ptf-passos'><span class='ok'>✔ Pré-validado automaticamente pelo horário</span><span>›</span><span class='" + (val ? "ok" : "at") + "'>" + (val ? "✔ " : "") + "Validar pela administração</span><span>›</span><span class='" + (val ? "ok" : "") + "'>Fechado + PDF</span></div>" +
     "<div class='ptg-filtros' style='margin-top:10px'><label>Mês<select id='ptfMes'>" + meses.map(function (x) { return "<option value='" + x + "'" + (x === sel ? " selected" : "") + ">" + esc(ptfMesTxt(x)) + "</option>"; }).join("") + "</select></label>" +
-    "<label>Estação<select id='ptfEst'>" + (ESTS || []).map(function (e) { return "<option value='" + e.id + "'" + (e.id === D.est ? " selected" : "") + ">" + esc(e.short_name || e.name) + "</option>"; }).join("") + "</select></label></div>" +
+    "</div>" +
     (D.inicio && D.inicio > D.de ? "<p class='mut' style='margin:8px 0 0'>O Ponto Digital começou nesta estação a " + ptgDataPT(D.inicio) + "/" + D.inicio.slice(0, 4) + ": os dias anteriores contam pelo horário.</p>" : "") + "</div>";
   h += "<div class='ptf-tiles'><div><small>Colaboradores</small><b>" + D.linhas.length + "</b></div><div><small>Dias pré-validados pelo horário</small><b>" + T.pre + "</b></div><div><small>Dias com mensagem</small><b style='color:#92400E'>" + T.msg + "</b></div>" +
     "<div><small>Horas normais</small><b>" + PONTO.hhmm(T.normais) + "</b></div><div><small>Horas em feriado</small><b>" + PONTO.hhmm(T.feriado) + "</b></div><div><small>Horas extra</small><b>" + PONTO.hhmm(T.extra) + "</b></div><div><small>Férias gozadas (dias úteis)</small><b>" + ptfDias(T.ferias) + "</b></div><div><small>Faltas por baixa</small><b>" + T.baixa + (T.baixa === 1 ? " dia" : " dias") + "</b></div></div>" +
@@ -124,7 +124,6 @@ function ptfDesenhar() {
       : "Só o administrador valida. Ao validar, cada dia fica «Validado pela administração» e o mês fecha." + (terminou ? "" : " Este mês ainda está a decorrer.") + " O PDF antes de validar sai marcado como rascunho.") + "</p></div>";
   box.innerHTML = h;
   $("#ptfMes").onchange = function () { PTF.mes = this.value; carregarPtf(); };
-  $("#ptfEst").onchange = function () { PTF.est = this.value; PTF.aberto = {}; carregarPtf(); };
   box.querySelectorAll("[data-ab]").forEach(function (b) { b.onclick = function () { PTF.aberto[b.dataset.ab] = !PTF.aberto[b.dataset.ab]; ptfDesenhar(); }; });
   box.querySelectorAll("[data-ct]").forEach(function (b) { b.onclick = async function () {
     if (b.classList.contains("on")) return;
