@@ -43,7 +43,7 @@ async function carregarColab() {
   var box = $("#colCorpo"); if (!box) return;
   var n = ++COL.pedido;
   if (!box.innerHTML) box.innerHTML = "<div class='mut'>A carregar…</div>";
-  try { var D = await colDados(); if (n !== COL.pedido || D.est !== EST) return; box.innerHTML = colHtml(D); colLigar(box, D); if (window.tstColab) tstColab(); }
+  try { var D = await colDados(); if (n !== COL.pedido || D.est !== EST) return; box.innerHTML = colHtml(D); colLigar(box, D); if (window.tstColab) tstColab(); if (window.ispVerificar) ispVerificar(D.est); }
   catch (e) { if (n === COL.pedido) box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhou(e)) + "</div>" + colAtalhos(); colLigar(box, {}); }
 }
 

@@ -178,6 +178,7 @@ async function ptoPicar(tipo) {
   PTO.pedido = null;
   PTO.res = pos.erro && r.data.motivo === "sem_localizacao" ? {erro: pos.erro} : r.data;   // a tentativa fica gravada como recusada
   await carregarPonto();
+  if (tipo === "entrada" && window.ispVerificar) ispVerificar(PTO.X.est);   // segunda-feira: confirmação da afixação do ISP (13/12/2026), app/isp_afixacao.js
 }
 
 /* ---------- administrador: hoje na estação e definições ---------- */

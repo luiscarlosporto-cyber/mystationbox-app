@@ -148,6 +148,12 @@ async function notifAbrirLink(url, est) {
   if (m && !est) est = m[1];
   var nAv = window.AVARIAS ? AVARIAS.lerNumero(hs) : null;
   if (/^#(ponto|ptg|sug|fdm)\b/.test(hs) || nAv) await notifIrEst(est || (nAv && nAv.estacao));
+  if (/^#isp\b/.test(hs) && window.ir) {   // afixação do ISP (13/12/2026): administrador → Combustível → Afixação ISP; colaborador → Início
+    await notifIrEst(est);
+    try { if (/#isp/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    ir(ADMIN ? "isp" : "col");
+    return true;
+  }
   if (/^#tagstock=/.test(hs) && window.ir) {   // stock de máquinas antes da visita (12/12/2026): colaborador → Início; administrador → Agenda
     await notifIrEst(est);
     try { if (/#tagstock/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
