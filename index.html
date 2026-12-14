@@ -204,7 +204,7 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
 .pto-cp{display:grid;gap:3px;font-size:13px;color:var(--mut)}.pto-cp input{font-size:16px;padding:8px;border:1px solid var(--bd);border-radius:8px;color:var(--fg)}
 #ptoHoras input{font-size:15px;padding:5px;border:1px solid var(--bd);border-radius:6px}
 </style>
-<link rel="stylesheet" href="beta/beta.css?v=5eaf475f">
+<link rel="stylesheet" href="beta/beta.css?v=b56cdc47">
 </head>
 <body>
 <script src="abertura.js"></script>
@@ -307,6 +307,7 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
   <div id="v-red" class="v" hidden><div class="pilha14" id="redCorpo"></div></div>
   <!-- COMBUSTÍVEL: AFIXAÇÃO ISP (13/12/2026) -->
   <div id="v-isp" class="v" hidden><div class="pilha14" id="ispCorpo"></div></div>
+  <div id="v-gcf" class="v" hidden><div class="pilha14" id="gcfCorpo"></div></div>
   <div id="v-fad" class="v" hidden><div class="pilha14" id="fadCorpo"></div></div>
   <div id="v-cdv" class="v" hidden><div class="pilha14" id="cdvCorpo"></div></div>
   <!-- EQUIPA: PONTO DIGITAL (25/11/2026) -->
@@ -699,19 +700,21 @@ entrar().catch(function(e){$("#vLogin").hidden=false;$("#lErro").textContent=fal
 <script src="tab_agenda.js"></script>
 <script src="tab_stock.js"></script>
 <script src="isp_afixacao.js"></script>
+<script src="gas_cafe_regras.js"></script>
+<script src="gas_cafe.js"></script>
 <script src="falhas_regras.js"></script>
 <script src="falhas_caixa.js"></script>
 <script src="encomendas_forn.js"></script>
 <script src="ponto_painel_regras.js"></script>
 <script src="ponto_painel.js"></script>
 <script src="ponto_meu.js"></script>
-<script src="beta/beta.js?v=3ae808a2"></script>
-<script src="beta/painel_regras.js?v=5f7032de"></script>
-<script src="beta/painel.js?v=b59cbe62"></script>
-<script src="beta/paginas.js?v=3bc1e46a"></script>
-<script src="beta/horario_regras.js?v=870cde57"></script>
-<script src="beta/horario_gerar.js?v=cb8777a1"></script>
-<script src="beta/horario.js?v=7c66e665"></script>
+<script src="beta/beta.js?v=18b6f243"></script>
+<script src="beta/painel_regras.js?v=fe6fe722"></script>
+<script src="beta/painel.js?v=77b80ec2"></script>
+<script src="beta/paginas.js?v=c7883d32"></script>
+<script src="beta/horario_regras.js?v=4c9253e1"></script>
+<script src="beta/horario_gerar.js?v=7f5209d7"></script>
+<script src="beta/horario.js?v=c89c2b82"></script>
 <script src="areas.js"></script>
 <script>$$("#tabSub button").forEach(function(b){b.onclick=function(){tabaco(b.dataset.t)}});$("#eqBtnNovo").onclick=formNovo;</script>
 </body>
