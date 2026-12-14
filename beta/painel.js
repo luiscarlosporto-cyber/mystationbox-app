@@ -71,8 +71,11 @@
       guarda("picagens de hoje", sb.from("msb_ponto_registos").select("estacao,colaborador_id,tipo,hora,estado,anulado_por").eq("dia", hoje).eq("teste", false)),
       guarda("colaboradores", sb.from("msb_colaboradores").select("id,nome,curto")),
       // Agenda das tabaqueiras (10/12/2026): por validar (pendência) e a de hoje (zona Hoje)
-      guarda("agenda das tabaqueiras", sb.from("msb_tab_agenda").select("estacao,dia,marca,promotor,estado").gte("dia", hoje).neq("estado", "recusada"))
+      guarda("agenda das tabaqueiras", sb.from("msb_tab_agenda").select("estacao,dia,marca,promotor,estado").gte("dia", hoje).neq("estado", "recusada")),
+      // avisos eliminados do Painel (14/12/2026); sem leitura fica o que já se sabia, sem aviso de falha
+      ler2(lerTudo(function () { return sb.from("msb_pend_eliminadas").select("id,estacao,chave").is("reposto_em", null); }, ["id"])).catch(function (e) { console.warn("eliminadas", e); return null; })
     ]);
+    if (R[28]) { ELIM = {}; R[28].forEach(function (r) { ELIM[r.chave] = r.id; }); }
     return {cur: PN.marcar((R[11] || []).concat(R[12] || [])), hoje: hoje, mes: mes, ant: ant, tur: R[0], fol: R[1], sai: R[2], enc: R[3], pre: R[4], tms: R[5], vm: R[6], va: R[7], ped: R[8], doc: R[9], avi: R[10], err: R[13], cop: R[14], div: R[15], sin: R[16], cmp: R[17],
       pend: {av: R[18], oc: R[19], fl: R[20], dsp: R[21], fat: R[22], tag: R[27]}, tag: R[27], eq: {dias: R[23], horas: R[24], regs: R[25], colabs: R[26]}, falhas: f};
   }
@@ -354,20 +357,46 @@
   }
   /* Zona 1 do Painel (layout aprovado a 28/11/2026): «Precisa de ti agora», à largura toda, a mais urgente primeiro.
      Mostra 6 linhas; «Ver todas» abre o resto. Junta o antigo «Por decidir» com as pendências dos outros módulos. */
-  var DEC_MAX = 6, DEC_TODAS = false, DEC_ADIADAS = false;
+  /* Eliminar (dono, 14/12/2026): o × de cada linha tira-a do Painel e do sino em todos os aparelhos (msb_pend_eliminadas), sem mexer
+     nos dados; «Eliminadas» no fim do cartão mostra-as com «Repor». Nos avisos do OCTAN AI o × é o «Lido» (vão para o Arquivo). */
+  var DEC_MAX = 6, DEC_TODAS = false, DEC_ADIADAS = false, DEC_ELIM = false;
   function pintarDecidir(X) {
-    var T = porDecidir(X), AD = pendAdiadas(), hoje = X.hoje, C = PN.contarPend(T, [], AD, hoje);
-    var L = T.filter(function (x) { return DEC_ADIADAS ? PN.adiada(x, AD, hoje) : !PN.adiada(x, AD, hoje); }), V = DEC_TODAS ? L : L.slice(0, DEC_MAX);
-    var arq = L.filter(function (x) { return x.arq; }).map(function (x) { return x.arq; });
-    return "<section class='bl pnC12 pnDec'><h3>" + (DEC_ADIADAS ? "Adiadas" : "Precisa de ti agora") + " <span class='nr" + (C.urgentes && !DEC_ADIADAS ? " urg" : "") + "' title='Tarefas por resolver'>" + (DEC_ADIADAS ? C.adiadas : C.painel) + "</span>" +
+    var T = porDecidir(X), AD = pendAdiadas(), hoje = X.hoje, C = PN.contarPend(T, [], AD, hoje, ELIM);
+    var L = T.filter(function (x) { var el = PN.eliminada(x, ELIM), ad = PN.adiada(x, AD, hoje); return DEC_ELIM ? el : !el && (DEC_ADIADAS ? ad : !ad); }), V = DEC_TODAS ? L : L.slice(0, DEC_MAX);
+    var arq = DEC_ELIM ? [] : L.filter(function (x) { return x.arq; }).map(function (x) { return x.arq; });
+    return "<section class='bl pnC12 pnDec'><h3>" + (DEC_ELIM ? "Eliminadas" : DEC_ADIADAS ? "Adiadas" : "Precisa de ti agora") + " <span class='nr" + (C.urgentes && !DEC_ADIADAS && !DEC_ELIM ? " urg" : "") + "' title='" + (DEC_ELIM ? "Avisos eliminados" : "Tarefas por resolver") + "'>" + (DEC_ELIM ? C.eliminadas : DEC_ADIADAS ? C.adiadas : C.painel) + "</span>" +
       (arq.length > 1 ? "<button class='btn pnArqT' data-arq='" + arq.join(",") + "'>Marcar avisos como lidos (" + arq.length + ")</button>" : "") + "</h3>" +
-      "<p class='mut nota pnDecLeg'>O número conta as tarefas por resolver" + (C.urgentes ? " (" + C.urgentes + " urgente" + (C.urgentes > 1 ? "s" : "") + ")" : "") + ". Os avisos do OCTAN AI saem quando os lê; as tarefas saem quando ficam resolvidas.</p>" + (L.length ? V.map(function (x) {
-      var tp = PN.tipoPend(x), ida = PN.idade(x.d, Date.now()), urg = PN.urgente(x) && tp === "tarefa";
+      "<p class='mut nota pnDecLeg'>" + (DEC_ELIM ? "Avisos que tirou do Painel. As tarefas continuam por resolver nas páginas delas; «Repor» volta a mostrá-los." :
+        "O número conta as tarefas por resolver" + (C.urgentes ? " (" + C.urgentes + " urgente" + (C.urgentes > 1 ? "s" : "") + ")" : "") + ". O × tira um aviso do Painel sem apagar nada; volta se surgir algo novo do mesmo tipo.") + "</p>" + (L.length ? V.map(function (x) {
+      var tp = PN.tipoPend(x), ida = PN.idade(x.d, Date.now()), urg = PN.urgente(x) && tp === "tarefa" && !DEC_ELIM, ch = esc(PN.chavePend(x));
+      var xis = DEC_ELIM || tp === "tecnico" ? "" : tp === "aviso" ? "<button class='pnX' data-arq='" + x.arq + "' title='Eliminar do Painel (fica no Arquivo do OCTAN AI)' aria-label='" + esc("Eliminar do Painel: " + x.t) + "'>×</button>" :
+        x.e ? "<button class='pnX' data-elim='" + ch + "' data-ee='" + x.e + "' title='Eliminar do Painel' aria-label='" + esc("Eliminar do Painel: " + x.t) + "'>×</button>" : "";
       return "<div class='fila" + (urg ? " urg" : "") + (tp !== "tarefa" ? " " + tp : "") + "'><div>" + (x.o === 0 && tp === "tarefa" ? "<b class='pnUrg'>Crítico</b> " : tp === "aviso" ? "<b class='pnTipo'>Aviso</b> " : tp === "tecnico" ? "<b class='pnTipo'>Técnico</b> " : "") + esc(x.t) +
-        "<small>" + esc(x.s) + (ida ? " · " + ida : "") + "</small></div><span class='pnBt'>" + (x.arq ? "<button class='btn' data-arq='" + x.arq + "' aria-label='" + esc("Marcar como lido: " + x.t) + "'>Lido</button>" : "") +
-        (tp === "tarefa" ? "<button class='lk' data-adiar='" + esc(PN.chavePend(x)) + "'>" + (DEC_ADIADAS ? "Repor" : "Amanhã") + "</button>" : "") + "<button class='btn' data-e='" + (x.e || "") + "' data-p='" + x.p + "'" + (x.dia ? " data-dia='" + x.dia + "'" : "") + (x.avaria ? " data-av='" + x.avaria + "'" : "") + " aria-label='" + esc(x.b + ": " + x.t) + "'>" + x.b + "</button></span></div>";
-    }).join("") + (L.length > DEC_MAX ? "<button class='lk pnDecMais' id='pnDecMais'>" + (DEC_TODAS ? "Mostrar só as " + DEC_MAX + " primeiras" : "Ver todas (" + L.length + ")") + "</button>" : "") : "<p class='vz'>✔ Nada à espera da tua decisão.</p>") +
-      (C.adiadas || DEC_ADIADAS ? "<button class='lk' id='pnAdiadas'>" + (DEC_ADIADAS ? "← Voltar ao que precisa de ti" : "Adiadas para amanhã (" + C.adiadas + ")") + "</button>" : "") + "</section>";
+        "<small>" + esc(x.s) + (ida ? " · " + ida : "") + "</small></div><span class='pnBt'>" +
+        (DEC_ELIM ? "<button class='lk' data-repor='" + ch + "'>Repor</button>" : tp === "tarefa" ? "<button class='lk' data-adiar='" + ch + "'>" + (DEC_ADIADAS ? "Repor" : "Amanhã") + "</button>" : "") + "<button class='btn' data-e='" + (x.e || "") + "' data-p='" + x.p + "'" + (x.dia ? " data-dia='" + x.dia + "'" : "") + (x.avaria ? " data-av='" + x.avaria + "'" : "") + " aria-label='" + esc(x.b + ": " + x.t) + "'>" + x.b + "</button>" + xis + "</span></div>";
+    }).join("") + (L.length > DEC_MAX ? "<button class='lk pnDecMais' id='pnDecMais'>" + (DEC_TODAS ? "Mostrar só as " + DEC_MAX + " primeiras" : "Ver todas (" + L.length + ")") + "</button>" : "") : "<p class='vz'>" + (DEC_ELIM ? "Nenhum aviso eliminado." : "✔ Nada à espera da tua decisão.") + "</p>") +
+      "<div class='pnDecRod'>" + (!DEC_ELIM && (C.adiadas || DEC_ADIADAS) ? "<button class='lk' id='pnAdiadas'>" + (DEC_ADIADAS ? "← Voltar ao que precisa de ti" : "Adiadas para amanhã (" + C.adiadas + ")") + "</button>" : "") +
+      (!DEC_ADIADAS && (C.eliminadas || DEC_ELIM) ? "<button class='lk' id='pnElim'>" + (DEC_ELIM ? "← Voltar ao que precisa de ti" : "Eliminadas (" + C.eliminadas + ")") + "</button>" : "") + "</div></section>";
+  }
+  async function pendEliminar(X, chave, e) {
+    ELIM[chave] = -1; pendGuardar(pendTodas(X)); desenhar(X);
+    pnDesfazer("Eliminado do Painel", function () { pendRepor(X, chave); });
+    var r = await sb.from("msb_pend_eliminadas").insert({estacao: e, chave: chave}).select("id");
+    if (r.error && r.error.code !== "23505") { delete ELIM[chave]; pendGuardar(pendTodas(X)); desenhar(X); return msbAviso("Erro: " + falhou(r.error)); }   // 23505: outro aparelho já eliminou
+    if (r.data && r.data[0] && ELIM[chave]) ELIM[chave] = r.data[0].id;
+  }
+  async function pendRepor(X, chave) {
+    var tinha = ELIM[chave]; delete ELIM[chave]; pendGuardar(pendTodas(X)); desenhar(X);
+    var u = await sb.auth.getUser(), quem = (u.data && u.data.user && u.data.user.email) || "";
+    var r = await sb.from("msb_pend_eliminadas").update({reposto_em: new Date().toISOString(), reposto_por: quem}).eq("chave", chave).is("reposto_em", null);
+    if (r.error) { ELIM[chave] = tinha; pendGuardar(pendTodas(X)); desenhar(X); msbAviso("Erro: " + falhou(r.error)); }
+  }
+  function pnDesfazer(txt, fn) {   // faixa em baixo com «Desfazer», 8 segundos
+    var d = $("#pnDesf"); if (d) d.remove();
+    d = document.createElement("div"); d.id = "pnDesf"; d.className = "pnDesf"; d.setAttribute("role", "status");
+    d.innerHTML = "<span>" + esc(txt) + "</span><button class='lk'>Desfazer</button>"; document.body.appendChild(d);
+    d.querySelector("button").onclick = function () { d.remove(); fn(); };
+    clearTimeout(pnDesfazer.t); pnDesfazer.t = setTimeout(function () { d.remove(); }, 8000);
   }
   /* Zona 3 (nova): Hoje, por estação — os turnos de ontem e de hoje na Caixa e a equipa do dia (horário + Ponto Digital) */
   function horaPt(h) { return new Date(h).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon"}); }
@@ -463,6 +492,9 @@
     box.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { MSB_NAV.irPend({e: b.dataset.e, p: b.dataset.p, dia: b.dataset.dia, avaria: b.dataset.av}); }; });
     if ($("#pnDecMais")) $("#pnDecMais").onclick = function () { DEC_TODAS = !DEC_TODAS; desenhar(X); };
     if ($("#pnAdiadas")) $("#pnAdiadas").onclick = function () { DEC_ADIADAS = !DEC_ADIADAS; desenhar(X); };
+    if ($("#pnElim")) $("#pnElim").onclick = function () { DEC_ELIM = !DEC_ELIM; desenhar(X); };
+    box.querySelectorAll("[data-elim]").forEach(function (b) { b.onclick = function () { b.disabled = true; pendEliminar(X, b.dataset.elim, b.dataset.ee); }; });
+    box.querySelectorAll("[data-repor]").forEach(function (b) { b.onclick = function () { b.disabled = true; pendRepor(X, b.dataset.repor); }; });
     box.querySelectorAll("[data-adiar]").forEach(function (b) { b.onclick = function () { pendAdiar(b.dataset.adiar, !DEC_ADIADAS); pendGuardar(pendTodas(X)); desenhar(X); }; });
     box.querySelectorAll("[data-arq]").forEach(function (b) { b.onclick = function () { b.disabled = true; arquivar(X, b.dataset.arq.split(",")); }; });
     box.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function () { LOJA_V = b.dataset.ver; desenhar(X); }; });
@@ -477,17 +509,17 @@
   }
   /* Um só sítio para os avisos (Bloco 1, 29/11/2026, «Siga. Aprovo»): o sino e o número do Painel contam a mesma lista do
      «Precisa de ti agora», sempre das duas estações (o filtro de estação do Painel não muda o número). Guardada 2 minutos. */
-  var PEND = {t: 0, L: null};
+  var PEND = {t: 0, L: null}, ELIM = {};   // ELIM: {chave: id} dos avisos eliminados do Painel (todos os aparelhos)
   /* Sino e Painel com lógica (29/11/2026): o que já se viu ao abrir o sino e as tarefas adiadas ficam neste aparelho */
   function hojeL() { return new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Lisbon"}); }
   function pendAdiadas() { var a = ler("msb_pend_adiadas") || {}, h = hojeL(), o = {}; Object.keys(a).forEach(function (k) { if (a[k] > h) o[k] = a[k]; }); return o; }
   function pendAdiar(k, sim) { var a = pendAdiadas(); if (sim) a[k] = hojeISO(1); else delete a[k]; gravar("msb_pend_adiadas", a); }
   function pendVistos() { return ler("msb_sino_vistos") || []; }
   function pendTodas(X) { var v = LOJA_V; LOJA_V = "todas"; try { return porDecidir(X); } finally { LOJA_V = v; } }
-  function pendContas() { return PEND.L ? PN.contarPend(PEND.L, pendVistos(), pendAdiadas(), hojeL()) : null; }
+  function pendContas() { return PEND.L ? PN.contarPend(PEND.L, pendVistos(), pendAdiadas(), hojeL(), ELIM) : null; }
   function pendGuardar(L) { PEND.L = L; PEND.t = Date.now(); var c = pendContas(); MSB_NAV.selo(c.painel, c.urgentes > 0); if (window.notifContador) notifContador(); }
   MSB_NAV.pendContas = pendContas;
-  MSB_NAV.pendAdiada = function (x) { return PN.adiada(x, pendAdiadas(), hojeL()); };
+  MSB_NAV.pendAdiada = function (x) { return PN.adiada(x, pendAdiadas(), hojeL()) || PN.eliminada(x, ELIM); };   // o sino também esconde as eliminadas
   MSB_NAV.pendNova = function (x) { return pendVistos().indexOf(PN.chavePend(x)) < 0; };
   /* abrir o sino = ver as novidades: guarda as chaves atuais (só estas, para a lista não crescer) */
   MSB_NAV.pendVer = function () { if (!PEND.L) return; gravar("msb_sino_vistos", PEND.L.map(PN.chavePend)); if (window.notifContador) notifContador(); };

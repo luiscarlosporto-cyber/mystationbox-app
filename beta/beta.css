@@ -856,3 +856,9 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .tst-adm{display:grid;gap:2px;border-top:1px solid var(--bd);padding:8px 0}.tst-adm .warn{color:#92400E}
 .tst-mods summary{cursor:pointer;font-weight:600;min-height:32px;margin-top:8px}.tst-marca{display:grid;gap:4px;margin:8px 0}.tst-mod{display:flex;gap:6px;align-items:center;font-size:14px}.tst-mod.off{opacity:.55}
 .tst-novo{display:flex;gap:6px;flex-wrap:wrap}.tst-novo input{flex:1;min-width:160px}
+/* Eliminar do Painel (14/12/2026): × discreto em cada linha, faixa «Desfazer» em baixo */
+.pnX{background:none;border:1px solid transparent;color:var(--mut);border-radius:10px;min-width:40px;min-height:40px;padding:0;font-size:22px;line-height:1;cursor:pointer}
+.pnX:hover,.pnX:focus-visible{color:var(--bad);border-color:var(--bd);background:var(--badb)}
+.pnDecRod{display:flex;gap:16px;flex-wrap:wrap}
+.pnDesf{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100;display:flex;gap:14px;align-items:center;background:#1b2430;color:#fff;border-radius:12px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:600}
+.pnDesf .lk{color:#8db4ff;min-height:36px}

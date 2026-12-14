@@ -168,12 +168,16 @@
   function urgente(x) { return !!x.u || x.o < 1; }
   function chavePend(x) { return [x.p || "", x.e || "", x.t || ""].join("|"); }
   function adiada(x, adiadas, hoje) { var d = (adiadas || {})[chavePend(x)]; return !!d && d > hoje; }
-  function contarPend(L, vistos, adiadas, hoje) {
+  /* Eliminar do Painel (dono, 14/12/2026): o aviso sai do Painel e do sino em todos os aparelhos (msb_pend_eliminadas), sem mexer
+     nos dados. A chave tem o texto («13 despesas…»), por isso uma tarefa nova do mesmo tipo muda a chave e volta a aparecer. eliminadas = {chave: 1}. */
+  function eliminada(x, eliminadas) { return !!(eliminadas && eliminadas[chavePend(x)]); }
+  function contarPend(L, vistos, adiadas, hoje, eliminadas) {
     var V = {}; (vistos || []).forEach(function (k) { V[k] = 1; });
-    var c = {sino: 0, painel: 0, urgentes: 0, adiadas: 0};
+    var c = {sino: 0, painel: 0, urgentes: 0, adiadas: 0, eliminadas: 0};
     (L || []).forEach(function (x) {
       var t = tipoPend(x);
       if (t === "tecnico") return;
+      if (eliminada(x, eliminadas)) { c.eliminadas++; return; }
       if (adiada(x, adiadas, hoje)) { c.adiadas++; return; }
       if (!V[chavePend(x)]) c.sino++;
       if (t === "tarefa") { c.painel++; if (urgente(x)) c.urgentes++; }
@@ -186,6 +190,6 @@
     var n = Math.round((Date.parse(dia(agora)) - Date.parse(dia(Date.parse(iso)))) / 864e5);
     return n <= 0 ? "hoje" : n === 1 ? "ontem" : "há " + n + " dias";
   }
-  var PN = {tipoPend: tipoPend, urgente: urgente, chavePend: chavePend, adiada: adiada, contarPend: contarPend, idade: idade, caixaDias: caixaDias, equipaDia: equipaDia, pendencias: pendencias, avariaNumero: avariaNumero, octan: octan, copiaAtrasada: copiaAtrasada, ense: ense, avisoAprovado: avisoAprovado, totaisFam: totaisFam, serieFam: serieFam, diasMes: diasMes, ultimoDia: ultimoDia, serie: serie, aLer: aLer, pedir: pedir, completa: completa, marcar: marcar, escala: escala, ritmo: ritmo, formas: formas};
+  var PN = {tipoPend: tipoPend, urgente: urgente, chavePend: chavePend, adiada: adiada, eliminada: eliminada, contarPend: contarPend, idade: idade, caixaDias: caixaDias, equipaDia: equipaDia, pendencias: pendencias, avariaNumero: avariaNumero, octan: octan, copiaAtrasada: copiaAtrasada, ense: ense, avisoAprovado: avisoAprovado, totaisFam: totaisFam, serieFam: serieFam, diasMes: diasMes, ultimoDia: ultimoDia, serie: serie, aLer: aLer, pedir: pedir, completa: completa, marcar: marcar, escala: escala, ritmo: ritmo, formas: formas};
   if (typeof module !== "undefined" && module.exports) module.exports = PN; else raiz.PN = PN;
 })(this);
