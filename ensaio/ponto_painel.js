@@ -9,7 +9,7 @@ var PTP = {est: null, d: null, relogio: null, hora: null};
 async function carregarPtp(silencioso) {
   var box = $("#ptpCorpo"); if (!box) return;
   if (!ADMIN || window.GESTOR) { box.innerHTML = "<div class='card p14'>Só o administrador vê o Painel do Ponto.</div>"; return; }
-  if (PTP.est == null) PTP.est = EST;
+  PTP.est = EST;   // cada estação no seu ambiente: segue a estação do topo (dono, 12/12/2026)
   if (!silencioso) box.innerHTML = "<div class='mut'>A carregar…</div>";
   try {
     var hoje = ptgHoje(), F = {de: hoje.slice(0, 8) + "01", ate: hoje};
@@ -43,9 +43,7 @@ function ptpDesenhar() {
     return "<section class='ptp-b " + cls + "'><div class='ptp-cab'><span>" + ic + " " + tit + "</span><b>" + A.length + "</b></div>" + (txt || nomes(A, extra)) + "</section>";
   };
   var hh = function (m) { return m ? PONTO.duracao(m) : "—"; };
-  var h = "<div class='card p14'><div class='ptp-topo'><h3 class='m0'>Painel do Ponto</h3><div class='ptp-est'>" +
-    [["", "As duas"]].concat((ESTS || []).map(function (e) { return [e.id, e.short_name || e.name]; })).map(function (o) {
-      return "<button class='mini" + (est === o[0] ? " on" : "") + "' data-est='" + o[0] + "'>" + esc(o[1]) + "</button>"; }).join("") + "</div></div>" +
+  var h = "<div class='card p14'><div class='ptp-topo'><h3 class='m0'>Painel do Ponto</h3><div class='ptp-est'><span class='mini on'>" + esc(((ESTS || []).find(function (e) { return e.id === est; }) || {}).short_name || est) + "</span></div></div>" +
     "<p class='mut nota'>Hoje, " + ptgSemana(X.hoje) + " " + ptgDataPT(X.hoje) + " · atualizado às " + PTP.hora.toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"}) + " (sozinho, a cada minuto).</p></div>";
   if (sem) { box.innerHTML = h + "<div class='card p14'>Ainda não há picagens a sério em nenhuma estação.</div>"; ptpLigar(); return; }
   h += "<div class='ptp-grelha'>" +

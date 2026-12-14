@@ -23,6 +23,7 @@ async function carregarPtg() {
   if (!ADMIN || window.GESTOR) { box.innerHTML = "<div class='card p14'>Só o administrador vê a Gestão de Picagens.</div>"; return; }
   var F = PTG.f, hoje = ptgHoje();
   if (!F.de) { F.de = hoje.slice(0, 8) + "01"; F.ate = hoje; F.est = ""; F.colab = ""; F.estado = ""; }
+  if (F.est !== EST) { if (F.est) F.colab = ""; F.est = EST; }   // cada estação no seu ambiente: segue a estação do topo (dono, 12/12/2026)
   box.innerHTML = "<div class='mut'>A carregar…</div>";
   try {
     PTG.d = await ptgLer(F, hoje); ptgCalcular(); ptgDesenhar();
@@ -94,7 +95,7 @@ function ptgDesenhar() {
   var h = "<div class='card p14'><div style='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center'><h3 class='mb4'>Gestão de Picagens</h3><button class='btn' id='ptgFecho'>Fecho do mês</button></div>" +
     "<p class='mut' style='margin:0 0 10px'>Todos os colaboradores e dias desde que o Ponto Digital começou a ser usado em cada estação" +
     Object.keys(D.inicio).map(function (k) { return " · " + esc(ptgNomeEst(k)) + " desde " + ptgDataPT(D.inicio[k]); }).join("") + ". Toque numa linha para ver ou regularizar.</p>" +
-    "<div class='ptg-filtros'><label>Estação<select id='ptgEst'><option value=''>Todas</option>" + (ESTS || []).map(function (e) { return "<option value='" + e.id + "'" + (F.est === e.id ? " selected" : "") + ">" + esc(e.short_name || e.name) + "</option>"; }).join("") + "</select></label>" +
+    "<div class='ptg-filtros'>" + 
     "<label>Colaborador<select id='ptgColab'><option value=''>Todos</option>" + Object.keys(nomes).sort(function (a, b) { return nomes[a].localeCompare(nomes[b], "pt"); }).map(function (k) { return "<option value='" + k + "'" + (F.colab === k ? " selected" : "") + ">" + esc(nomes[k]) + "</option>"; }).join("") + "</select></label>" +
     "<label>De<input type='date' id='ptgDe' value='" + F.de + "'></label><label>Até<input type='date' id='ptgAte' value='" + F.ate + "'></label></div>" +
     "<div class='ptg-chips'><button data-st=''" + (!F.estado ? " class='on'" : "") + ">Todos <b>" + todas.length + "</b></button>" +
@@ -113,7 +114,7 @@ function ptgDesenhar() {
   box.innerHTML = h;
   var mud = function (k, el, recarregar) { el.onchange = function () { F[k] = el.value; if (recarregar) carregarPtg(); else ptgDesenhar(); }; };
   $("#ptgFecho").onclick = function () { ir("ptf"); };
-  mud("est", $("#ptgEst")); mud("colab", $("#ptgColab")); mud("de", $("#ptgDe"), 1); mud("ate", $("#ptgAte"), 1);
+  mud("colab", $("#ptgColab")); mud("de", $("#ptgDe"), 1); mud("ate", $("#ptgAte"), 1);
   box.querySelectorAll("[data-st]").forEach(function (b) { b.onclick = function () { F.estado = b.dataset.st; ptgDesenhar(); }; });
   box.querySelectorAll("tr[data-i]").forEach(function (tr) { tr.onclick = function () { ptgAbrir(PTG.linhas[+tr.dataset.i]); }; tr.onkeydown = function (ev) { if (ev.key === "Enter") tr.click(); }; });
 }

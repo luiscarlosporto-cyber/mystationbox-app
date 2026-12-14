@@ -98,7 +98,7 @@ function notifDesenhar() {
   /* as lidas saem da lista e ficam guardadas em «Ver lidas» (dono, 28/11/2026) */
   var L = NOTIF.lista.filter(function (x) { return NOTIF.verLidas ? x.lida_em : !x.lida_em; }), nLidas = NOTIF.lista.filter(function (x) { return x.lida_em; }).length;
   var P0 = NOTIF.verLidas ? null : notifPend(), PM = 6, NV = NOTIF.novas || {};
-  /* novidades primeiro; adiadas e técnicas não aparecem aqui (estão no Painel) */
+  /* novidades primeiro; adiadas, eliminadas e técnicas não aparecem aqui (estão no Painel) */
   var P = P0 ? P0.filter(function (x) { return PN.tipoPend(x) !== "tecnico" && !(MSB_NAV.pendAdiada && MSB_NAV.pendAdiada(x)); })
     .map(function (x, i) { return {x: x, n: NV[PN.chavePend(x)] ? 1 : 0, i: i}; }).sort(function (a, b) { return b.n - a.n || a.i - b.i; }).map(function (y) { return y.x; }) : null;
   var pend = P ? "<div class='np-sec'><b>Precisa de ti agora</b>" + (P.length ? P.slice(0, PM).map(function (x, i) {
@@ -148,6 +148,12 @@ async function notifAbrirLink(url, est) {
   if (m && !est) est = m[1];
   var nAv = window.AVARIAS ? AVARIAS.lerNumero(hs) : null;
   if (/^#(ponto|ptg|sug|fdm)\b/.test(hs) || nAv) await notifIrEst(est || (nAv && nAv.estacao));
+  if (/^#isp\b/.test(hs) && window.ir) {   // afixação do ISP (13/12/2026): administrador → Combustível → Afixação ISP; colaborador → Início
+    await notifIrEst(est);
+    try { if (/#isp/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    ir(ADMIN ? "isp" : "col");
+    return true;
+  }
   if (/^#tagstock=/.test(hs) && window.ir) {   // stock de máquinas antes da visita (12/12/2026): colaborador → Início; administrador → Agenda
     await notifIrEst(est);
     try { if (/#tagstock/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }

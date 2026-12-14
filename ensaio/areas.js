@@ -7,8 +7,8 @@ var AREAS = [
   {id: "col", n: "Início", func: 1, p: [["col", "Início"], ["fsc", "Formação"], ["seg", "Segurança"], ["per", "Perfil"], ["far", "Fardamento"]]},   // Área do Colaborador (26/11/2026, «sim» do dono): só contas de colaborador (func), app/colaborador.js
   // reorganização de 10/11/2026 (dono, «avança com tudo»): campo b = bloco do menu (Dia a dia · Controlo · Gestão). Terceiro campo de cada página: g = subgrupo, adm = só administrador.
   {id: "ini", n: "Painel", b: "Dia a dia", adm: 1, p: [["ini", "Painel de Gestão"], ["avi", "OCTAN AI"]]},
-  {id: "cx", n: "Caixa", adm: 1, p: [["reg", "Registo diário"], ["sai", "Saídas de caixa", {g: "Saídas e dívidas"}], ["cdv", "Clientes a dever", {g: "Saídas e dívidas"}], ["div", "Acordos de dívida", {g: "Saídas e dívidas"}], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Por colaborador", {g: "Mês"}], ["fcx", "Falhas por colaborador", {g: "Mês"}], ["his", "Histórico"]]},   // «Mês dia a dia» e «Por colaborador» vieram de Resultados e «Acordos de dívida» de Equipa (auditoria de 28/11/2026, «siga» do dono)   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js
-  {id: "cmb", n: "Combustível", adm: 1, p: [["comb", "Receções de combustível"], ["pre", "Preços ENSE", {g: "ENSE"}], ["ense", "Reporte mensal ENSE", {g: "ENSE"}], ["red", "Redução Repsol", {g: "Preços"}]]},   // «Redução Repsol» 16/11/2026: app/reducao.js
+  {id: "cx", n: "Caixa", adm: 1, p: [["reg", "Registo diário"], ["his", "Alterações do dia"], ["sai", "Saídas de caixa"], ["cdv", "Clientes a dever", {g: "Dívidas"}], ["div", "Acordos de dívida", {g: "Dívidas"}], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Vendas por colaborador", {g: "Mês"}], ["fcx", "Falhas de caixa", {g: "Mês"}]]},   // 12/12/2026 («siga» do dono): 8 → 6 entradas; Histórico e Falhas viraram separadores (MENU.grupos)   // «Mês dia a dia» e «Por colaborador» vieram de Resultados e «Acordos de dívida» de Equipa (auditoria de 28/11/2026, «siga» do dono)   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js
+  {id: "cmb", n: "Combustível", adm: 1, p: [["comb", "Receções de combustível"], ["pre", "Preços ENSE", {g: "ENSE"}], ["ense", "Reporte mensal ENSE", {g: "ENSE"}], ["isp", "Afixação ISP", {g: "ENSE"}]]},   // «Redução Repsol» (16/11/2026, app/reducao.js) saiu do menu a 13/12/2026 por decisão do dono; a vista «red» continua a existir. «Afixação ISP» 13/12/2026: app/isp_afixacao.js
   {id: "stk", n: "Stock", p: [["contar", "Contar"], ["art", "Artigos"], ["fal", "Em falta"], ["stock", "Stock atual", {nfunc: 1}], ["inv", "Inventário"], ["mov", "Movimentos"]]},   // «Ler código» saiu do menu a 29/11/2026 («tira já», dono): «Artigos» faz o mesmo e funciona no iPhone; NEXP.ler fica para se poder voltar
   {id: "cpr", n: "Compras", adm: 1, p: [["nova", "Nova encomenda de tabaco", {g: "Tabaco"}], ["enc", "Tabaco por aprovar", {g: "Tabaco"}], ["comh", "Encomendas de tabaco feitas", {g: "Tabaco"}], ["tag", "Agenda das tabaqueiras", {g: "Tabaco"}], ["sug", "Sugeridas pelos funcionários", {g: "Outros fornecedores"}], ["lcf", "Nova encomenda a fornecedor", {g: "Outros fornecedores"}], ["efn", "Encomendas enviadas a fornecedores", {g: "Outros fornecedores"}], ["ent", "Entrada de mercadoria", {g: "Receções"}], ["dig", "Digitalizar fatura", {g: "Receções"}], ["fad", "Faturas da Adelaide", {g: "Receções"}], ["fnc", "Lista de fornecedores", {g: "Fornecedores"}], ["forn", "Por fornecedor", {g: "Fornecedores"}]]},   // «Por fornecedor» veio da área Fornecedores (28/11/2026)
   {id: "avr", n: "Avarias", p: [["avn", "Comunicar avaria"], ["avg", "Gestão de avarias"]]},   // 25/11/2026, aprovado pelo dono: app/avarias.js (todos os perfis)
@@ -34,7 +34,7 @@ var NEXP = {
   prod: {tab: "settings", only: ["Gestão de produtos"]},
   cfg: {tab: "settings", only: ["Configuração da base de dados central", "Importante"]}
 };
-var VISTA_DA = {tag: "tag", fcx: "fcx", efn: "efn", avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", seg: "seg", sga: "seg", red: "red", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
+var VISTA_DA = {tag: "tag", fcx: "fcx", efn: "efn", avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", seg: "seg", sga: "seg", red: "red", isp: "isp", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
 /* Tudo o que define o menu está neste ficheiro (auditoria de 28/11/2026, «siga» do dono): AREAS (áreas e páginas), VISTA_DA,
    NEXP, GESTOR_PAGINAS e MENU (ícones, páginas com separadores, barras do telemóvel). beta/beta.js e beta/paginas.js só desenham.
    Testes: node app/testes/menu.js (cada página aparece a quem deve e só a quem deve). */
@@ -42,7 +42,7 @@ var MENU = {
   /* ícone de cada área (letra do conjunto ICONES de beta/beta.js) */
   icones: {col: "n", avr: "w", ini: "p", cx: "t", cmb: "g", stk: "c", cpr: "h", ctl: "d", eqp: "u", def: "a"},
   /* páginas que no menu são uma só, com separadores em cima */
-  grupos: [{n: "Receções", p: ["ent", "dig", "fad"]}, {n: "Vendas", p: ["ven", "va", "maq", "cmp"]}, {n: "Resultado do mês", p: ["cdm", "luc"]}],
+  grupos: [{n: "Registo diário", p: ["reg", "his"]}, {n: "Colaboradores", p: ["fun", "fcx"]}, {n: "Receções", p: ["ent", "dig", "fad"]}, {n: "Vendas", p: ["ven", "va", "maq", "cmp"]}, {n: "Resultado do mês", p: ["cdm", "luc"]}],
   /* de onde vêm os números de cada separador (Bloco 2, 29/11/2026): as Vendas têm quatro fontes e por isso os totais podem não bater */
   fontes: {
     ven: "Fonte: módulo de stock (artigos de tabaco, vendas por mês e margem). Serve para encomendar e ver a margem de cada artigo.",
@@ -122,6 +122,7 @@ window.depoisVista = function (v) {
   if (v === "rgr") carregarRegras();   // Definições → Regras por módulo (28/11/2026): app/definicoes.js   // Fechar o mês (Fase 3 da auditoria, 28/11/2026): app/fecho_mes.js
   if (v === "div") carregarDividas();
   if (v === "red") carregarReducao();
+  if (v === "isp") carregarIsp();   // Combustível → Afixação ISP (13/12/2026): app/isp_afixacao.js
   if (v === "fad") carregarFad();
   if (v === "cdv") carregarClientesDever();
   if (v === "pto") carregarPonto();
