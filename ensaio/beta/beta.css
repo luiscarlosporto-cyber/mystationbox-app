@@ -862,3 +862,12 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .pnDecRod{display:flex;gap:16px;flex-wrap:wrap}
 .pnDesf{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100;display:flex;gap:14px;align-items:center;background:#1b2430;color:#fff;border-radius:12px;padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:600}
 .pnDesf .lk{color:#8db4ff;min-height:36px}
+
+/* Intervenções Repsol (14/12/2026): app/repsol_manut.js */
+.rmLista{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:12px}
+.rmCartao{all:unset;box-sizing:border-box;display:grid;gap:5px;cursor:pointer;background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--azul);border-radius:14px;padding:10px 12px;box-shadow:var(--sombra)}
+.rmCartao:hover{border-color:var(--azul)}.rmCartao:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+.rmCartao-l1{display:flex;justify-content:space-between;align-items:center;gap:6px}.rmCartao-tit{font:600 15px/1.3 var(--f-body)}.rmCartao-meta{font-size:12.5px}
+.rmEstado{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:#EEF2F7;color:#334155;white-space:nowrap}
+.rmEstado.rm-total{background:#DCFCE7;color:#166534}.rmEstado.rm-parcial{background:#FFEDD5;color:#9A3412}.rmEstado.rm-suspensa{background:#FEF3C7;color:#92400E}.rmEstado.rm-inicio{background:#DBEAFE;color:#1E40AF}
+.rmTempo p{margin:4px 0 0}.rmLig{list-style:none;margin:0;padding:0;display:grid;gap:8px}
