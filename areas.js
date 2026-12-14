@@ -4,7 +4,7 @@
  * escolhe-se o separador e mostram-se só os cartões dessa página. Nada foi apagado: tudo mudou de sítio. */
 "use strict";
 var AREAS = [
-  {id: "col", n: "Início", func: 1, p: [["col", "Início"], ["fsc", "Formação"], ["seg", "Segurança"], ["per", "Perfil"], ["far", "Fardamento"]]},   // Área do Colaborador (26/11/2026, «sim» do dono): só contas de colaborador (func), app/colaborador.js
+  {id: "col", n: "Início", func: 1, p: [["col", "Início"], ["rcm", "Comunicações Repsol"], ["fsc", "Formação"], ["seg", "Segurança"], ["per", "Perfil"], ["far", "Fardamento"]]},   // Área do Colaborador (26/11/2026, «sim» do dono): só contas de colaborador (func), app/colaborador.js
   // reorganização de 10/11/2026 (dono, «avança com tudo»): campo b = bloco do menu (Dia a dia · Controlo · Gestão). Terceiro campo de cada página: g = subgrupo, adm = só administrador.
   {id: "ini", n: "Painel", b: "Dia a dia", adm: 1, p: [["ini", "Painel de Gestão"], ["avi", "OCTAN AI"]]},
   {id: "cx", n: "Caixa", adm: 1, p: [["reg", "Registo diário"], ["his", "Alterações do dia"], ["sai", "Saídas de caixa"], ["cdv", "Clientes a dever", {g: "Dívidas"}], ["div", "Acordos de dívida", {g: "Dívidas"}], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Vendas por colaborador", {g: "Mês"}], ["fcx", "Falhas de caixa", {g: "Mês"}]]},   // 12/12/2026 («siga» do dono): 8 → 6 entradas; Histórico e Falhas viraram separadores (MENU.grupos)   // «Mês dia a dia» e «Por colaborador» vieram de Resultados e «Acordos de dívida» de Equipa (auditoria de 28/11/2026, «siga» do dono)   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js
@@ -19,7 +19,7 @@ var AREAS = [
     ["ven", "Vendas e margens", {g: "Vendas"}], ["va", "Relatório de vendas", {g: "Vendas"}], ["maq", "Máquina de tabaco", {g: "Vendas"}], ["cmp", "Comparar estações", {g: "Vendas"}],
     ["fra", "Fraude", {g: "Análise"}],
     ["car", "Carregar documentos", {g: "Contabilidade"}], ["doc", "Documentos e procura", {g: "Contabilidade"}], ["kms", "Mapa de kms do gerente", {g: "Contabilidade"}]]},   // Fraude: só administrador, como desde 12/11/2026
-  {id: "eqp", n: "Equipa", b: "Gestão", p: [["hor", "Horário"], ["eq", "Equipa e acessos", {adm: 1}], ["pto", "Ponto Digital"], ["ptp", "Painel do Ponto", {adm: 1}], ["ptg", "Gestão de Picagens", {adm: 1}], ["ptf", "Fecho do mês", {adm: 1}], ["fdm", "Fardamento", {adm: 1}], ["fsa", "Formação", {adm: 1}], ["sga", "Segurança", {adm: 1}]]},
+  {id: "eqp", n: "Equipa", b: "Gestão", p: [["hor", "Horário"], ["eq", "Equipa e acessos", {adm: 1}], ["pto", "Ponto Digital"], ["ptp", "Painel do Ponto", {adm: 1}], ["ptg", "Gestão de Picagens", {adm: 1}], ["ptf", "Fecho do mês", {adm: 1}], ["fdm", "Fardamento", {adm: 1}], ["fsa", "Formação", {adm: 1}], ["sga", "Segurança", {adm: 1}], ["rca", "Comunicações Repsol", {adm: 1}]]},   // «Comunicações Repsol» 14/12/2026: app/repsol_com.js (colaborador: Início → rcm)
   {id: "def", n: "Definições", adm: 1, p: [["rgr", "Regras por módulo"], ["mrg", "Margens e custos"], ["prod", "Produtos e códigos"], ["cfg", "Configuração do stock"]]}
 ];
 /* páginas do módulo de stock: separador e cartões (pelo título, ou "#id" do cartão) a mostrar ou esconder.
@@ -34,7 +34,7 @@ var NEXP = {
   prod: {tab: "settings", only: ["Gestão de produtos"]},
   cfg: {tab: "settings", only: ["Configuração da base de dados central", "Importante"]}
 };
-var VISTA_DA = {tag: "tag", fcx: "fcx", efn: "efn", avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", seg: "seg", sga: "seg", red: "red", isp: "isp", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", irp: "irp", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
+var VISTA_DA = {tag: "tag", fcx: "fcx", efn: "efn", avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", seg: "seg", sga: "seg", red: "red", isp: "isp", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", irp: "irp", rcm: "rcm", rca: "rca", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
 /* Tudo o que define o menu está neste ficheiro (auditoria de 28/11/2026, «siga» do dono): AREAS (áreas e páginas), VISTA_DA,
    NEXP, GESTOR_PAGINAS e MENU (ícones, páginas com separadores, barras do telemóvel). beta/beta.js e beta/paginas.js só desenham.
    Testes: node app/testes/menu.js (cada página aparece a quem deve e só a quem deve). */
@@ -141,10 +141,12 @@ window.depoisVista = function (v) {
   if (v === "seg") carregarSeg();   // Segurança (28/11/2026): extintores, app/extintores.js
   if (v !== "fsc" && window.fscParar) fscParar();
   if (window.fardaObrigatoria) fardaObrigatoria(v);
-  if ($("#avRO")) $("#avRO").hidden = ADMIN || ["avn", "avg", "col", "per", "far", "fsc", "seg", "fal", "art", "pto", "hor"].indexOf(v) >= 0;   // nas Avarias, Em falta, Ponto e Área do Colaborador o colaborador também regista ou só consulta o que é seu: o aviso «só consultar» não se aplica
+  if ($("#avRO")) $("#avRO").hidden = ADMIN || ["avn", "avg", "col", "rcm", "per", "far", "fsc", "seg", "fal", "art", "pto", "hor"].indexOf(v) >= 0;   // nas Avarias, Em falta, Ponto e Área do Colaborador o colaborador também regista ou só consulta o que é seu: o aviso «só consultar» não se aplica
   if (v === "avn") carregarAvNova();
   if (v === "avg") carregarAvGestao();
   if (v === "irp") carregarRepsolManut();
+  if (v === "rcm") carregarRcm();   // Comunicações Repsol (14/12/2026): app/repsol_com.js
+  if (v === "rca") carregarRca();
   if (window.camParar) camParar();   // Artigos e Artigos em falta (25/11/2026): a câmara desliga-se ao mudar de página
   if (v === "art") carregarArtigos();
   if (v === "fal") carregarArtigosFalta();
