@@ -371,6 +371,7 @@ function avDesenharFicha(d, a, fotos, urls, hist, resp, adm) {
     (a.responsavel_nome || a.tecnico_externo ? "<dt>Responsável</dt><dd>" + (a.responsavel_nome ? esc(a.responsavel_nome) : "—") + (a.tecnico_externo ? " · técnico: " + esc(a.tecnico_externo) : "") + "</dd>" : "") +
     (a.concluido_em ? "<dt>Concluída</dt><dd>" + esc(avDataHora(a.concluido_em)) + "</dd><dt>Solução</dt><dd class='avSol'>" + esc(a.solucao) + "</dd>" : "") + "</dl>" +
     (a.descricao ? "<div class='avSec'><h4>Descrição</h4><p class='avTexto'>" + esc(a.descricao) + "</p></div>" : "") +
+    (q.admin ? "<div class='avSec' id='avfRepsol' hidden></div>" : "") +   // intervenções Repsol ligadas (14/12/2026): repsol_manut.js
     galeria("abertura", "Fotografias") + galeria("resolucao", "Fotografias da resolução") +
     "<div class='avSec'><label class='btn avJuntar'><input type='file' id='avfFoto' accept='image/*' multiple hidden>📷 Juntar fotografia" + (fase === "resolucao" ? " da resolução" : "") + "</label><span id='avfFotoMsg' class='mut'></span></div>" +
     acoes +
@@ -378,6 +379,7 @@ function avDesenharFicha(d, a, fotos, urls, hist, resp, adm) {
     "<ol class='avHist'>" + hist.slice().reverse().map(linhaHist).join("") + "</ol><p class='mut avNota'>🔒 O histórico não pode ser alterado nem apagado.</p></div>" +
     "<p id='avfMsg' class='avMsg' role='status'></p></div>";
   d.querySelector(".np-x").onclick = function () { d.close(); };
+  if (q.admin && window.rmBlocoFicha) rmBlocoFicha(a, adm, d.querySelector("#avfRepsol"));
   function msg(t, ok) { var m = d.querySelector("#avfMsg"); m.textContent = t; m.className = "avMsg " + (ok ? "ok" : "bad"); m.scrollIntoView({block: "nearest"}); }
   async function fazer(rpc, args, el) {
     if (el) el.disabled = true;
