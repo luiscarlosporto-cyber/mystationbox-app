@@ -48,7 +48,7 @@ function avPassos(a) {
 async function carregarAvNova() {
   var box = $("#avnCorpo"); if (!box) return;
   if (!AV.pedido) AV.pedido = avUUID();
-  try { await avListas(); } catch (e) { box.innerHTML = "<div class='aviso'>⚠ " + esc(falhouAv(e)) + "</div>"; return; }
+  try { await avListas(); if (avAdmin()) await avPrestadores(); } catch (e) { box.innerHTML = "<div class='aviso'>⚠ " + esc(falhouAv(e)) + "</div>"; return; }
   if (!(ESTS || []).length) { box.innerHTML = "<div class='aviso'>A sua conta não tem nenhuma estação. Peça ao administrador para lhe dar acesso.</div>"; return; }
   var est = EST, eq = AV.equip[est] || [];
   box.innerHTML = "<div class='card avNova'>" +
@@ -63,6 +63,7 @@ async function carregarAvNova() {
     "<label class='avCampo'>Descrição <textarea id='avnDesc' rows='3' maxlength='4000' placeholder='O que se vê, desde quando, o que já foi tentado…'></textarea></label>" +
     "<label class='avCampo'>Categoria <select id='avnCat'><option value=''>—</option>" + AV.cats.map(function (c) { return "<option value='" + c.id + "'>" + esc(c.nome) + "</option>"; }).join("") + "</select></label>" +
     "<label class='avCampo'>Equipamento <input id='avnEq' list='avnEqL' maxlength='120' placeholder='Ex.: Bomba 3, Arca de gelados…'><datalist id='avnEqL'>" + eq.map(function (x) { return "<option value='" + esc(x.nome) + "'>"; }).join("") + "</datalist></label></details>" +
+    avNovaPrestHtml(est) +
     "<p class='mut avAuto'>🕒 Data e hora automáticas · 👤 " + esc(avMeuNome()) + "</p>" +
     "<button class='btn p avEnviar' id='avnEnviar'>Enviar avaria</button><p id='avnMsg' class='avMsg' role='status'></p></div>";
   var pri = AV.priNova || "";
@@ -73,6 +74,22 @@ async function carregarAvNova() {
   avMiniaturas();
   $("#avnTit").oninput = function () { avMsg(""); };
   $("#avnEnviar").onclick = function () { avEnviar(est, pri); };
+  var ps = $("#avnPrest"); if (ps) { var botao = function () {
+      var p = (AV.prest[est] || []).find(function (x) { return String(x.id) === ps.value; });
+      $("#avnEnviar").textContent = p ? "Criar e enviar a " + p.nome : "Enviar avaria";
+      $("#avnPrestTxt").textContent = !p ? "Sem prestador, a avaria fica «por encaminhar», como até aqui." : !p.email ? "Este prestador não tem email: a avaria fica logo encaminhada (trata por telefone)." :
+        p.auto_email ? "O email segue logo para " + p.email + ", com as fotografias." : p.abrir_email ? "Abre o email para " + p.email + " para rever antes de enviar." : "Fica encaminhada; o email escreve-o quando quiser, na ficha."; };
+    ps.onchange = botao; botao(); }
+}
+/* criar e enviar logo ao prestador (15/12/2026, dono: «como administrador quero poder criar e enviar diretamente uma avaria»): só administrador.
+   Cria a avaria e as fotografias como sempre e depois faz o «Encaminhar» da ficha com o prestador escolhido (mesmas regras do email:
+   envio automático, rever antes de enviar ou sem email). */
+function avNovaPrestHtml(est) {
+  var P = avAdmin() ? (AV.prest[est] || []).filter(function (x) { return x.ativo; }) : [];
+  if (!P.length) return "";
+  return "<div class='avSec avEnc'><h4>Enviar já ao prestador (opcional)</h4>" +
+    "<label class='avCampo'>Prestador <select id='avnPrest'><option value=''>— não enviar agora —</option>" + P.map(function (x) { return "<option value='" + x.id + "'>" + esc(x.nome) + "</option>"; }).join("") + "</select></label>" +
+    "<label class='avCampo'>Visita prevista (opcional) <input type='date' id='avnVisita'></label><p class='mut' id='avnPrestTxt' style='margin:0'></p></div>";
 }
 function avJuntarFotos(files) {
   var msg = [];
@@ -124,6 +141,7 @@ async function avEnviar(est, pri) {
       avMsg("A enviar fotografia " + (i + 1) + " de " + AV.novas.length + "…", true);
       try { await avSubirFoto(a, AV.novas[i].f, "abertura"); } catch (e) { falhas.push((i + 1) + ": " + falhouAv(e)); }
     }
+    var ps = $("#avnPrest"), prest = ps && ps.value ? {id: a.id, prest: ps.value, visita: ($("#avnVisita") || {}).value || ""} : null;
     AV.novas.forEach(function (x) { URL.revokeObjectURL(x.url); });
     AV.novas = []; AV.pedido = avUUID(); AV.priNova = ""; AV.lista = [];
     $("#avnCorpo").innerHTML = "<div class='card avFeito'><div class='avFeito-ic'>✅</div><h2>Avaria " + esc(avNum(a)) + " comunicada</h2>" +
@@ -131,6 +149,7 @@ async function avEnviar(est, pri) {
       (falhas.length ? "<div class='aviso'>⚠ A avaria ficou registada, mas " + (falhas.length === 1 ? "uma fotografia não foi enviada" : falhas.length + " fotografias não foram enviadas") + " (" + esc(falhas.join("; ")) + "). Pode juntá-las na ficha da avaria.</div>" : "") +
       "<div class='bar'><button class='btn p' id='avnVer'>Ver a avaria</button><button class='btn' id='avnOutra'>Comunicar outra</button></div></div>";
     $("#avnVer").onclick = function () { avAbrirNumero(a.estacao, a.numero, a.ano); };
+    if (prest && !falhas.length) { AV.encAuto = prest; avMsg(""); await avAbrirFicha(a.id); }   // segue logo para o encaminhamento, na ficha
     $("#avnOutra").onclick = function () { carregarAvNova(); };
   } catch (e) { avMsg("⚠ " + falhouAv(e), false); b.disabled = false; }
   finally { AV.aEnviar = false; }
@@ -446,6 +465,11 @@ function avDesenharFicha(d, a, fotos, urls, hist, resp, adm) {
       await encaminhar(); await depois();
     } catch (x) { msg("⚠ " + falhouAv(x), false); en.disabled = false; }
   };
+  if (AV.encAuto && AV.encAuto.id === a.id && en && ps) {   // vindo de «Criar e enviar ao prestador»
+    var EA = AV.encAuto; AV.encAuto = null; ps.value = EA.prest; ps.dispatchEvent(new Event("change"));
+    if (EA.visita) d.querySelector("#avfVisita").value = EA.visita;
+    en.click();
+  }
   var em = d.querySelector("#avfEmail"); if (em) em.onclick = function () { avEscreverEmail(a, P, fotos, urls, eq); };
   d.querySelector("#avfComBtn").onclick = function () { var t = d.querySelector("#avfCom").value.trim(); if (!t) return; fazer("msb_avaria_comentar", {p_id: a.id, p_texto: t}, this); };
   d.querySelector("#avfFoto").onchange = async function () {
