@@ -168,6 +168,7 @@ function ptoLocalizar() {
 }
 async function ptoPicar(tipo) {
   if (PTO.a_picar) return;
+  if (window.msbAtualizarAntes && !(await msbAtualizarAntes("pto"))) return;   // versão nova publicada: atualiza antes de picar (15/12/2026, index.html)
   PTO.a_picar = true; PTO.res = null; desenharPonto();
   var pos = await ptoLocalizar();
   if (!PTO.pedido || PTO.pedido.tipo !== tipo) PTO.pedido = {tipo: tipo, id: ptoUUID()};   // repetir depois de falha de rede usa o mesmo pedido
@@ -352,6 +353,9 @@ async function ptoLembretesTeste() {
     }, 500);
   }
   try { var q = new URLSearchParams(location.search); if (q.get("ponto")) abrir(q.get("est")); } catch (e) { /* sem parâmetros */ }
+  // voltou de uma atualização pedida ao picar (msbAtualizarAntes): abre o Ponto e diz para tocar outra vez
+  try { if (sessionStorage.getItem("msbDepoisAtualizar") === "pto") { sessionStorage.removeItem("msbDepoisAtualizar"); abrir(null);
+    setTimeout(function () { if (window.msbAviso) msbAviso("✔ App atualizada. Toque outra vez em «Registar»."); }, 4000); } } catch (e) { /* sem sessionStorage */ }
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (ev) {
     if (ev.data && ev.data.msb === "ponto") { try { abrir(new URL(ev.data.url).searchParams.get("est")); } catch (e) { abrir(null); } }
   });
