@@ -1,6 +1,7 @@
 /* mystationbox · Formação → Atribuição automática (página «fsx»; só administrador; 15/12/2026, dono: «Atenção ao tamanho do curso»).
- * Regras da estação do topo em msb_fs_auto (gravar só por msb_fs_auto_guardar). A tarefa diária msb-fs-auto (07:25 UTC) atribui:
+ * Regras da estação do topo em msb_fs_auto (gravar só por msb_fs_auto_guardar). A tarefa msb-fs-auto (de hora a hora) atribui:
  * quem entra na equipa · obrigatórios para todos · plano do ano; com limite semanal em minutos e prazo pelo tamanho (FSAUTO).
+ * Desde 15/12/2026 («Às 7... É muito cedo»): de hora a hora, só a quem picou a entrada, não saiu e já passou o meio do turno (msb_fs_a_meio_turno).
  * A renovação antes de acabar a validade já existia (msb_fs_alertas). «Ver quem recebe» usa msb_fs_auto_simular (regras gravadas). */
 "use strict";
 var FSX = {cf: null, cursos: [], percursos: [], ano: null};
@@ -60,7 +61,7 @@ function fsxDesenhar() {
   var num = function (k, t, min, max) { return "<label class='fsx-num'><span>" + t + "</span><input type='number' inputmode='numeric' data-num='" + k + "' min='" + min + "' max='" + max + "' value='" + cf[k] + "'></label>"; };
   box.innerHTML = "<div id='fsxMsg' role='status'></div>" +
     "<section class='card cx18'><h2 class='m0'>Atribuição automática · " + esc(nomeEst) + "</h2>" +
-      "<p class='mut m0'>Todos os dias às 07:25 a app atribui sozinha o que estas regras pedem e avisa o colaborador no telemóvel. Nada é atribuído duas vezes; quem já tem o curso válido salta.</p>" +
+      "<p class='mut m0'>A app atribui sozinha o que estas regras pedem <b>a meio do turno</b>, só a quem está a trabalhar (picou a entrada e ainda não saiu), e avisa no telemóvel. Nada é atribuído duas vezes; quem já tem o curso válido salta.</p>" +
       regra("👋", "Quem entra na equipa", "entrada", "Quem começar na estação depois de ligar esta regra recebe estes cursos, pela ordem, dentro do limite semanal." + (cf.entrada && cf.entrada_desde ? " Ligada desde " + FSAUTO.dPT(cf.entrada_desde) + "." : ""), "cursos_entrada") +
       regra("✅", "Obrigatórios para todos", "obrigatorios", "Quem ainda não tem (ou tem fora da validade) recebe. Também serve para um curso novo ir para toda a equipa: junte-o aqui.", "cursos_obrig") +
       regra("🔁", "Renovar antes de acabar a validade", null, "60 dias antes de terminar, o curso volta a ser atribuído (já funcionava).", null) +
@@ -91,7 +92,7 @@ function fsxDesenhar() {
       Object.keys(cf.plano_itens).forEach(function (k) { if (!cf.plano_itens[k].length) delete cf.plano_itens[k]; });
       FSX.cf = await fsRpc("msb_fs_auto_guardar", {p_estacao: EST, p: {entrada: cf.entrada, obrigatorios: cf.obrigatorios, plano: cf.plano, limite_min: cf.limite_min,
         prazo_curto: cf.prazo_curto, prazo_medio: cf.prazo_medio, prazo_longo: cf.prazo_longo, cursos_entrada: cf.cursos_entrada, cursos_obrig: cf.cursos_obrig, plano_itens: cf.plano_itens}});
-      fsxDesenhar(); fsMsg("#fsxMsg", "✔ Regras gravadas. A app atribui amanhã às 07:25; veja em «Ver quem recebe» o que vai acontecer.");
+      fsxDesenhar(); fsMsg("#fsxMsg", "✔ Regras gravadas. A app atribui a meio do turno de quem estiver a trabalhar; veja em «Ver quem recebe» o que vai acontecer.");
       $("#fsxMsg").scrollIntoView({block: "center"});
     } catch (e) { b.disabled = false; msbErro(e.message); }
   };
@@ -102,7 +103,7 @@ function fsxDesenhar() {
       var REG = {entrada: "entrada", obrigatorio: "obrigatório", plano: "plano"};
       var lin = function (x) { return "<li><b>" + esc(x.nome) + "</b> · " + esc(x.titulo) + " · " + esc(FSAUTO.minTxt(x.min)) + " · " + REG[x.regra] +
         (x.fila ? " · <i>" + esc(x.motivo) + "</i>" : " · até " + esc(FSAUTO.dPT(x.prazo))) + "</li>"; };
-      alvo.innerHTML = "<div class='fsx-prev'><b>Com as regras gravadas, se a app atribuísse agora:</b>" +
+      alvo.innerHTML = "<div class='fsx-prev'><b>Com as regras gravadas, cada um recebe a meio do próximo turno em que estiver a trabalhar:</b>" +
         (vai.length ? "<ul>" + vai.map(lin).join("") + "</ul>" : "<p class='m0'>ninguém recebe cursos novos.</p>") +
         (fila.length ? "<b>Ficam em fila (" + fila.length + "):</b><ul>" + fila.map(lin).join("") + "</ul>" : "") +
         "<p class='mut f13 m0'>Se mudou alguma coisa, grave primeiro.</p></div>";
