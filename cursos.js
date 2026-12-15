@@ -57,12 +57,57 @@ function fsLigarBlocos(box) {
           await pg.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise; alvo.appendChild(cv);
         }
         bt.remove();
+        var ec = document.createElement("button"); ec.className = "btn p fsc-ecra-abrir"; ec.textContent = "⛶ Ver em ecrã completo";
+        ec.onclick = function () { fsPdfEcra(doc, d.querySelector("b") ? d.querySelector("b").textContent : "Documento"); };
+        alvo.parentNode.insertBefore(ec, alvo);
+        fsPdfEcra(doc, d.querySelector("b") ? d.querySelector("b").textContent : "Documento");
       } catch (e) { bt.disabled = false; bt.textContent = "Ver o documento"; msbErro(e.message || "Não foi possível abrir o documento."); }
     };
   });
   box.querySelectorAll("[data-img]").forEach(async function (im) {
     var u = await sb.storage.from("msb-formacao").createSignedUrl(im.dataset.img, 900); if (!u.error && u.data) im.src = u.data.signedUrl;
   });
+}
+
+/* ecrã completo do documento da lição (pedido do dono, 15/12/2026): cobre a app toda, páginas à largura do ecrã e mais nítidas;
+   onde o telemóvel deixa (Android), passa a ecrã completo a sério e roda para o lado (diapositivos). No iPhone fica a cobrir a app:
+   basta rodar o telemóvel. Fecha no ✕, na tecla Esc ou no botão «voltar» do telemóvel. */
+function fsPdfEcra(doc, titulo) {
+  var ov = document.createElement("div"), fechado = false, dpr = window.devicePixelRatio || 1;
+  ov.className = "fsc-ecra"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", titulo);
+  ov.innerHTML = "<div class='fsc-ecra-barra'><b class='fsc-ecra-tit'>" + esc(titulo) + "</b><span class='fsc-ecra-pag'>1 / " + doc.numPages + "</span>" +
+    "<button class='fsc-ecra-x' aria-label='Fechar o ecrã completo'>✕</button></div><div class='fsc-ecra-pags'></div>";
+  document.body.appendChild(ov); var antes = document.body.style.overflow; document.body.style.overflow = "hidden";
+  var pags = ov.querySelector(".fsc-ecra-pags"), ind = ov.querySelector(".fsc-ecra-pag");
+  var fechar = function () {
+    if (fechado) return; fechado = true;
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* sem rotação */ }
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); } catch (e) { /* sem ecrã completo */ }
+    window.removeEventListener("keydown", tecla); window.removeEventListener("popstate", fechar);
+    ov.remove(); document.body.style.overflow = antes;
+    if (history.state && history.state.fscEcra) history.back();
+  };
+  var tecla = function (ev) { if (ev.key === "Escape") fechar(); };
+  ov.querySelector(".fsc-ecra-x").onclick = fechar;
+  window.addEventListener("keydown", tecla);
+  try { history.pushState({fscEcra: 1}, ""); window.addEventListener("popstate", fechar); } catch (e) { /* sem histórico */ }
+  try {
+    if (ov.requestFullscreen) ov.requestFullscreen().then(function () {
+      try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) { /* sem rotação */ }
+    }).catch(function () {});
+  } catch (e) { /* o iPhone não deixa: fica a cobrir a app */ }
+  pags.onscroll = function () {
+    var cs = pags.querySelectorAll("canvas"), meio = pags.scrollTop + pags.clientHeight / 2, n = 1;
+    cs.forEach(function (c, i) { if (c.offsetTop <= meio) n = i + 1; }); ind.textContent = n + " / " + doc.numPages;
+  };
+  (async function () {
+    var larg = Math.min(Math.max(window.innerWidth, window.innerHeight), 1800);
+    for (var p = 1; p <= doc.numPages && !fechado; p++) {
+      var pg = await doc.getPage(p), v1 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: (larg / v1.width) * dpr});
+      var cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; cv.setAttribute("aria-label", "Página " + p + " de " + doc.numPages);
+      await pg.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise; if (!fechado) pags.appendChild(cv);
+    }
+  })().catch(function () { /* a página que falhar fica por desenhar */ });
 }
 
 /* ---------- lista ---------- */

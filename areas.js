@@ -19,7 +19,7 @@ var AREAS = [
     ["ven", "Vendas e margens", {g: "Vendas"}], ["va", "Relatório de vendas", {g: "Vendas"}], ["maq", "Máquina de tabaco", {g: "Vendas"}], ["cmp", "Comparar estações", {g: "Vendas"}],
     ["fra", "Fraude", {g: "Análise"}], ["gcf", "Gás e café", {g: "Análise"}],   // Gás e café por turno (14/12/2026): app/gas_cafe.js
     ["car", "Carregar documentos", {g: "Contabilidade"}], ["doc", "Documentos e procura", {g: "Contabilidade"}], ["kms", "Mapa de kms do gerente", {g: "Contabilidade"}]]},   // Fraude: só administrador, como desde 12/11/2026
-  {id: "eqp", n: "Equipa", b: "Gestão", p: [["hor", "Horário"], ["eq", "Equipa e acessos", {adm: 1}], ["pto", "Ponto Digital"], ["ptp", "Painel do Ponto", {adm: 1}], ["ptg", "Gestão de Picagens", {adm: 1}], ["ptf", "Fecho do mês", {adm: 1}], ["fdm", "Fardamento", {adm: 1}], ["fsa", "Formação", {adm: 1}], ["sga", "Segurança", {adm: 1}], ["rca", "Comunicações Repsol", {adm: 1}]]},   // «Comunicações Repsol» 14/12/2026: app/repsol_com.js (colaborador: Início → rcm)
+  {id: "eqp", n: "Equipa", b: "Gestão", p: [["hor", "Horário"], ["eq", "Equipa e acessos", {adm: 1}], ["pto", "Ponto Digital"], ["ptp", "Painel do Ponto", {adm: 1}], ["ptg", "Gestão de Picagens", {adm: 1}], ["ptf", "Fecho do mês", {adm: 1}], ["fdm", "Fardamento", {adm: 1}], ["fsa", "Cursos", {adm: 1}], ["fse", "Quadro da equipa", {adm: 1}], ["fsx", "Atribuição automática", {adm: 1}], ["sga", "Segurança", {adm: 1}], ["rca", "Comunicações Repsol", {adm: 1}]]},   // «Comunicações Repsol» 14/12/2026: app/repsol_com.js (colaborador: Início → rcm)
   {id: "def", n: "Definições", adm: 1, p: [["rgr", "Regras por módulo"], ["mrg", "Margens e custos"], ["prod", "Produtos e códigos"], ["cfg", "Configuração do stock"]]}
 ];
 /* páginas do módulo de stock: separador e cartões (pelo título, ou "#id" do cartão) a mostrar ou esconder.
@@ -34,7 +34,7 @@ var NEXP = {
   prod: {tab: "settings", only: ["Gestão de produtos"]},
   cfg: {tab: "settings", only: ["Configuração da base de dados central", "Importante"]}
 };
-var VISTA_DA = {tag: "tag", fcx: "fcx", efn: "efn", avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", seg: "seg", sga: "seg", red: "red", isp: "isp", gcf: "gcf", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", irp: "irp", rcm: "rcm", rca: "rca", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
+var VISTA_DA = {tag: "tag", fcx: "fcx", efn: "efn", avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", fse: "fse", fsx: "fsx", seg: "seg", sga: "seg", red: "red", isp: "isp", gcf: "gcf", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", irp: "irp", rcm: "rcm", rca: "rca", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
 /* Tudo o que define o menu está neste ficheiro (auditoria de 28/11/2026, «siga» do dono): AREAS (áreas e páginas), VISTA_DA,
    NEXP, GESTOR_PAGINAS e MENU (ícones, páginas com separadores, barras do telemóvel). beta/beta.js e beta/paginas.js só desenham.
    Testes: node app/testes/menu.js (cada página aparece a quem deve e só a quem deve). */
@@ -42,7 +42,7 @@ var MENU = {
   /* ícone de cada área (letra do conjunto ICONES de beta/beta.js) */
   icones: {col: "n", avr: "w", ini: "p", cx: "t", cmb: "g", stk: "c", cpr: "h", ctl: "d", eqp: "u", def: "a"},
   /* páginas que no menu são uma só, com separadores em cima */
-  grupos: [{n: "Registo diário", p: ["reg", "his"]}, {n: "Colaboradores", p: ["fun", "fcx"]}, {n: "Receções", p: ["ent", "dig", "fad"]}, {n: "Vendas", p: ["ven", "va", "maq", "cmp"]}, {n: "Resultado do mês", p: ["cdm", "luc"]}],
+  grupos: [{n: "Registo diário", p: ["reg", "his"]}, {n: "Colaboradores", p: ["fun", "fcx"]}, {n: "Receções", p: ["ent", "dig", "fad"]}, {n: "Vendas", p: ["ven", "va", "maq", "cmp"]}, {n: "Resultado do mês", p: ["cdm", "luc"]}, {n: "Formação", p: ["fsa", "fse", "fsx"]}],
   /* de onde vêm os números de cada separador (Bloco 2, 29/11/2026): as Vendas têm quatro fontes e por isso os totais podem não bater */
   fontes: {
     ven: "Fonte: módulo de stock (artigos de tabaco, vendas por mês e margem). Serve para encomendar e ver a margem de cada artigo.",
@@ -139,6 +139,8 @@ window.depoisVista = function (v) {
   if (v === "fdm") carregarFdm();
   if (v === "fsc") carregarFsc();   // Formação & Segurança (28/11/2026): app/cursos.js (colaborador) e app/cursos_editor.js (administrador)
   if (v === "fsa") carregarFsa();
+  if (v === "fse") carregarFse();   // Quadro da equipa e Atribuição automática (15/12/2026): app/fs_equipa.js, app/fs_auto.js
+  if (v === "fsx") carregarFsx();
   if (v === "seg") carregarSeg();   // Segurança (28/11/2026): extintores, app/extintores.js
   if (v !== "fsc" && window.fscParar) fscParar();
   if (window.fardaObrigatoria) fardaObrigatoria(v);
