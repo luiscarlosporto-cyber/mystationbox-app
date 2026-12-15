@@ -465,8 +465,11 @@ function avEscreverEmail(a, P, fotos, urls, eq) {
     "<label class='avCampo'>Para <input id='emPara' type='email' multiple value='" + esc(p.email || "") + "' placeholder='email do prestador'></label>" +
     "<label class='avCampo'>Cc <input id='emCc' type='email' multiple placeholder='opcional'></label>" +
     "<label class='avCampo'>Assunto <input id='emAss' maxlength='200' value='" + esc(AVARIAS.preencherModelo(M.assunto, a, ex)) + "'></label>" +
+    /* 15/12/2026, pedido do dono: ver logo o que o funcionário escreveu e o email final, sem ter de adivinhar o {quadro} */
+    "<div class='avSec'><h4>O que foi reportado</h4><p><b>" + esc(a.titulo || "") + "</b></p>" + (a.descricao ? "<p>" + esc(a.descricao).replace(/\n/g, "<br>") + "</p>" : "<p class='mut'>Sem descrição escrita.</p>") +
+    "<p class='mut'>Vai no email dentro do quadro da avaria, no sítio onde está {quadro}.</p></div>" +
     "<label class='avCampo'>Texto <textarea id='emCorpo' rows='9' maxlength='6000'>" + esc(AVARIAS.preencherModelo(M.corpo, a, ex)) + "</textarea></label>" +
-    "<p class='mut m0'>{quadro} é trocado pelo quadro com o registo da avaria (estação e n.º do posto, n.º da avaria, data, equipamento, prioridade, descrição).</p>" +
+    "<div class='avSec'><h4>Como o email vai sair</h4><p class='mut'>Muda sozinho enquanto escreve.</p><div id='emVivo'></div></div>" +
     (fotos.length ? "<div class='avSec'><h4>Fotografias em anexo</h4><div class='avGal'>" + fotos.map(function (f) {
       return "<label class='emFoto'><input type='checkbox' value='" + f.id + "' checked>" + (urls[f.caminho] ? "<img src='" + esc(urls[f.caminho]) + "' alt=''>" : "📷") + "</label>"; }).join("") + "</div></div>" : "") +
     "<div class='avLinha'><button class='btn' id='emVoltar'>Cancelar</button><button class='btn p' id='emRever'>Rever o email →</button></div></div>" +
@@ -476,6 +479,10 @@ function avEscreverEmail(a, P, fotos, urls, eq) {
   var fechar = function () { try { dl.close(); } catch (e) { /* já fechada */ } dl.remove(); };
   dl.querySelector(".np-x").onclick = fechar; dl.querySelector("#emVoltar").onclick = fechar;
   var p1 = dl.querySelectorAll(".avDlg-corpo")[0], p2 = dl.querySelector("#emPasso2");
+  var vivo = function () {
+    dl.querySelector("#emVivo").innerHTML = avEmailPrevia(a, eq, dl.querySelectorAll(".emFoto input:checked").length, de, dl.querySelector("#emPara").value.trim(), dl.querySelector("#emCc").value.trim(), dl.querySelector("#emAss").value.trim(), dl.querySelector("#emCorpo").value);
+  };
+  p1.addEventListener("input", vivo); p1.addEventListener("change", vivo); vivo();
   dl.querySelector("#emRever").onclick = function () {
     var para = dl.querySelector("#emPara").value.trim();
     if (!para) { msbErro("Escreva o email do prestador."); return; }
