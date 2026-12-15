@@ -114,11 +114,78 @@ async function gcEnviar() {
   gcDesenhar();
 }
 
-/* ---------- Funcionário: «Chegou gás» ---------- */
+/* ---------- Funcionário: «Chegou gás» e «As minhas contagens» ---------- */
 function gcBotao() {
-  return "<button class='btn' id='gcReporBtn' style='min-height:56px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px'>🚚 Chegou gás</button>";
+  return "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px'>" +
+    "<button class='btn' id='gcReporBtn' style='min-height:56px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px'>🚚 Chegou gás</button>" +
+    "<button class='btn' id='gcMinhasBtn' style='min-height:56px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px'>🔥☕ As minhas contagens</button></div>";
 }
-function gcLigar(box, est) { var b = box.querySelector("#gcReporBtn"); if (b) b.onclick = function () { gcRepor(est || EST); }; }
+function gcLigar(box, est) {
+  var b = box.querySelector("#gcReporBtn"); if (b) b.onclick = function () { gcRepor(est || EST); };
+  var m = box.querySelector("#gcMinhasBtn"); if (m) m.onclick = function () { gcMinhas(est || EST); };
+}
+/* ver e corrigir as próprias contagens a qualquer momento (15/12/2026, dono: «o funcionário deverá poder entrar ver e editar em qualquer
+   momento», «fica é um registo da alteração»): msb_gc_minhas (últimos 7 dias) e msb_gc_corrigir (hoje e ontem; cada correção fica em
+   msb_gc_alteracoes com quem, quando, antes, depois e motivo, e a contagem mostra «corrigida»). */
+async function gcMinhas(est) {
+  if (GC.aberto || document.getElementById("gcMinhasOv")) return;
+  var r = await sb.rpc("msb_gc_minhas", {p_estacao: est});
+  if (r.error) { status(false, "⚠ " + falhou(r.error)); return; }
+  gcCss();
+  var D = r.data, ed = null, val = {}, num = {}, erro = "", aGravar = false;
+  var ov = document.createElement("div"); ov.className = "gc-ov"; ov.id = "gcMinhasOv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "As minhas contagens");
+  document.body.appendChild(ov); document.documentElement.style.overflow = "hidden";
+  var fechar = function () { ov.remove(); document.documentElement.style.overflow = ""; };
+  var nomeG = function (cod) { var g = D.garrafas.find(function (x) { return x.cod === cod; }); return g ? g.nome : cod; };
+  var nomeN = function (id) { var m = D.numeradores.find(function (x) { return x.id === id; }); return m ? (D.numeradores.length > 1 ? "Numerador " + m.nome : m.nome) : id; };
+  var desenhar = function () {
+    if (ed) {
+      ov.innerHTML = "<div class='gc-cx'><div class='gc-cab'><span class='gc-chip' style='background:" + gcCor(est) + "'>" + esc(gcNomeEst(est)) + "</span>" +
+        "<button class='gc-b gc-sec' id='gcmVoltar' style='min-height:44px;padding:0 14px'>‹ Voltar</button></div>" +
+        "<h2>Corrigir a contagem</h2><p class='m0'>" + esc(dmy(ed.dia)) + " · " + gcTurnoTxt(ed.turno) + " · " + (ed.momento === "entrada" ? "início" : "fim") + " do turno (" + esc(ed.hora) + "). A correção fica registada com o seu nome e a hora.</p>" +
+        "<div class='gc-bloco'><h3>Garrafas cheias</h3>" + D.garrafas.map(function (g) { return gcLinhaGarrafa(g, val[g.cod], "gcmG"); }).join("") + "</div>" +
+        "<div class='gc-bloco'><h3>Moinho do café</h3>" + D.numeradores.map(function (m) {
+          return "<label class='gc-lin'><span>" + esc(nomeN(m.id)) + "</span><input class='gc-num' data-gcm-num='" + esc(m.id) + "' inputmode='numeric' autocomplete='off' value='" + esc(num[m.id] == null ? "" : num[m.id]) + "'></label>"; }).join("") + "</div>" +
+        "<label class='gc-bloco' style='gap:6px'><h3>Porquê? (opcional)</h3><input id='gcmMotivo' maxlength='300' placeholder='Ex.: contei mal o butano' style='min-height:44px;border:1.5px solid #D5DCE8;border-radius:12px;padding:0 12px;font-size:16px;font-family:inherit'></label>" +
+        (erro ? "<div class='gc-err' role='alert'>✖ " + esc(erro) + "</div>" : "") +
+        "<button class='gc-b' id='gcmGravar' style='background:" + gcCor(est) + "'" + (aGravar ? " disabled" : "") + ">" + (aGravar ? "A gravar…" : "Gravar a correção") + "</button></div>";
+      gcLigarStp(ov, val);
+      ov.querySelectorAll("[data-gcm-num]").forEach(function (i) { i.oninput = function () { num[i.dataset.gcmNum] = i.value; }; });
+      ov.querySelector("#gcmVoltar").onclick = function () { ed = null; erro = ""; desenhar(); };
+      ov.querySelector("#gcmGravar").onclick = async function () {
+        var g = {}, n = {}, falta = null;
+        D.garrafas.forEach(function (x) { var v = GCR.inteiro(val[x.cod], 500); if (v == null) falta = falta || x.nome; else g[x.cod] = v; });
+        D.numeradores.forEach(function (x) { var v = GCR.inteiro(num[x.id], 999999999); if (v == null) falta = falta || nomeN(x.id); else n[x.id] = v; });
+        if (falta) { erro = "Falta " + falta + "."; desenhar(); return; }
+        aGravar = true; erro = ""; var motivo = (ov.querySelector("#gcmMotivo") || {}).value || ""; desenhar();
+        var q = await sb.rpc("msb_gc_corrigir", {p_id: ed.id, p_garrafas: g, p_numeradores: n, p_motivo: motivo});
+        aGravar = false;
+        if (q.error) { erro = falhou(q.error); desenhar(); return; }
+        var r2 = await sb.rpc("msb_gc_minhas", {p_estacao: est}); if (!r2.error) D = r2.data;
+        ed = null; desenhar(); status(true, "✔ Correção gravada às " + q.data.hora + ".");
+      };
+      return;
+    }
+    ov.innerHTML = "<div class='gc-cx'><div class='gc-cab'><span class='gc-chip' style='background:" + gcCor(est) + "'>" + esc(gcNomeEst(est)) + "</span>" +
+      "<button class='gc-b gc-sec' id='gcmFechar' style='min-height:44px;padding:0 14px'>Fechar</button></div>" +
+      "<h2>As minhas contagens</h2><p class='m0'>Últimos 7 dias. Pode corrigir as de hoje e de ontem; cada correção fica registada.</p>" +
+      (D.contagens.length ? D.contagens.map(function (c) {
+        return "<div class='gc-bloco'><div class='gc-cab'><b>" + esc(dmy(c.dia)) + " · " + gcTurnoTxt(c.turno) + " · " + (c.momento === "entrada" ? "início" : "fim") + " · " + esc(c.hora) + "</b>" +
+          (c.alteracoes ? "<span class='gcf-tag gcf-av'>✏️ corrigida" + (c.alteracoes > 1 ? " " + c.alteracoes + "×" : "") + "</span>" : "") + "</div>" +
+          "<div class='mut' style='font-size:15px;line-height:1.5'>" + Object.keys(c.garrafas || {}).map(function (k) { return esc(nomeG(k)) + ": <b>" + c.garrafas[k] + "</b>"; }).join(" · ") +
+          "<br>" + Object.keys(c.numeradores || {}).map(function (k) { return esc(nomeN(k)) + ": <b>" + gcQ(c.numeradores[k]) + "</b>"; }).join(" · ") + "</div>" +
+          (c.pode ? "<button class='gc-b gc-sec' data-gcm-ed='" + c.id + "' style='min-height:48px'>✏️ Corrigir</button>" : "") + "</div>";
+      }).join("") : "<div class='gc-bloco'><p class='m0'>Ainda não fez contagens nos últimos 7 dias.</p></div>") + "</div>";
+    ov.querySelector("#gcmFechar").onclick = fechar;
+    ov.querySelectorAll("[data-gcm-ed]").forEach(function (b) { b.onclick = function () {
+      ed = D.contagens.find(function (x) { return x.id === +b.dataset.gcmEd; }); val = {}; num = {}; erro = "";
+      Object.keys(ed.garrafas || {}).forEach(function (k) { val[k] = String(ed.garrafas[k]); });
+      Object.keys(ed.numeradores || {}).forEach(function (k) { num[k] = String(ed.numeradores[k]); });
+      desenhar(); ov.scrollTop = 0;
+    }; });
+  };
+  desenhar();
+}
 async function gcRepor(est) {
   if (GC.aberto) return;
   var r = await sb.from("msb_gc_config").select("estacao,garrafas,fornecedor").eq("estacao", est).maybeSingle();
@@ -234,6 +301,10 @@ function gcfTurno(q) {
       "<span class='gcf-tag " + (cf.estado === "ok" ? "gcf-ok'>✔ Café" : cf.estado === "alarme" ? "gcf-mau'>⚠️ Café +" + gcQ(cf.aMais) : "gcf-av'>ℹ️ Café " + gcQ(cf.aMais)) + "</span>" + (q.final ? "" : " <span class='gcf-tag gcf-cin'>provisório</span>") + "</span>";
   }
   h += "</div>";
+  // contagens corrigidas pelo funcionário (15/12/2026): fica à vista quem corrigiu e quando; o antes e o depois estão em msb_gc_alteracoes
+  [["E", "início"], ["S", "fim"]].forEach(function (x) { var c = q[x[0]];
+    if (c && c.alteracoes) h += "<div class='mut f13'>✏️ Contagem do " + x[1] + " corrigida" + (c.alteracoes > 1 ? " " + c.alteracoes + " vezes" : "") + " por " + esc(c.alterado_nome || "?") +
+      (c.alterado_em ? " a " + esc(new Date(c.alterado_em).toLocaleString("pt-PT", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})) : "") + "</div>"; });
   if (!est) {
     h += "<div class='sc'><table class='t gcf-tab'><thead><tr><th class='l'>Garrafa</th><th class='n'>Início</th><th class='n'>+ Rep.</th><th class='n'>− Vend.</th><th class='n'>Esperado</th><th class='n'>Contado</th><th class='n'>Dif.</th></tr></thead><tbody>" +
       q.gas.map(function (g) { return "<tr><td class='l'>" + esc(g.nome) + "</td><td class='n'>" + g.ini + "</td><td class='n'>" + (g.rep || "") + "</td><td class='n'>" + gcQ(g.vend) + "</td><td class='n'>" + gcQ(g.esp) + "</td><td class='n'>" + g.cont + "</td><td class='n'>" +

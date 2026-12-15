@@ -43,6 +43,13 @@ function extDesc(e) {
   var d = e.detalhes || {};
   return [e.serie ? "N.º " + e.serie : "", d.agente || "", d.kg ? String(d.kg).replace(".", ",") + " kg" : ""].filter(Boolean).join(" · ");
 }
+/* registo das alterações à vista (15/12/2026, dono: «fica é um registo da alteração»); o antes e o depois de cada campo ficam em msb_eventos */
+function extQuemAlterou(e) {
+  var d = e.detalhes || {}, t = [];
+  if (d.criado_por) t.push("registado por " + d.criado_por + (d.criado_em ? " a " + dmy(String(d.criado_em).slice(0, 10)) + " " + String(d.criado_em).slice(11, 16) : ""));
+  if (d.alterado_por) t.push("✏️ alterado por " + d.alterado_por + (d.alterado_em ? " a " + dmy(String(d.alterado_em).slice(0, 10)) + " " + String(d.alterado_em).slice(11, 16) : ""));
+  return t.length ? "<div class='mut f13'>" + esc(t.join(" · ")) + "</div>" : "";
+}
 function extLigarFotos(box) {
   box.querySelectorAll("[data-extfoto]").forEach(function (im) { im.onclick = function () { window.open(im.dataset.extfoto, "_blank", "noopener"); }; });
 }
@@ -98,7 +105,7 @@ async function extAdmin() {
         return "<div style='display:flex;gap:12px;align-items:flex-start;border-top:1px solid #E5E7EB;padding-top:10px'>" + extFotoHtml(e, 72) +
           "<div style='display:grid;gap:6px;flex:1;min-width:0'><div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center'><b>Válido até " + FS_REGRAS.mesAno(e.proxima_manutencao) + "</b>" + extEtiqueta(e) + "</div>" +
           "<div class='mut f13'>" + esc([extDesc(e), "revisto " + FS_REGRAS.mesAno(e.ultima_manutencao) + ((e.detalhes || {}).revisto_por ? " (marcado por " + e.detalhes.revisto_por + ")" : ""),
-            "aviso " + e.aviso_dias + " dias antes"].filter(Boolean).join(" · ")) + "</div>" +
+            "aviso " + e.aviso_dias + " dias antes"].filter(Boolean).join(" · ")) + "</div>" + extQuemAlterou(e) +
           "<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='btn p' data-extrev='" + e.id + "' style='min-height:42px'>✔ Revisto</button>" +
           "<button class='btn' data-extedit='" + e.id + "' style='min-height:42px'>✏️ Alterar</button></div></div></div>";
       }).join("") + "</section>";
