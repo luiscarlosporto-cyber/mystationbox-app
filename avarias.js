@@ -419,21 +419,27 @@ function avDesenharFicha(d, a, fotos, urls, hist, resp, adm) {
       p.abrir_email ? "Ao encaminhar, abre o email para " + p.email + " para rever antes de enviar." : "";
   }
   if (ps) { ps.addEventListener("change", autoTxt); autoTxt(); }
+  /* 15/12/2026, pedido do dono: com email ao prestador, a avaria só fica «Encaminhada» depois de o email sair.
+   * Fechar o email sem enviar não muda nada. Sem email configurado, «Encaminhar» marca logo (o dono tratou por telefone). */
   var en = d.querySelector("#avfEncaminhar"); if (en) en.onclick = async function () {
     if (!ps.value) { msg("Escolha o prestador.", false); return; }
     var p = P.find(function (x) { return String(x.id) === ps.value; }), novo = !a.prestador_id || a.prestador_id !== p.id;
+    var args = {p_id: a.id, p_prestador: +ps.value, p_ref: d.querySelector("#avfRef").value.trim() || null,
+      p_visita: d.querySelector("#avfVisita").value || null, p_peca: d.querySelector("#avfPeca").checked, p_nota: d.querySelector("#avfNotaAdm").value.trim() || null};
+    var encaminhar = async function () { var r = await sb.rpc("msb_avaria_encaminhar", args); if (r.error) throw r.error; };
+    var depois = async function () { AV.lista = []; await avAbrirFicha(a.id); if (window.PAGINA === "avg") carregarAvGestao(); };
+    if (novo && p.abrir_email && !p.auto_email && p.email) {   // opção 2: rever o email; só ao enviar fica encaminhada
+      avEscreverEmail(Object.assign({}, a, {prestador_id: p.id}), P, fotos, urls, eq, {prestador: p, encaminhar: encaminhar, depois: depois});
+      return;
+    }
     en.disabled = true;
     try {
-      var r = await sb.rpc("msb_avaria_encaminhar", {p_id: a.id, p_prestador: +ps.value, p_ref: d.querySelector("#avfRef").value.trim() || null,
-        p_visita: d.querySelector("#avfVisita").value || null, p_peca: d.querySelector("#avfPeca").checked, p_nota: d.querySelector("#avfNotaAdm").value.trim() || null});
-      if (r.error) throw r.error;
-      if (novo && p.auto_email && p.email) {   // envio automático deste prestador: modelo tal como está, com as fotografias
+      if (novo && p.auto_email && p.email) {   // envio automático deste prestador: primeiro o email; se não sair, não fica encaminhada
         var M = AVARIAS.escolherModelo(AV.modelos, a.estacao, p.id), ex = {equipamento: eq || ""};
         var e = await avEnviarEmail({avaria_id: a.id, para: p.email, cc: "", assunto: AVARIAS.preencherModelo(M.assunto, a, ex), corpo: AVARIAS.preencherModelo(M.corpo, a, ex), fotos: fotos.map(function (f) { return f.id; })});
-        if (e) { msg("Encaminhada, mas o email não saiu: " + e, false); AV.lista = []; setTimeout(function () { avAbrirFicha(a.id); }, 2500); return; }
+        if (e) { msg("O email não saiu, por isso a avaria não ficou encaminhada: " + e, false); en.disabled = false; return; }
       }
-      AV.lista = []; await avAbrirFicha(a.id); if (window.PAGINA === "avg") carregarAvGestao();
-      if (novo && p.abrir_email && !p.auto_email && p.email) avEscreverEmail(Object.assign({}, a, {prestador_id: p.id}), P, fotos, urls, eq);   // opção 2: rever antes de enviar
+      await encaminhar(); await depois();
     } catch (x) { msg("⚠ " + falhouAv(x), false); en.disabled = false; }
   };
   var em = d.querySelector("#avfEmail"); if (em) em.onclick = function () { avEscreverEmail(a, P, fotos, urls, eq); };
@@ -456,12 +462,13 @@ async function avEnviarEmail(corpo) {
     return r.data && r.data.ok ? null : ((r.data && r.data.erro) || "Resposta inesperada do servidor.");
   } catch (e) { return falhouAv(e); }
 }
-function avEscreverEmail(a, P, fotos, urls, eq) {
+function avEscreverEmail(a, P, fotos, urls, eq, enc) {
   var p = avPrest(a) || {}, M = AVARIAS.escolherModelo(AV.modelos, a.estacao, p.id || null), ex = {equipamento: eq || ""};
   var dl = document.createElement("dialog"); dl.className = "avDlg"; document.body.appendChild(dl);
   var de = a.estacao === "sto" ? "portojoaonuneslda@gmail.com" : a.estacao === "pnf" ? "portonuneslda@gmail.com" : "Gmail da estação";
   dl.innerHTML = "<div class='avDlg-cab'><b>Email ao prestador · " + esc(avNum(a)) + "</b><button class='np-x' aria-label='Fechar'>✕</button></div><div class='avDlg-corpo'>" +
     "<p class='mut m0'>Sai de <b>" + esc(de) + "</b> (" + esc(AVARIAS.ESTACAO_NOME[a.estacao] || a.estacao) + ") e fica nos «Enviados» desse Gmail.</p>" +
+    (enc ? "<p class='avSec'><b>A avaria só fica encaminhada a " + esc(enc.prestador.nome) + " quando o email sair.</b> Se fechar sem enviar, fica como estava.</p>" : "") +
     "<label class='avCampo'>Para <input id='emPara' type='email' multiple value='" + esc(p.email || "") + "' placeholder='email do prestador'></label>" +
     "<label class='avCampo'>Cc <input id='emCc' type='email' multiple placeholder='opcional'></label>" +
     "<label class='avCampo'>Assunto <input id='emAss' maxlength='200' value='" + esc(AVARIAS.preencherModelo(M.assunto, a, ex)) + "'></label>" +
@@ -497,7 +504,11 @@ function avEscreverEmail(a, P, fotos, urls, eq) {
     b.disabled = true; b.textContent = "A enviar…";
     var e = await avEnviarEmail({avaria_id: a.id, para: para, cc: dl.querySelector("#emCc").value.trim(), assunto: dl.querySelector("#emAss").value.trim(), corpo: dl.querySelector("#emCorpo").value,
       fotos: Array.prototype.map.call(dl.querySelectorAll(".emFoto input:checked"), function (x) { return +x.value; })});
-    if (e) { m.textContent = "⚠ " + e; m.className = "avMsg bad"; b.disabled = false; b.textContent = "✉️ Enviar email"; return; }
+    if (e) { m.textContent = "⚠ " + e; m.className = "avMsg bad"; b.disabled = false; b.textContent = "✉️ Enviar agora"; return; }
+    if (enc) {
+      try { await enc.encaminhar(); } catch (x) { m.textContent = "O email saiu, mas a avaria não ficou encaminhada: " + falhouAv(x) + " Carregue em «Encaminhar» outra vez."; m.className = "avMsg bad"; b.textContent = "Email enviado"; return; }
+      fechar(); enc.depois(); return;
+    }
     fechar(); avAbrirFicha(a.id);
   };
   dl.showModal();
