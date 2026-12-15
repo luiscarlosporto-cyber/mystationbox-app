@@ -246,15 +246,22 @@ function gcfTurno(q) {
   else if (p) h += "<div class='gcf-ln mut'><span>Passagem do turno anterior: ✔ igual</span></div>";
   return h + "</div>";
 }
+function gcfTabDoses(L) {
+  return "<div class='sc'><table class='t gcf-tab'><thead><tr><th class='l'>Artigo</th><th class='n'>Doses</th></tr></thead><tbody>" +
+    L.map(function (a) { return "<tr><td class='l'>" + esc(a.nome) + "<span class='gcf-cod'>" + esc(a.cod) + "</span></td><td class='n'><input class='gcf-dz' data-gcf-dz='" + esc(a.cod) + "' inputmode='numeric' value='" + a.doses + "' aria-label='Doses de " + esc(a.nome) + "'></td></tr>"; }).join("") +
+    "</tbody></table></div>";
+}
 function gcfRegras(D) {
   var cfg = D.cfg, conf = cfg.doses_confirmadas_em;
   return "<section class='card cx18'><h3 class='m0'>Regras</h3>" +
     "<label class='gcf-ln' style='align-items:center'><span>Margem do café por turno (doses)</span><input id='gcfMargem' class='gcf-dz' inputmode='numeric' value='" + cfg.margem_doses + "'></label>" +
     "<h4 class='m0'>Doses por artigo de café</h4>" +
     (conf ? "<p class='mut nota m0'>✔ Confirmadas por " + esc(cfg.doses_confirmadas_por || "") + " a " + dmy(conf) + ".</p>" : "<p class='m0'><span class='gcf-tag gcf-av'>Por confirmar</span> Proposta a partir do catálogo do CBOS: descafeinado, carioca, cevada, máquinas automáticas e cápsulas não passam pelo moinho (0).</p>") +
-    "<div class='sc'><table class='t gcf-tab'><thead><tr><th class='l'>Artigo</th><th class='l'>Código</th><th class='n'>Doses</th></tr></thead><tbody>" +
-    D.cafe.map(function (a) { return "<tr><td class='l'>" + esc(a.nome) + "</td><td class='l mut'>" + esc(a.cod) + "</td><td class='n'><input class='gcf-dz' data-gcf-dz='" + esc(a.cod) + "' inputmode='numeric' value='" + a.doses + "' aria-label='Doses de " + esc(a.nome) + "'></td></tr>"; }).join("") +
-    "</tbody></table></div><button class='btn p' id='gcfGravar'>" + (conf ? "Gravar regras" : "Confirmar doses e gravar") + "</button></section>";
+    // 15/12/2026 (dono: «51828336 café... é só este nas duas estações»): em cima só os artigos que contam doses; os outros ficam
+    // fechados em «Ver os outros artigos de café». O código vai por baixo do nome, para a coluna das doses caber no telemóvel.
+    gcfTabDoses(D.cafe.filter(function (a) { return a.doses > 0; })) +
+    (D.cafe.some(function (a) { return !(a.doses > 0); }) ? "<details class='gcf-outros'><summary>Ver os outros artigos de café (" + D.cafe.filter(function (a) { return !(a.doses > 0); }).length + ", contam 0 doses)</summary>" +
+      gcfTabDoses(D.cafe.filter(function (a) { return !(a.doses > 0); })) + "</details>" : "") + "<button class='btn p' id='gcfGravar'>" + (conf ? "Gravar regras" : "Confirmar doses e gravar") + "</button></section>";
 }
 function gcfLigarRegras(box) {
   var b = box.querySelector("#gcfGravar"); if (!b) return;

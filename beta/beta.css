@@ -935,3 +935,6 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 @media (max-width:640px){.fsx-reg{grid-template-columns:1fr auto}.fsx-ico{display:none}}
 .fsx-mes{min-width:0}.fsx-mes .fsx-sel,.fsx-chips .fsx-sel{width:100%;min-width:0}.fsx-chips .fsx-sel{max-width:360px}
 .fsx-chip{max-width:100%;white-space:normal}
+/* Gás e café: código por baixo do nome e outros artigos fechados (15/12/2026) */
+.gcf-cod{display:block;font-size:12px;color:#64748B}
+.gcf-outros summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--laranja,#1A63E8);font-weight:600}
