@@ -942,3 +942,6 @@ label.obr.obrOk input{background:var(--okb)!important;border:2px solid var(--ok)
 .msbat-ov{position:fixed;inset:0;z-index:10000;background:rgba(11,18,32,.72);display:grid;place-items:center;padding:24px}
 .msbat-cx{background:#fff;border-radius:18px;padding:22px;max-width:360px;display:grid;gap:8px;text-align:center;font-size:16px;color:#0F172A}
 .msbat-cx b{font-size:19px}.msbat-cx span{color:#475569}
+/* botão «voltar» no iPhone e iPad (15/12/2026, app/voltar.js) */
+#bVolta{min-width:44px;min-height:44px;border:0;border-radius:12px;background:transparent;color:inherit;font-size:34px;line-height:1;padding:0 6px;cursor:pointer}
+#bVolta[hidden]{display:none}

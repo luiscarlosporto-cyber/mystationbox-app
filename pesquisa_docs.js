@@ -162,6 +162,6 @@ function pdocLink() {
   var h = location.hash || "", m = /[#&]doc=([^&]+)/.exec(h); if (!m || !ADMIN) return false;
   var e = /[#&]est=([a-z]+)/.exec(h);
   PDOC.link = {n: decodeURIComponent(m[1]), est: e ? e[1] : ""};
-  try { history.replaceState(null, "", location.pathname + location.search); } catch (x) { /* fica o # na barra, sem mal */ }
+  try { history.replaceState(history.state, "", location.pathname + location.search); } catch (x) { /* fica o # na barra, sem mal */ }
   ir("doc"); return true;
 }

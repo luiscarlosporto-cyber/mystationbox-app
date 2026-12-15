@@ -347,7 +347,7 @@ async function ptoLembretesTeste() {
     var n = 0, t = setInterval(function () {
       if (!window.APP_ARRANCOU || !window.msbIr) { if (++n > 60) clearInterval(t); return; }
       clearInterval(t);
-      try { history.replaceState(null, "", location.pathname); } catch (x) { /* fica o endereço como está */ }
+      try { history.replaceState(history.state, "", location.pathname); } catch (x) { /* fica o endereço como está */ }
       if (est && est !== EST && (ESTS || []).some(function (x) { return x.id === est; })) { var s = $("#selEst"); PAGINA = "pto"; s.value = est; s.onchange(); return; }
       msbIr("pto"); if (window.MSB_NAV && MSB_NAV.abrirPagina) MSB_NAV.abrirPagina("pto");
     }, 500);

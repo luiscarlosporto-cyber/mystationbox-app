@@ -84,6 +84,7 @@ function montarMenu() {
 function marcar(pg) {
   PAGINA = pg; var a = areaDe(pg) || AREAS[0];
   MSB_NAV.marcar(pg, a);
+  if (window.voltarRegistar) voltarRegistar(pg);   // botão «voltar» do telemóvel (15/12/2026): app/voltar.js
 }
 /* ir para uma página (também chamado pelo módulo de stock, ex.: depois de criar uma encomenda) */
 function ir(pg) {

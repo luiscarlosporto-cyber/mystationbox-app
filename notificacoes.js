@@ -150,35 +150,35 @@ async function notifAbrirLink(url, est) {
   if (/^#(ponto|ptg|sug|fdm)\b/.test(hs) || nAv) await notifIrEst(est || (nAv && nAv.estacao));
   if (/^#isp\b/.test(hs) && window.ir) {   // afixação do ISP (13/12/2026): administrador → Combustível → Afixação ISP; colaborador → Início
     await notifIrEst(est);
-    try { if (/#isp/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    try { if (/#isp/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
     ir(ADMIN ? "isp" : "col");
     return true;
   }
   if (/^#tagstock=/.test(hs) && window.ir) {   // stock de máquinas antes da visita (12/12/2026): colaborador → Início; administrador → Agenda
     await notifIrEst(est);
-    try { if (/#tagstock/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    try { if (/#tagstock/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
     ir(ADMIN ? "tag" : "col");
     if (ADMIN) setTimeout(function () { var s = document.getElementById("tagStockSec"); if (s) s.scrollIntoView({behavior: "smooth"}); }, 900);
     return true;
   }
   if (/^#fs-ext/.test(hs) && window.ir) {   // extintores (28/11/2026): ecrã Segurança, para todos
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
     if (est) await notifIrEst(est);
     ir(ADMIN ? "sga" : "seg"); return true;
   }
   if (/^#fs/.test(hs) && window.ir) {   // Formação & Segurança (28/11/2026): colaborador → Formação; administrador → gestão
-    try { if (/#fs/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    try { if (/#fs/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
     if (est) await notifIrEst(est);
     ir(ADMIN ? "fsa" : "fsc"); return true;
   }
   if (/^#(ponto|ptg|sug|fdm|far)\b/.test(hs) && window.ir) {   // Ponto: colaborador → Ponto, administrador → Gestão de Picagens; listas em falta → Compras; fardamento
-    try { if (/#(ponto|ptg|sug|fdm|far)/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    try { if (/#(ponto|ptg|sug|fdm|far)/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
     ir(/^#ptg/.test(hs) ? "ptg" : /^#sug/.test(hs) ? "sug" : /^#fdm/.test(hs) ? "fdm" : /^#far/.test(hs) ? "far" : "pto"); return true;
   }
   if (!url || !window.AVARIAS) return false;
   var n = AVARIAS.lerNumero(String(url).replace(/^[^#]*/, ""));
   if (!n) return false;
-  try { if (/avaria=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+  try { if (/avaria=/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
   if (window.avAbrirNumero) avAbrirNumero(n.estacao, n.numero, n.ano);
   return true;
 }
