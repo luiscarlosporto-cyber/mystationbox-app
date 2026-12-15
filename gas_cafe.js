@@ -114,41 +114,58 @@ async function gcEnviar() {
   gcDesenhar();
 }
 
-/* ---------- Funcionário: «Chegou gás» e «As minhas contagens» ---------- */
+/* ---------- Funcionário: cartão «Gás e café» no Início, página própria e «Chegou gás» ---------- */
+/* 15/12/2026, dono: «mais perceptível e uma janela própria». O cartão mostra se o início e o fim do turno de hoje já foram contados
+   e abre a página «Gás e café» (Início › Gás e café, vista gcm), onde se veem as contagens de 7 dias e se corrigem as de hoje e ontem. */
+var GC_ICO = "<svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 12c2-2.96 0-7-1-8 0 3.04-1.77 4.74-3 6-1.22 1.27-2 3.26-2 5a6 6 0 1 0 12 0c0-1.53-1.06-3.94-2-5-1.79 3-2.79 3-4 2z'/></svg>";
+function gcCartaoHtml() { return "<div id='gcCartao'></div>"; }
 function gcBotao() {
-  return "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px'>" +
-    "<button class='btn' id='gcReporBtn' style='min-height:56px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px'>🚚 Chegou gás</button>" +
-    "<button class='btn' id='gcMinhasBtn' style='min-height:56px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px'>🔥☕ As minhas contagens</button></div>";
+  return "<button class='btn' id='gcReporBtn' style='min-height:56px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px'>Chegou gás</button>";
 }
 function gcLigar(box, est) {
   var b = box.querySelector("#gcReporBtn"); if (b) b.onclick = function () { gcRepor(est || EST); };
-  var m = box.querySelector("#gcMinhasBtn"); if (m) m.onclick = function () { gcMinhas(est || EST); };
+  var c = box.querySelector("#gcCartao"); if (c) gcCartao(c, est || EST);
 }
-/* ver e corrigir as próprias contagens a qualquer momento (15/12/2026, dono: «o funcionário deverá poder entrar ver e editar em qualquer
-   momento», «fica é um registo da alteração»): msb_gc_minhas (últimos 7 dias) e msb_gc_corrigir (hoje e ontem; cada correção fica em
-   msb_gc_alteracoes com quem, quando, antes, depois e motivo, e a contagem mostra «corrigida»). */
-async function gcMinhas(est) {
-  if (GC.aberto || document.getElementById("gcMinhasOv")) return;
+async function gcCartao(box, est) {
   var r = await sb.rpc("msb_gc_minhas", {p_estacao: est});
-  if (r.error) { status(false, "⚠ " + falhou(r.error)); return; }
+  if (r.error || !box.isConnected) return;
+  var hoje = new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Lisbon"}), cor = gcCor(est);
+  var H = (r.data.contagens || []).filter(function (c) { return c.dia === hoje; });
+  var E = H.find(function (c) { return c.momento === "entrada"; }), S = H.find(function (c) { return c.momento === "saida"; });
+  var turno = (E || S) ? gcTurnoTxt((E || S).turno) + " · " : "";
+  var caixa = function (tit, c) {
+    return "<div style='border-radius:10px;padding:10px;background:" + (c ? "#E7F6EC" : "#FFF4DB") + ";color:" + (c ? "#166534" : "#8A5A00") + "'><div style='font-size:13px'>" + tit + "</div>" +
+      "<b style='font-size:15px'>" + (c ? "✔ Contado às " + esc(c.hora) : "Por contar") + "</b></div>"; };
+  box.innerHTML = "<section class='card' style='margin:0;padding:16px;border:2px solid " + cor + ";display:grid;gap:12px'>" +
+    "<div style='display:flex;align-items:center;gap:12px'><span style='width:44px;height:44px;border-radius:12px;background:" + cor + "1A;color:" + cor + ";display:flex;align-items:center;justify-content:center'>" + GC_ICO + "</span>" +
+    "<div><b style='font-size:18px'>Gás e café</b><div class='mut f13'>" + turno + esc(dmy(hoje)) + "</div></div></div>" +
+    "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'>" + caixa("Início do turno", E) + caixa("Fim do turno", S) + "</div>" +
+    "<button class='btn' id='gcAbrir' style='min-height:52px;font-size:16px;font-weight:600;background:" + cor + ";color:#fff;border:0'>Abrir gás e café</button></section>";
+  box.querySelector("#gcAbrir").onclick = function () { ir("gcm"); };
+}
+function carregarGcm() { var b = document.getElementById("gcmCorpo"); if (b) gcPagina(b, EST); }
+/* ver e corrigir as próprias contagens (dono: «o funcionário deverá poder entrar ver e editar em qualquer momento», «fica é um registo
+   da alteração»): msb_gc_minhas (últimos 7 dias) e msb_gc_corrigir (hoje e ontem; cada correção fica em msb_gc_alteracoes com quem,
+   quando, antes, depois e motivo, e a contagem mostra «corrigida»). */
+async function gcPagina(box, est) {
+  box.innerHTML = "<p class='mut'>A carregar…</p>";
+  var r = await sb.rpc("msb_gc_minhas", {p_estacao: est});
+  if (r.error) { box.innerHTML = "<div class='card'>⚠ " + esc(falhou(r.error)) + "</div>"; return; }
   gcCss();
-  var D = r.data, ed = null, val = {}, num = {}, erro = "", aGravar = false;
-  var ov = document.createElement("div"); ov.className = "gc-ov"; ov.id = "gcMinhasOv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "As minhas contagens");
-  document.body.appendChild(ov); document.documentElement.style.overflow = "hidden";
-  var fechar = function () { ov.remove(); document.documentElement.style.overflow = ""; };
+  var D = r.data, ed = null, val = {}, num = {}, erro = "", aGravar = false, cor = gcCor(est), ov = box;
   var nomeG = function (cod) { var g = D.garrafas.find(function (x) { return x.cod === cod; }); return g ? g.nome : cod; };
   var nomeN = function (id) { var m = D.numeradores.find(function (x) { return x.id === id; }); return m ? (D.numeradores.length > 1 ? "Numerador " + m.nome : m.nome) : id; };
   var desenhar = function () {
     if (ed) {
-      ov.innerHTML = "<div class='gc-cx'><div class='gc-cab'><span class='gc-chip' style='background:" + gcCor(est) + "'>" + esc(gcNomeEst(est)) + "</span>" +
+      ov.innerHTML = "<div class='gc-cx' style='max-width:640px'><div class='gc-cab'><h2 class='m0'>Corrigir a contagem</h2>" +
         "<button class='gc-b gc-sec' id='gcmVoltar' style='min-height:44px;padding:0 14px'>‹ Voltar</button></div>" +
-        "<h2>Corrigir a contagem</h2><p class='m0'>" + esc(dmy(ed.dia)) + " · " + gcTurnoTxt(ed.turno) + " · " + (ed.momento === "entrada" ? "início" : "fim") + " do turno (" + esc(ed.hora) + "). A correção fica registada com o seu nome e a hora.</p>" +
+        "<p class='m0'>" + esc(dmy(ed.dia)) + " · " + gcTurnoTxt(ed.turno) + " · " + (ed.momento === "entrada" ? "início" : "fim") + " do turno (" + esc(ed.hora) + "). A correção fica registada com o seu nome e a hora.</p>" +
         "<div class='gc-bloco'><h3>Garrafas cheias</h3>" + D.garrafas.map(function (g) { return gcLinhaGarrafa(g, val[g.cod], "gcmG"); }).join("") + "</div>" +
         "<div class='gc-bloco'><h3>Moinho do café</h3>" + D.numeradores.map(function (m) {
           return "<label class='gc-lin'><span>" + esc(nomeN(m.id)) + "</span><input class='gc-num' data-gcm-num='" + esc(m.id) + "' inputmode='numeric' autocomplete='off' value='" + esc(num[m.id] == null ? "" : num[m.id]) + "'></label>"; }).join("") + "</div>" +
         "<label class='gc-bloco' style='gap:6px'><h3>Porquê? (opcional)</h3><input id='gcmMotivo' maxlength='300' placeholder='Ex.: contei mal o butano' style='min-height:44px;border:1.5px solid #D5DCE8;border-radius:12px;padding:0 12px;font-size:16px;font-family:inherit'></label>" +
         (erro ? "<div class='gc-err' role='alert'>✖ " + esc(erro) + "</div>" : "") +
-        "<button class='gc-b' id='gcmGravar' style='background:" + gcCor(est) + "'" + (aGravar ? " disabled" : "") + ">" + (aGravar ? "A gravar…" : "Gravar a correção") + "</button></div>";
+        "<button class='gc-b' id='gcmGravar' style='background:" + cor + "'" + (aGravar ? " disabled" : "") + ">" + (aGravar ? "A gravar…" : "Gravar a correção") + "</button></div>";
       gcLigarStp(ov, val);
       ov.querySelectorAll("[data-gcm-num]").forEach(function (i) { i.oninput = function () { num[i.dataset.gcmNum] = i.value; }; });
       ov.querySelector("#gcmVoltar").onclick = function () { ed = null; erro = ""; desenhar(); };
@@ -166,22 +183,20 @@ async function gcMinhas(est) {
       };
       return;
     }
-    ov.innerHTML = "<div class='gc-cx'><div class='gc-cab'><span class='gc-chip' style='background:" + gcCor(est) + "'>" + esc(gcNomeEst(est)) + "</span>" +
-      "<button class='gc-b gc-sec' id='gcmFechar' style='min-height:44px;padding:0 14px'>Fechar</button></div>" +
-      "<h2>As minhas contagens</h2><p class='m0'>Últimos 7 dias. Pode corrigir as de hoje e de ontem; cada correção fica registada.</p>" +
+    ov.innerHTML = "<div class='gc-cx' style='max-width:640px'><div class='gc-cab'><h2 class='m0'>Gás e café</h2><span class='gc-chip' style='background:" + cor + "'>" + esc(gcNomeEst(est)) + "</span></div>" +
+      "<p class='m0'>As suas contagens dos últimos 7 dias. Pode corrigir as de hoje e de ontem; cada correção fica registada.</p>" +
       (D.contagens.length ? D.contagens.map(function (c) {
         return "<div class='gc-bloco'><div class='gc-cab'><b>" + esc(dmy(c.dia)) + " · " + gcTurnoTxt(c.turno) + " · " + (c.momento === "entrada" ? "início" : "fim") + " · " + esc(c.hora) + "</b>" +
           (c.alteracoes ? "<span class='gcf-tag gcf-av'>✏️ corrigida" + (c.alteracoes > 1 ? " " + c.alteracoes + "×" : "") + "</span>" : "") + "</div>" +
           "<div class='mut' style='font-size:15px;line-height:1.5'>" + Object.keys(c.garrafas || {}).map(function (k) { return esc(nomeG(k)) + ": <b>" + c.garrafas[k] + "</b>"; }).join(" · ") +
           "<br>" + Object.keys(c.numeradores || {}).map(function (k) { return esc(nomeN(k)) + ": <b>" + gcQ(c.numeradores[k]) + "</b>"; }).join(" · ") + "</div>" +
-          (c.pode ? "<button class='gc-b gc-sec' data-gcm-ed='" + c.id + "' style='min-height:48px'>✏️ Corrigir</button>" : "") + "</div>";
+          (c.pode ? "<button class='gc-b gc-sec' data-gcm-ed='" + c.id + "' style='min-height:48px'>✏️ Corrigir</button>" : "<div class='mut f13'>Só para ver</div>") + "</div>";
       }).join("") : "<div class='gc-bloco'><p class='m0'>Ainda não fez contagens nos últimos 7 dias.</p></div>") + "</div>";
-    ov.querySelector("#gcmFechar").onclick = fechar;
     ov.querySelectorAll("[data-gcm-ed]").forEach(function (b) { b.onclick = function () {
       ed = D.contagens.find(function (x) { return x.id === +b.dataset.gcmEd; }); val = {}; num = {}; erro = "";
       Object.keys(ed.garrafas || {}).forEach(function (k) { val[k] = String(ed.garrafas[k]); });
       Object.keys(ed.numeradores || {}).forEach(function (k) { num[k] = String(ed.numeradores[k]); });
-      desenhar(); ov.scrollTop = 0;
+      desenhar(); window.scrollTo(0, 0);
     }; });
   };
   desenhar();

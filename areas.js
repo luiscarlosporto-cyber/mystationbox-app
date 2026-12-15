@@ -4,7 +4,7 @@
  * escolhe-se o separador e mostram-se só os cartões dessa página. Nada foi apagado: tudo mudou de sítio. */
 "use strict";
 var AREAS = [
-  {id: "col", n: "Início", func: 1, p: [["col", "Início"], ["rcm", "Comunicações Repsol"], ["fsc", "Formação"], ["seg", "Segurança"], ["per", "Perfil"], ["far", "Fardamento"]]},   // Área do Colaborador (26/11/2026, «sim» do dono): só contas de colaborador (func), app/colaborador.js
+  {id: "col", n: "Início", func: 1, p: [["col", "Início"], ["gcm", "Gás e café"], ["rcm", "Comunicações Repsol"], ["fsc", "Formação"], ["seg", "Segurança"], ["per", "Perfil"], ["far", "Fardamento"]]},   // Área do Colaborador (26/11/2026, «sim» do dono): só contas de colaborador (func), app/colaborador.js
   // reorganização de 10/11/2026 (dono, «avança com tudo»): campo b = bloco do menu (Dia a dia · Controlo · Gestão). Terceiro campo de cada página: g = subgrupo, adm = só administrador.
   {id: "ini", n: "Painel", b: "Dia a dia", adm: 1, p: [["ini", "Painel de Gestão"], ["avi", "OCTAN AI"]]},
   {id: "cx", n: "Caixa", adm: 1, p: [["reg", "Registo diário"], ["his", "Alterações do dia"], ["sai", "Saídas de caixa"], ["cdv", "Clientes a dever", {g: "Dívidas"}], ["div", "Acordos de dívida", {g: "Dívidas"}], ["mes", "Mês dia a dia", {g: "Mês"}], ["fun", "Vendas por colaborador", {g: "Mês"}], ["fcx", "Falhas de caixa", {g: "Mês"}]]},   // 12/12/2026 («siga» do dono): 8 → 6 entradas; Histórico e Falhas viraram separadores (MENU.grupos)   // «Mês dia a dia» e «Por colaborador» vieram de Resultados e «Acordos de dívida» de Equipa (auditoria de 28/11/2026, «siga» do dono)   // «Clientes a dever» 19/11/2026 (só Penafiel): app/caixa_pnf.js
@@ -34,7 +34,7 @@ var NEXP = {
   prod: {tab: "settings", only: ["Gestão de produtos"]},
   cfg: {tab: "settings", only: ["Configuração da base de dados central", "Importante"]}
 };
-var VISTA_DA = {tag: "tag", fcx: "fcx", efn: "efn", avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", fse: "fse", fsx: "fsx", seg: "seg", sga: "seg", red: "red", isp: "isp", gcf: "gcf", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", irp: "irp", rcm: "rcm", rca: "rca", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
+var VISTA_DA = {tag: "tag", fcx: "fcx", efn: "efn", avi: "avi", ini: "ini", reg: "reg", sai: "sai", his: "his", ven: "tab", comh: "tab", mov: "tab", rep: "rep", tms: "tms", mes: "mes", fun: "fun", eq: "ges", luc: "luc", cdm: "cdm", mrg: "mrg", comb: "comb", ense: "ense", va: "va", kms: "kms", pre: "pre", dig: "dig", dsp: "dsp", ban: "ban", liv: "liv", fra: "fra", div: "div", pto: "pto", ptp: "ptp", fnc: "fnc", lcf: "lcf", ptg: "ptg", ptf: "ptf", art: "art", fal: "fal", sug: "sug", col: "col", gcm: "gcm", per: "per", far: "far", fdm: "fdm", fsc: "fsc", fsa: "fsa", fse: "fse", fsx: "fsx", seg: "seg", sga: "seg", red: "red", isp: "isp", gcf: "gcf", fad: "fad", cdv: "cdv", avn: "avn", avg: "avg", irp: "irp", rcm: "rcm", rca: "rca", cmp: "cmp", doc: "doc", hor: "hor", forn: "forn", car: "car", fcm: "fcm", rgr: "rgr"};   // cmp, doc, hor, forn e car: vistas criadas por beta/paginas.js
 /* Tudo o que define o menu está neste ficheiro (auditoria de 28/11/2026, «siga» do dono): AREAS (áreas e páginas), VISTA_DA,
    NEXP, GESTOR_PAGINAS e MENU (ícones, páginas com separadores, barras do telemóvel). beta/beta.js e beta/paginas.js só desenham.
    Testes: node app/testes/menu.js (cada página aparece a quem deve e só a quem deve). */
@@ -136,6 +136,7 @@ window.depoisVista = function (v) {
   if (v === "lcf") carregarListasForn();   // Compras → Listas por fornecedor (29/11/2026): app/compras_listas.js   // Compras → Lista de fornecedores (29/11/2026): app/artigos_falta.js   // Painel do Ponto (fase C, 29/11/2026): app/ponto_painel.js
   if (v === "ptg") carregarPtg();
   if (v === "ptf") carregarPtf();
+  if (v === "gcm") carregarGcm();   // Gás e café do colaborador (15/12/2026): app/gas_cafe.js
   if (v === "far") carregarFarda();   // Fardamento (27/11/2026): app/fardas.js
   if (v === "fdm") carregarFdm();
   if (v === "fsc") carregarFsc();   // Formação & Segurança (28/11/2026): app/cursos.js (colaborador) e app/cursos_editor.js (administrador)
@@ -145,7 +146,7 @@ window.depoisVista = function (v) {
   if (v === "seg") carregarSeg();   // Segurança (28/11/2026): extintores, app/extintores.js
   if (v !== "fsc" && window.fscParar) fscParar();
   if (window.fardaObrigatoria) fardaObrigatoria(v);
-  if ($("#avRO")) $("#avRO").hidden = ADMIN || ["avn", "avg", "col", "rcm", "per", "far", "fsc", "seg", "fal", "art", "pto", "hor"].indexOf(v) >= 0;   // nas Avarias, Em falta, Ponto e Área do Colaborador o colaborador também regista ou só consulta o que é seu: o aviso «só consultar» não se aplica
+  if ($("#avRO")) $("#avRO").hidden = ADMIN || ["avn", "avg", "col", "gcm", "rcm", "per", "far", "fsc", "seg", "fal", "art", "pto", "hor"].indexOf(v) >= 0;   // nas Avarias, Em falta, Ponto e Área do Colaborador o colaborador também regista ou só consulta o que é seu: o aviso «só consultar» não se aplica
   if (v === "avn") carregarAvNova();
   if (v === "avg") carregarAvGestao();
   if (v === "irp") carregarRepsolManut();

@@ -43,7 +43,7 @@ var VOLTAR = {ini: false, ignorar: false, saindo: 0};
     if (gc && window.gcFechar) { gcFechar(); repor(); return; }
     var dl = document.querySelectorAll("dialog[open]");
     if (dl.length) { try { dl[dl.length - 1].close(); } catch (x) { dl[dl.length - 1].remove(); } repor(); return; }
-    var sob = document.querySelector("#bMais, #bPesq, #bNovoM, .fse-fundo, .msbat-ov, #gcMinhasOv");
+    var sob = document.querySelector("#bMais, #bPesq, #bNovoM, .fse-fundo, .msbat-ov");
     if (sob) { sob.remove(); repor(); return; }
     if (document.querySelector(".fsc-ecra")) return;   // fecha-se sozinho (cursos.js)
     // 4) fundo do histórico: confirmar a saída
