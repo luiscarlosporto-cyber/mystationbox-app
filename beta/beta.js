@@ -256,6 +256,7 @@
     var L = ADMIN ? [["Registar turno", "Caixa do dia", function () { ir("reg"); }]] : [];
     if (ADMIN) L.push(
       ["Carregar documentos", "Qualquer ficheiro: turno, Repsol, TMS, vendas, banco", function () { ir("car"); }],
+      ["Consultar preço", "Ler o código de barras: preço nas duas estações", function () { PRC.abrirCam = true; ir("prc"); }],   // 16/12/2026, dono
       ["Atualizar catálogo do CBOS", "Artigos, preços e códigos de barras (exportCatalog)", function () { ir("art"); }],   // 26/11/2026, dono: função importante, mais visível
       ["Fotografar fatura", "M.Cunha e Vendeiro", function () { ir("dig"); $("#bDigFoto").click(); }],
       ["Pedir vendas", "O OCTAN AI lê no CBOS", function () { ir("avi"); esperar(function () { return $("#pvPasta"); }, function (e) { e.scrollIntoView({block: "center"}); e.focus(); }); }]
