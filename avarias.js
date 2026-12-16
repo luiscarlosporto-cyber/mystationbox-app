@@ -340,7 +340,7 @@ function avDesenharFicha(d, a, fotos, urls, hist, resp, adm) {
       return urls[f.caminho] ? "<a href='" + esc(urls[f.caminho]) + "' target='_blank' rel='noopener'><img loading='lazy' src='" + esc(urls[f.caminho]) + "' alt='Fotografia de " + esc(avDataHora(f.criado_em)) + "'></a>" : "<span class='avGalFalta'>📷</span>";
     }).join("") + "</div></div>";
   }
-  var H = {criada: "🆕", comentario: "💬", estado: "🔁", prioridade: "⚑", atribuida: "👤", foto: "📷", concluida: "✅", reaberta: "↩️"};
+  var H = {criada: "🆕", comentario: "💬", estado: "🔁", prioridade: "⚑", atribuida: "👤", foto: "📷", concluida: "✅", reaberta: "↩️", editada: "✏️"};
   function linhaHist(h) {
     var o = "";
     if (h.tipo === "criada") o = "Comunicou a avaria" + (h.depois ? " · prioridade " + (AVARIAS.prioridade(h.depois) || {}).txt : "");
@@ -350,6 +350,7 @@ function avDesenharFicha(d, a, fotos, urls, hist, resp, adm) {
     else if (h.tipo === "foto") o = esc(h.texto);
     else if (h.tipo === "concluida") o = "<b>Concluiu</b> a avaria";
     else if (h.tipo === "reaberta") o = "<b>Reabriu</b> a avaria";
+    else if (h.tipo === "editada") o = "Editou «" + esc(h.texto) + "»: " + esc(h.antes || "—") + " → <b>" + esc(h.depois || "—") + "</b>";
     else o = "Comentou";
     var txt = h.texto && ["comentario", "concluida", "reaberta", "estado"].indexOf(h.tipo) >= 0 ? "<p>" + esc(h.texto) + "</p>" : (h.tipo === "criada" && h.texto ? "<p>" + esc(h.texto) + "</p>" : "");
     return "<li class='h-" + h.tipo + "'><i>" + (H[h.tipo] || "•") + "</i><div><span><b>" + esc(h.por_nome) + "</b> · " + o + "</span><small>" + esc(avDataHora(h.em)) + "</small>" + txt + "</div></li>";
@@ -384,7 +385,7 @@ function avDesenharFicha(d, a, fotos, urls, hist, resp, adm) {
   if (AVARIAS.pode("reabrir", q)) acoes += "<div class='avSec'><h4>Reabrir</h4><div class='avLinha'><input id='avfMotivo' maxlength='300' placeholder='Motivo (obrigatório)'><button class='btn' id='avfReabrir'>↩️ Reabrir</button></div></div>";
   var fase = a.estado === "aberta" ? "abertura" : "resolucao";
   d.innerHTML = "<div class='avDlg-cab'><b>" + esc(avNum(a)) + " · " + esc(avEst(a.estacao)) + "</b><button class='np-x' aria-label='Fechar'>✕</button></div>" +
-    "<div class='avDlg-corpo'><div class='avFichaTopo p-" + a.prioridade + "'><h2>" + esc(a.titulo) + "</h2><div class='avLinha'>" + avPri(a.prioridade) + avEstado(a.estado) + "</div></div>" + avPassos(a) +
+    "<div class='avDlg-corpo'><div class='avFichaTopo p-" + a.prioridade + "'><h2>" + esc(a.titulo) + "</h2><div class='avLinha'>" + avPri(a.prioridade) + avEstado(a.estado) + "</div>" + (q.admin && a.estado !== "concluida" ? "<button class='lk' id='avfEditar'>✏️ Editar a avaria</button>" : "") + "</div>" + avPassos(a) +
     "<dl class='avDados'><dt>Comunicada</dt><dd>" + esc(avDataHora(a.criado_em)) + " · " + esc(a.criado_nome) + "</dd>" +
     (cat ? "<dt>Categoria</dt><dd>" + esc(cat.nome) + "</dd>" : "") + (eq ? "<dt>Equipamento</dt><dd>" + esc(eq) + "</dd>" : "") +
     (pr ? "<dt>Prestador</dt><dd>" + esc(pr.nome) + (a.aguarda_peca ? " · à espera de peça" : "") + "</dd>" : "") +
@@ -471,6 +472,7 @@ function avDesenharFicha(d, a, fotos, urls, hist, resp, adm) {
     en.click();
   }
   var em = d.querySelector("#avfEmail"); if (em) em.onclick = function () { avEscreverEmail(a, P, fotos, urls, eq); };
+  var ed = d.querySelector("#avfEditar"); if (ed) ed.onclick = function () { avEditarQuadro(a, eq, function () { AV.lista = []; avAbrirFicha(a.id); }); };
   d.querySelector("#avfComBtn").onclick = function () { var t = d.querySelector("#avfCom").value.trim(); if (!t) return; fazer("msb_avaria_comentar", {p_id: a.id, p_texto: t}, this); };
   d.querySelector("#avfFoto").onchange = async function () {
     var L = Array.prototype.slice.call(this.files || []), out = d.querySelector("#avfFotoMsg"), erros = []; this.value = "";
@@ -502,8 +504,7 @@ function avEscreverEmail(a, P, fotos, urls, eq, enc) {
     "<label class='avCampo'>" + (p.cc_email ? "Outro Cc" : "Cc") + " <input id='emCc' type='email' multiple placeholder='opcional'></label>" +
     "<label class='avCampo'>Assunto <input id='emAss' maxlength='200' value='" + esc(AVARIAS.preencherModelo(M.assunto, a, ex)) + "'></label>" +
     /* 15/12/2026, pedido do dono: ver logo o que o funcionário escreveu e o email final, sem ter de adivinhar o {quadro} */
-    "<div class='avSec'><h4>O que foi reportado</h4><p><b>" + esc(a.titulo || "") + "</b></p>" + (a.descricao ? "<p>" + esc(a.descricao).replace(/\n/g, "<br>") + "</p>" : "<p class='mut'>Sem descrição escrita.</p>") +
-    "<p class='mut'>Vai no email dentro do quadro da avaria, no sítio onde está {quadro}.</p></div>" +
+    "<div class='avSec' id='emRep'>" + avEmailReportado(a, eq) + "</div>" +
     "<label class='avCampo'>Texto <textarea id='emCorpo' rows='9' maxlength='6000'>" + esc(AVARIAS.preencherModelo(M.corpo, a, ex)) + "</textarea></label>" +
     "<div class='avSec'><h4>Como o email vai sair</h4><p class='mut'>Muda sozinho enquanto escreve.</p><div id='emVivo'></div></div>" +
     (fotos.length ? "<div class='avSec'><h4>Fotografias em anexo</h4><div class='avGal'>" + fotos.map(function (f) {
@@ -521,6 +522,18 @@ function avEscreverEmail(a, P, fotos, urls, eq, enc) {
     dl.querySelector("#emVivo").innerHTML = avEmailPrevia(a, eq, dl.querySelectorAll(".emFoto input:checked").length, de, dl.querySelector("#emPara").value.trim(), ccFinal(), dl.querySelector("#emAss").value.trim(), dl.querySelector("#emCorpo").value);
   };
   p1.addEventListener("input", vivo); p1.addEventListener("change", vivo); vivo();
+  /* 16/12/2026, dono: «Preciso editar informação dentro do quadro»: corrige a própria avaria (fica no histórico) e o email acompanha */
+  var ligarEd = function () { dl.querySelector("#emEdQ").onclick = function () {
+    var assAnt = AVARIAS.preencherModelo(M.assunto, a, ex), corAnt = AVARIAS.preencherModelo(M.corpo, a, ex);
+    avEditarQuadro(a, eq, function (n) {
+      Object.assign(a, {titulo: n.titulo, descricao: n.descricao, prioridade: n.prioridade}); eq = n.equipamento; ex.equipamento = eq || "";
+      var as = dl.querySelector("#emAss"), co = dl.querySelector("#emCorpo");
+      if (as.value === assAnt) as.value = AVARIAS.preencherModelo(M.assunto, a, ex);
+      if (co.value === corAnt) co.value = AVARIAS.preencherModelo(M.corpo, a, ex);
+      dl.querySelector("#emRep").innerHTML = avEmailReportado(a, eq); ligarEd(); vivo();
+    });
+  }; };
+  ligarEd();
   dl.querySelector("#emRever").onclick = function () {
     var para = dl.querySelector("#emPara").value.trim();
     if (!para) { msbErro("Escreva o email do prestador."); return; }
@@ -545,6 +558,35 @@ function avEscreverEmail(a, P, fotos, urls, eq, enc) {
   dl.showModal();
 }
 
+function avEmailReportado(a, eq) {
+  return "<h4>O que vai no quadro</h4><p><b>" + esc(a.titulo || "") + "</b></p>" + (a.descricao ? "<p>" + esc(a.descricao).replace(/\n/g, "<br>") + "</p>" : "<p class='mut'>Sem descrição escrita.</p>") +
+    (eq ? "<p class='mut'>Equipamento: " + esc(eq) + "</p>" : "") +
+    "<button class='btn' id='emEdQ' type='button'>✏️ Editar o quadro</button><p class='mut'>Corrige a avaria (fica no histórico, com o que estava antes). Vai no email no sítio onde está {quadro}.</p>";
+}
+/* editar o que aconteceu, a descrição, o equipamento e a prioridade (só administrador; msb_avaria_editar regista antes → depois) */
+function avEditarQuadro(a, eq, depois) {
+  var dl = document.createElement("dialog"); dl.className = "avDlg"; document.body.appendChild(dl);
+  dl.innerHTML = "<div class='avDlg-cab'><b>Editar a avaria · " + esc(avNum(a)) + "</b><button class='np-x' aria-label='Fechar'>✕</button></div><div class='avDlg-corpo'>" +
+    "<label class='avCampo'>O que aconteceu <input id='eqTit' maxlength='120' value='" + esc(a.titulo || "") + "'></label>" +
+    "<label class='avCampo'>Descrição <textarea id='eqDesc' rows='4' maxlength='4000'>" + esc(a.descricao || "") + "</textarea></label>" +
+    "<label class='avCampo'>Equipamento <input id='eqEq' maxlength='120' list='eqEqL' value='" + esc(eq || "") + "'><datalist id='eqEqL'>" + (AV.equip[a.estacao] || []).map(function (x) { return "<option value='" + esc(x.nome) + "'>"; }).join("") + "</datalist></label>" +
+    "<label class='avCampo'>Prioridade <select id='eqPri'>" + AVARIAS.PRIORIDADES.map(function (p) { return "<option value='" + p.id + "'" + (p.id === a.prioridade ? " selected" : "") + ">" + esc(p.txt) + "</option>"; }).join("") + "</select></label>" +
+    "<p class='mut m0'>O que estava antes fica no histórico da avaria.</p>" +
+    "<div class='avLinha'><button class='btn' id='eqCanc'>Cancelar</button><button class='btn p' id='eqGrav'>Gravar</button></div><p class='avMsg' id='eqMsg' role='status'></p></div>";
+  var fechar = function () { try { dl.close(); } catch (e) { /* já fechada */ } dl.remove(); };
+  dl.querySelector(".np-x").onclick = fechar; dl.querySelector("#eqCanc").onclick = fechar;
+  dl.querySelector("#eqGrav").onclick = async function () {
+    var b = this, m = dl.querySelector("#eqMsg"), n = {titulo: dl.querySelector("#eqTit").value.trim(), descricao: dl.querySelector("#eqDesc").value.trim(),
+      equipamento: dl.querySelector("#eqEq").value.trim(), prioridade: dl.querySelector("#eqPri").value};
+    if (n.titulo.length < 3) { m.textContent = "Escreva o que aconteceu (pelo menos 3 letras)."; m.className = "avMsg bad"; return; }
+    b.disabled = true;
+    var r = await sb.rpc("msb_avaria_editar", {p_id: a.id, p_titulo: n.titulo, p_descricao: n.descricao, p_equipamento: n.equipamento, p_prioridade: n.prioridade});
+    b.disabled = false;
+    if (r.error) { m.textContent = "⚠ " + falhouAv(r.error); m.className = "avMsg bad"; return; }
+    fechar(); status(true, "✔ Avaria " + avNum(a) + " corrigida."); depois(n);
+  };
+  dl.showModal();
+}
 /* Pré-visualização do email: o mesmo desenho que a função msb-avarias-email monta no servidor (o quadro vem sempre da base de dados) */
 function avEmailPrevia(a, eq, nF, de, para, cc, ass, texto) {
   var PRI = {baixa: ["Baixa", "#6b7280"], media: ["Média", "#A16207"], alta: ["Alta", "#C2410C"], critica: ["Crítica", "#B91C1C"]}, pr = PRI[a.prioridade] || [a.prioridade || "", "#374151"];
