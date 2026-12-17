@@ -154,7 +154,7 @@ window.depoisVista = function (v) {
   if (v === "rca") carregarRca();
   if (window.camParar) camParar();   // Artigos e Artigos em falta (25/11/2026): a câmara desliga-se ao mudar de página
   if (v === "art") carregarArtigos();
-  if (v === "prc") carregarPrecos();   // Preços do catálogo, só administrador (16/12/2026): app/precos.js
+  if (v === "prc") carregarPrecosCat();   // Preços do catálogo, só administrador (16/12/2026): app/precos_catalogo.js
   if (v === "fal") carregarArtigosFalta();
   if (v === "col") carregarColab();
   if (v === "per") carregarPerfil();
