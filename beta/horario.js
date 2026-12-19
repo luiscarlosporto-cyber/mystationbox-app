@@ -72,7 +72,7 @@
     if (X.ADM) h += linhaAdm(t);
     return h + "</tbody></table></div>";
   }
-  function opRegras() { return {y: +X.M.slice(0, 4), m: +X.M.slice(5), fer: X.fer, mt: X.mt, semMT: X.semMT}; }
+  function opRegras() { return {y: +X.M.slice(0, 4), m: +X.M.slice(5), fer: X.fer, mt: X.mt, semMT: X.semMT, duasFolgas: DUAS_FOLGAS[EST]}; }
   function mapaExtras() {   // só para o administrador: sem os dias especiais a conta sairia errada. Quem segue outra pessoa leva as mesmas marcas
     var M = {}; if (!ADMIN) return M;
     var E = HOR.extras(linhas(), opRegras());
@@ -84,7 +84,7 @@
   /* Quem trabalha nas duas estações (dono, 19/12/2026: «uma linha Carlos Penafiel, Carlos Santo Tirso»): o administrador vê por baixo
      a linha da outra estação, só para ver; turno nas duas no mesmo dia é conflito (vermelho, erro e não se aprova). Os colaboradores
      nunca a veem: só se lê para o administrador (X.OG). */
-  var TRAB = {M: 1, T: 1, MT: 1}, SALDO_DESDE = "2026-12";
+  var TRAB = {M: 1, T: 1, MT: 1}, SALDO_DESDE = "2026-12", DUAS_FOLGAS = {sto: true};   // nunca 3 folgas seguidas: só em Santo Tirso (dono, 19/12/2026)
   function conflitos() {
     var L = []; if (!X || !X.OG) return L;
     Object.keys(X.OG).forEach(function (id) { var o = X.OG[id], g = X.G[id] || {};
@@ -112,13 +112,13 @@
   /* As regras escritas, cada uma com ✅ ⚠️ ❌ (dono, 19/11/2026: o administrador pode quebrá-las; a app avisa os erros críticos) */
   var REGRAS = [["Todos os dias uma pessoa de manhã e uma de tarde", /sem manhã|sem tarde/], ["Nunca tarde → manhã no dia seguinte", /T→M/], ["Máximo 5 dias seguidos", /dias seguidos/], ["MT só onde existe", /MT não existe/],
     ["Só uma pessoa de tarde", /mais de uma pessoa de tarde/], ["Fins de semana: sábado = domingo e a rodar (manhã → tarde → folga): um de folga a cada 3", /sábado|fim de semana/], ["Um MT por semana, nunca em feriado", /MT \(devia|MT em feriado/],
-    ["Tantas manhãs como tardes; o que não der compensa-se no mês seguinte", /manhãs e \d+ tardes/], ["Depois da folga começa de manhã e só depois passa às tardes", /começa de tarde/]];
+    ["Tantas manhãs como tardes; o que não der compensa-se no mês seguinte", /manhãs e \d+ tardes/], ["Depois da folga começa de manhã e só depois passa às tardes", /começa de tarde/], ["Folgas aos pares sempre que possível; nunca 3 seguidas", /folgas seguidas|folga solta/]];
   function regras() {
     var r = verif(); X.R = r;
     var linha = function (ic, t, L) { return "<tr><td style='width:28px'>" + ic + "</td><td class='l' style='position:static;box-shadow:none;font-weight:500'>" + esc(t) + "</td><td class='l mut' style='position:static;box-shadow:none;font-weight:400'>" + esc(L.slice(0, 3).join(" · ") + (L.length > 3 ? " · e mais " + (L.length - 3) : "")) + "</td></tr>"; };
     var h = "<div class='bl'><h3>Regras " + (r.erros.length ? "<span class='tag t-er'>" + r.erros.length + " erro(s) crítico(s)</span>" : "<span class='tag t-ok'>✔ Sem erros críticos</span>") + "</h3><div class='sc'><table>";
     REGRAS.forEach(function (g, i) {
-      if (i === 3 && X.mt) return; if (i === 6 && !X.mt) return;
+      if (i === 3 && X.mt) return; if (i === 6 && !X.mt) return; if (i === 9 && !DUAS_FOLGAS[EST]) return;
       var E = r.erros.filter(function (e) { return g[1].test(e.msg); }).map(function (e) { return e.msg; }), A = r.avisos.filter(function (e) { return g[1].test(e.msg); }).map(function (e) { return e.msg; });
       h += linha(E.length ? "❌" : A.length ? "⚠️" : "✅", g[0], E.concat(A));
     });
@@ -405,7 +405,7 @@
     if (X.ADM) X.dias.forEach(function (d) { conta(X.ADM[d], d); });   // os turnos do administrador também cobrem o dia
     var sem = X.mt && !X.semMT ? HOR.semanasMT(ano, mes, X.dias.length, X.fer) : [];
     HORG.alvos(P, 2 * X.dias.length + sem.length - fora);
-    return {P: P, op: {y: ano, m: mes, fer: X.fer, mtSemanas: sem, outrosM: oM, outrosT: oT}};
+    return {P: P, op: {y: ano, m: mes, fer: X.fer, mtSemanas: sem, outrosM: oM, outrosT: oT, duasFolgas: DUAS_FOLGAS[EST]}};
   }
   async function projetar(modo) {   // "sugerir" = depois de uma mudança, mexe no mínimo e só mostra; "propor" = refaz o mês e põe no ecrã
     var auto = modo === "sugerir";

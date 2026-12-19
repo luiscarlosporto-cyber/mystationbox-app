@@ -14,7 +14,7 @@
     return Object.keys(S).map(function (k) { return S[k]; }).filter(function (L) { return L.some(function (d) { var w = dt(y, m, d).getUTCDay(); return w > 0 && w < 6 && !fer[iso(dt(y, m, d))]; }); });
   }
   function meta(y, m, n, fer) { var t = 0; for (var d = 1; d <= n; d++) { var w = dt(y, m, d).getUTCDay(); if (w > 0 && w < 6 && !fer[iso(dt(y, m, d))]) t++; } return t; }
-  /* L = [{nome, dias: [códigos do mês], ant: [códigos dos dias anteriores], escala, fdsAnt, saldo: manhãs − tardes dos meses anteriores}] · op = {y, m, fer, mt, semMT} */
+  /* L = [{nome, dias: [códigos do mês], ant: [códigos dos dias anteriores], escala, fdsAnt, saldo: manhãs − tardes dos meses anteriores}] · op = {y, m, fer, mt, semMT, duasFolgas (só Santo Tirso)} */
   /* Lista de emails para o envio: sem repetidos; os que não forem válidos ficam à parte. */
   function emails(L) {
     var ok = [], maus = [];
@@ -50,6 +50,8 @@
         if (run > 5 && i >= off) erro(i - off + 1, p.nome + ": mais de 5 dias seguidos até ao dia " + (i - off + 1));
       }
       if (p.escala !== false) for (var j = off; j < v.length; j++) if (v[j] === "T" && j > 0 && !TRAB[v[j - 1]] && v[j - 1] !== "") aviso(j - off + 1, p.nome + ": começa de tarde depois da folga, dia " + (j - off + 1));
+      if (op.duasFolgas && p.escala !== false) for (var h = 0; h < n; h++) if (p.dias[h] === "FG" && (h === 0 ? !v[off - 1] || TRAB[v[off - 1]] : TRAB[p.dias[h - 1]]) && TRAB[p.dias[h + 1]]) aviso(h + 1, p.nome + ": folga solta no dia " + (h + 1));
+      if (op.duasFolgas && p.escala !== false) for (var g = 0, k3 = 0; g < n; g++) { k3 = p.dias[g] === "FG" ? k3 + 1 : 0; if (k3 === 3) aviso(g + 1, p.nome + ": mais de 2 folgas seguidas até ao dia " + (g + 1)); }
       var nM = p.dias.filter(function (x) { return x === "M"; }).length, nT = p.dias.filter(function (x) { return x === "T"; }).length, sal = nM - nT + (p.saldo || 0);
       if (p.escala !== false && sal) aviso(null, p.nome + ": " + nM + " manhãs e " + nT + " tardes" + (p.saldo ? " (vinha " + (p.saldo > 0 ? "+" : "") + p.saldo + ")" : "") + ": " + Math.abs(sal) + (sal > 0 ? (Math.abs(sal) === 1 ? " manhã" : " manhãs") : (Math.abs(sal) === 1 ? " tarde" : " tardes")) + " a mais, a compensar no mês seguinte");
       if (!op.mt && p.dias.indexOf("MT") >= 0) erro(p.dias.indexOf("MT") + 1, p.nome + ": MT não existe nesta estação");
