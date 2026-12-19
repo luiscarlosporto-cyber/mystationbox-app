@@ -43,7 +43,7 @@ async function carregarColab() {
   var box = $("#colCorpo"); if (!box) return;
   var n = ++COL.pedido;
   if (!box.innerHTML) box.innerHTML = "<div class='mut'>A carregar…</div>";
-  try { var D = await colDados(); if (n !== COL.pedido || D.est !== EST) return; box.innerHTML = colHtml(D); colLigar(box, D); if (window.tstColab) tstColab(); if (window.ispVerificar) ispVerificar(D.est); }
+  try { var D = await colDados(); if (n !== COL.pedido || D.est !== EST) return; box.innerHTML = colHtml(D); colLigar(box, D); if (window.tstColab) tstColab(); if (window.gcVerificar) { gcLigar(box, D.est); gcVerificar(D.est); } if (window.ispVerificar) ispVerificar(D.est); }
   catch (e) { if (n === COL.pedido) box.innerHTML = "<div class='card msgErr p12'>✖ " + esc(falhou(e)) + "</div>" + colAtalhos(); colLigar(box, {}); }
 }
 
@@ -76,7 +76,7 @@ function colHtml(D) {
   var cs = D.cursos || [], prox = cs.filter(function (c) { return c.prazo; }).sort(function (a, b) { return a.prazo < b.prazo ? -1 : 1; })[0], fora = cs.some(function (c) { return c.fora_prazo; });
   var fs = cs.length ? "<button class='card' data-ir='fsc' style='margin:0;padding:14px 16px;text-align:left;font:inherit;cursor:pointer;background:" + (fora ? "#FEE2E2;color:#991B1B;border:1px solid #FCA5A5" : "#EAF1FF;color:#1E3A8A;border:1px solid #BFD3FB") + ";display:grid;gap:2px'>" +
     "<b>🎓 " + (cs.length === 1 ? "Tem 1 formação para fazer" : "Tem " + cs.length + " formações para fazer") + "</b><span>" + esc(fora ? "Há uma fora de prazo. Toque para continuar." : prox ? cs.length === 1 ? cs[0].titulo + " · até " + new Date(prox.prazo + "T12:00:00").toLocaleDateString("pt-PT") : "A próxima até " + new Date(prox.prazo + "T12:00:00").toLocaleDateString("pt-PT") : "Toque para começar.") + "</span></button>" : "";
-  return h1 + oc + fs + "<div id='colTst' class='pilha'></div>" + colAtalhos() +   // stock de máquinas antes da visita do promotor (12/12/2026): app/tab_stock.js
+  return h1 + oc + fs + "<div id='colTst' class='pilha'></div>" + (window.gcCartaoHtml ? gcCartaoHtml() : "") + colAtalhos() +   // «Chegou gás» (14/12/2026): app/gas_cafe.js   // stock de máquinas antes da visita do promotor (12/12/2026): app/tab_stock.js
     "<div class='mut' style='font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin:4px 4px -4px'>Os meus módulos</div>" +
     "<section style='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px'>" +
     colCartao("hor", "#1A63E8", "#EAF1FF", "Horário", amanha ? "Amanhã: " + amanha : "Ver a semana") +
@@ -85,9 +85,10 @@ function colHtml(D) {
     colCartao("avg", "#92400E", "#FEF3C7", "Avarias", aTxt) + "</section>";
 }
 function colAtalhos() {
-  return "<section style='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px'>" +
+  var gas = window.gcBotao ? gcBotao() : "";   // «Chegou gás» como terceiro botão (15/12/2026, opção B do dono): app/gas_cafe.js
+  return "<section style='display:grid;grid-template-columns:repeat(" + (gas ? 3 : 2) + ",minmax(0,1fr));gap:12px'>" +
     "<button class='btn' data-ir='fal' style='min-height:60px;font-size:16px;font-weight:600;background:#0F172A;color:#fff;border:0;display:flex;align-items:center;justify-content:center;gap:10px'>" + colIc("fal", "#fff", 22) + "Falta isto</button>" +
-    "<button class='btn' data-ir='avn' style='min-height:60px;font-size:16px;font-weight:600;background:#C2410C;color:#fff;border:0;display:flex;align-items:center;justify-content:center;gap:10px'>" + colIc("avg", "#fff", 22) + "Avaria</button></section>";
+    "<button class='btn' data-ir='avn' style='min-height:60px;font-size:16px;font-weight:600;background:#C2410C;color:#fff;border:0;display:flex;align-items:center;justify-content:center;gap:10px'>" + colIc("avg", "#fff", 22) + "Avaria</button>" + gas + "</section>";
 }
 function colCartao(pg, cor, fundo, nome, txt) {
   return "<button class='card' data-ir='" + pg + "' style='margin:0;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:grid;gap:4px;min-height:96px;align-content:start'>" +

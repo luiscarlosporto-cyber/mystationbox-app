@@ -204,7 +204,7 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
 .pto-cp{display:grid;gap:3px;font-size:13px;color:var(--mut)}.pto-cp input{font-size:16px;padding:8px;border:1px solid var(--bd);border-radius:8px;color:var(--fg)}
 #ptoHoras input{font-size:15px;padding:5px;border:1px solid var(--bd);border-radius:6px}
 </style>
-<link rel="stylesheet" href="beta/beta.css?v=5eaf475f">
+<link rel="stylesheet" href="beta/beta.css?v=d4311c29">
 </head>
 <body>
 <div style="position:sticky;top:0;z-index:99999;background:#B00020;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:6px 10px;text-align:center">ENSAIO · dados reais: o que gravar aqui fica gravado · <a href="../" style="color:#fff;text-decoration:underline">voltar à app</a></div>
@@ -308,6 +308,7 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
   <div id="v-red" class="v" hidden><div class="pilha14" id="redCorpo"></div></div>
   <!-- COMBUSTÍVEL: AFIXAÇÃO ISP (13/12/2026) -->
   <div id="v-isp" class="v" hidden><div class="pilha14" id="ispCorpo"></div></div>
+  <div id="v-gcf" class="v" hidden><div class="pilha14" id="gcfCorpo"></div></div>
   <div id="v-fad" class="v" hidden><div class="pilha14" id="fadCorpo"></div></div>
   <div id="v-cdv" class="v" hidden><div class="pilha14" id="cdvCorpo"></div></div>
   <!-- EQUIPA: PONTO DIGITAL (25/11/2026) -->
@@ -327,12 +328,16 @@ textarea.ocr{width:100%;height:90px;border:1px solid var(--bd);border-radius:9px
   <div id="v-ptf" class="v" hidden><div class="pilha14" id="ptfCorpo"></div></div>
   <div id="v-col" class="v" hidden><div class="pilha14" id="colCorpo"></div></div>
   <div id="v-per" class="v" hidden><div class="pilha14" id="perCorpo"></div></div>
+  <div id="v-gcm" class="v" hidden><div class="pilha14" id="gcmCorpo"></div></div>
   <div id="v-far" class="v" hidden><div class="pilha14" id="farCorpo"></div></div>
   <div id="v-fdm" class="v" hidden><div class="pilha14" id="fdmCorpo"></div></div>
   <div id="v-fsc" class="v" hidden><div class="pilha14" id="fscCorpo"></div></div>
   <div id="v-fsa" class="v" hidden><div class="pilha14" id="fsaCorpo"></div></div>
+  <div id="v-fse" class="v" hidden><div class="pilha14" id="fseCorpo"></div></div>
+  <div id="v-fsx" class="v" hidden><div class="pilha14" id="fsxCorpo"></div></div>
   <div id="v-seg" class="v" hidden><div class="pilha14" id="segCorpo"></div></div>
   <div id="v-art" class="v" hidden><div class="pilha14" id="artCorpo"></div></div>
+  <div id="v-prc" class="v" hidden><div class="pilha14" id="prcCorpo"></div></div>
   <div id="v-fal" class="v" hidden><div class="pilha14" id="falCorpo"></div></div>
   <div id="v-sug" class="v" hidden><div class="pilha14" id="sugCorpo"></div></div>
   <!-- RELATÓRIOS: ENSE MENSAL -->
@@ -612,6 +617,20 @@ function faixaVersao(w){var f=$("#verFaixa");if(!f){f=document.createElement("di
   f.querySelector("button").onclick=function(){this.disabled=true;this.textContent="A atualizar…";trocarVersao(w)}}
 function verAtualizacao(){if(document.hidden||!VERSAO_APP||A_TROCAR)return;versaoPublicada().then(function(v){if(!v||v===VERSAO_APP)return;
   versaoPronta().then(function(w){if(!w&&navigator.serviceWorker&&navigator.serviceWorker.controller)return;if(aEscrever())faixaVersao(w);else trocarVersao(w)})})}
+/* antes de picar (15/12/2026, dono: «A actualização da APP pode ser forçada?» → «Confirma»): se já houver versão nova publicada,
+   muda para ela primeiro (a contagem do gás e do café e os outros ecrãs do ponto são da versão nova) e volta ao Ponto.
+   Devolve true para seguir já; false quando a app vai recarregar. Sem rede, demora > 3 s ou tentativa nos últimos 2 min: segue. */
+window.msbAtualizarAntes=function(destino){if(!VERSAO_APP||A_TROCAR)return Promise.resolve(true);
+  try{var u=+sessionStorage.getItem("msbAtualizouEm")||0;if(Date.now()-u<120000)return Promise.resolve(true)}catch(e){}
+  return Promise.race([versaoPublicada(),new Promise(function(ok){setTimeout(function(){ok(null)},3000)})]).then(function(v){
+    if(!v||v===VERSAO_APP)return true;
+    var ov=document.createElement("div");ov.className="msbat-ov";ov.setAttribute("role","status");
+    ov.innerHTML='<div class="msbat-cx"><b>🔄 A atualizar a app…</b><span>É só um momento. Depois volta ao Ponto: toque outra vez em «Registar».</span></div>';document.body.appendChild(ov);
+    try{sessionStorage.setItem("msbAtualizouEm",String(Date.now()));sessionStorage.setItem("msbDepoisAtualizar",destino||"")}catch(e){}
+    return Promise.race([versaoPronta(),new Promise(function(ok){setTimeout(function(){ok("tempo")},15000)})]).then(function(w){
+      if(w==="tempo"){ov.remove();try{sessionStorage.removeItem("msbDepoisAtualizar")}catch(e){}return true}
+      if(!w){location.reload();return false}
+      trocarVersao(w);return false})})};
 /* página vinda da rede (ainda sem versão guardada, p. ex. na primeira vez): a versão guardada que se instale entra logo, sem recarregar */
 function assumirSemRecarregar(){var sw=navigator.serviceWorker;if(!sw||!sw.getRegistration)return;sw.getRegistration().then(function(r){if(!r)return;
   function ativar(w){if(w.state==="installed")w.postMessage("ativar");else w.addEventListener("statechange",function(){if(w.state==="installed")w.postMessage("ativar")})}
@@ -675,8 +694,12 @@ entrar().catch(function(e){$("#vLogin").hidden=false;$("#lErro").textContent=fal
 <script src="fs_regras.js"></script>
 <script src="cursos.js"></script>
 <script src="cursos_editor.js"></script>
+<script src="fs_auto_regras.js"></script>
+<script src="fs_equipa.js"></script>
+<script src="fs_auto.js"></script>
 <script src="extintores.js"></script>
 <script src="artigos.js"></script>
+<script src="precos_catalogo.js"></script>
 <script src="artigos_falta.js"></script>
 <script src="colaborador.js"></script>
 <script src="avarias_regras.js"></script>
@@ -700,20 +723,23 @@ entrar().catch(function(e){$("#vLogin").hidden=false;$("#lErro").textContent=fal
 <script src="tab_agenda.js"></script>
 <script src="tab_stock.js"></script>
 <script src="isp_afixacao.js"></script>
+<script src="gas_cafe_regras.js"></script>
+<script src="gas_cafe.js"></script>
 <script src="falhas_regras.js"></script>
 <script src="falhas_caixa.js"></script>
 <script src="encomendas_forn.js"></script>
 <script src="ponto_painel_regras.js"></script>
 <script src="ponto_painel.js"></script>
 <script src="ponto_meu.js"></script>
-<script src="beta/beta.js?v=3ae808a2"></script>
+<script src="beta/beta.js?v=8e4092d9"></script>
 <script src="beta/painel_regras.js?v=5f7032de"></script>
 <script src="beta/painel.js?v=b59cbe62"></script>
 <script src="beta/paginas.js?v=3bc1e46a"></script>
 <script src="beta/horario_regras.js?v=870cde57"></script>
 <script src="beta/horario_gerar.js?v=cb8777a1"></script>
-<script src="beta/horario.js?v=7c66e665"></script>
+<script src="beta/horario.js?v=30354309"></script>
 <script src="areas.js"></script>
+<script src="voltar.js"></script>
 <script>$$("#tabSub button").forEach(function(b){b.onclick=function(){tabaco(b.dataset.t)}});$("#eqBtnNovo").onclick=formNovo;</script>
 </body>
 </html>

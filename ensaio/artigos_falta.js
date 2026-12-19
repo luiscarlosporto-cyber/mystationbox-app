@@ -402,23 +402,28 @@ function fornDesenhar(caixa, msg, pagina) {
   caixa.querySelectorAll(".fGuardar").forEach(function (b) {
     b.onclick = async function () {
       var L = b.closest(".fornL"), id = L.dataset.f ? +L.dataset.f : null, nome = L.querySelector(".fNome").value.trim().toUpperCase();
-      if (nome.length < 2) return fornDesenhar(caixa, {ok: false, t: "Escreva o nome do fornecedor."}, pagina);
+      /* 16/12/2026 (dono: «não consigo adicionar novos fornecedores»): o aviso aparecia lá em cima, fora da vista, e o formulário
+         apagava o que se tinha escrito. Agora o aviso fica junto do botão e os campos ficam como estavam. */
+      var aviso = function (t) { var m = L.querySelector(".fMsg"); if (!m) { m = document.createElement("p"); m.className = "fMsg bad"; m.setAttribute("role", "alert"); L.querySelector(".fA").before(m); }
+        m.textContent = "✖ " + t; m.scrollIntoView({block: "center", behavior: "smooth"}); b.disabled = false; };
+      if (nome.length < 2) return aviso("Escreva o nome do fornecedor.");
       var v = {nome: nome, produtos: L.querySelector(".fProd").value.trim() || null, contacto: L.querySelector(".fCont").value.trim() || null, ativo: L.querySelector(".fAtivo").checked,
         envio: L.querySelector(".fEnvio").value, email: L.querySelector(".fEmail").value.trim() || null, whatsapp: L.querySelector(".fWa").value.trim() || null, dados_empresa: L.querySelector(".fEmp").checked};
-      if (v.envio === "email" && !v.email) return fornDesenhar(caixa, {ok: false, t: nome + ": para enviar por email, escreva o email."}, pagina);
-      if ((v.envio === "whatsapp" || v.envio === "sms") && !FORN.numeroWa(v.whatsapp)) return fornDesenhar(caixa, {ok: false, t: nome + ": para enviar por " + (v.envio === "sms" ? "SMS" : "WhatsApp") + ", escreva o telemóvel (9 algarismos)."}, pagina);
+      // o email não é obrigatório (dono, 16/12/2026: «Não é obrigatório e-mail»); sem email, o pedido não sai por email até se escrever
+      if ((v.envio === "whatsapp" || v.envio === "sms") && !FORN.numeroWa(v.whatsapp)) return aviso("Para enviar por " + (v.envio === "sms" ? "SMS" : "WhatsApp") + ", escreva o telemóvel (9 algarismos).");
       b.disabled = true;
       var lig = id && ((SUG.forn || []).find(function (x) { return x.id === id; }) || {}).ligacao;
       if (lig) {   // o email destes vive nas definições das encomendas de tabaco
         var c = {}; c[lig] = v.email;
         var rc = await sb.from("companies").update(c).eq("id", EST);
-        if (rc.error) return fornDesenhar(caixa, {ok: false, t: falhou(rc.error)}, pagina);
+        if (rc.error) return aviso(falhou(rc.error));
         v.email = null;
       }
       var r = id ? await sb.from("msb_fornecedores").update(v).eq("id", id) : await sb.from("msb_fornecedores").insert(Object.assign({estacao: EST, ordem: 100}, v));
-      if (r.error) return fornDesenhar(caixa, {ok: false, t: /duplicate|23505/.test(r.error.message + r.error.code) ? "Já existe um fornecedor com esse nome." : /check constraint|23514/.test(r.error.message + r.error.code) ? "Confira o email ou o número de WhatsApp." : falhou(r.error)}, pagina);
+      if (r.error) return aviso(/duplicate|23505/.test(r.error.message + r.error.code) ? "Já existe um fornecedor com esse nome." : /check constraint|23514/.test(r.error.message + r.error.code) ? "Confira o email ou o número de WhatsApp." : falhou(r.error));
       await sugFornecedores();
-      fornDesenhar(caixa, {ok: true, t: (id ? "Guardado: " : "Acrescentado: ") + nome}, pagina);
+      fornDesenhar(caixa, {ok: true, t: (id ? "✔ Guardado: " : "✔ Acrescentado: ") + nome}, pagina);
+      var ok = caixa.querySelector("p.ok"); if (ok) ok.scrollIntoView({block: "center", behavior: "smooth"});
     };
   });
 }

@@ -57,12 +57,57 @@ function fsLigarBlocos(box) {
           await pg.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise; alvo.appendChild(cv);
         }
         bt.remove();
+        var ec = document.createElement("button"); ec.className = "btn p fsc-ecra-abrir"; ec.textContent = "⛶ Ver em ecrã completo";
+        ec.onclick = function () { fsPdfEcra(doc, d.querySelector("b") ? d.querySelector("b").textContent : "Documento"); };
+        alvo.parentNode.insertBefore(ec, alvo);
+        fsPdfEcra(doc, d.querySelector("b") ? d.querySelector("b").textContent : "Documento");
       } catch (e) { bt.disabled = false; bt.textContent = "Ver o documento"; msbErro(e.message || "Não foi possível abrir o documento."); }
     };
   });
   box.querySelectorAll("[data-img]").forEach(async function (im) {
     var u = await sb.storage.from("msb-formacao").createSignedUrl(im.dataset.img, 900); if (!u.error && u.data) im.src = u.data.signedUrl;
   });
+}
+
+/* ecrã completo do documento da lição (pedido do dono, 15/12/2026): cobre a app toda, páginas à largura do ecrã e mais nítidas;
+   onde o telemóvel deixa (Android), passa a ecrã completo a sério e roda para o lado (diapositivos). No iPhone fica a cobrir a app:
+   basta rodar o telemóvel. Fecha no ✕, na tecla Esc ou no botão «voltar» do telemóvel. */
+function fsPdfEcra(doc, titulo) {
+  var ov = document.createElement("div"), fechado = false, dpr = window.devicePixelRatio || 1;
+  ov.className = "fsc-ecra"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", titulo);
+  ov.innerHTML = "<div class='fsc-ecra-barra'><b class='fsc-ecra-tit'>" + esc(titulo) + "</b><span class='fsc-ecra-pag'>1 / " + doc.numPages + "</span>" +
+    "<button class='fsc-ecra-x' aria-label='Fechar o ecrã completo'>✕</button></div><div class='fsc-ecra-pags'></div>";
+  document.body.appendChild(ov); var antes = document.body.style.overflow; document.body.style.overflow = "hidden";
+  var pags = ov.querySelector(".fsc-ecra-pags"), ind = ov.querySelector(".fsc-ecra-pag");
+  var fechar = function () {
+    if (fechado) return; fechado = true;
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* sem rotação */ }
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); } catch (e) { /* sem ecrã completo */ }
+    window.removeEventListener("keydown", tecla); window.removeEventListener("popstate", fechar);
+    ov.remove(); document.body.style.overflow = antes;
+    if (history.state && history.state.fscEcra) history.back();
+  };
+  var tecla = function (ev) { if (ev.key === "Escape") fechar(); };
+  ov.querySelector(".fsc-ecra-x").onclick = fechar;
+  window.addEventListener("keydown", tecla);
+  try { history.pushState({fscEcra: 1}, ""); window.addEventListener("popstate", fechar); } catch (e) { /* sem histórico */ }
+  try {
+    if (ov.requestFullscreen) ov.requestFullscreen().then(function () {
+      try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) { /* sem rotação */ }
+    }).catch(function () {});
+  } catch (e) { /* o iPhone não deixa: fica a cobrir a app */ }
+  pags.onscroll = function () {
+    var cs = pags.querySelectorAll("canvas"), meio = pags.scrollTop + pags.clientHeight / 2, n = 1;
+    cs.forEach(function (c, i) { if (c.offsetTop <= meio) n = i + 1; }); ind.textContent = n + " / " + doc.numPages;
+  };
+  (async function () {
+    var larg = Math.min(Math.max(window.innerWidth, window.innerHeight), 1800);
+    for (var p = 1; p <= doc.numPages && !fechado; p++) {
+      var pg = await doc.getPage(p), v1 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: (larg / v1.width) * dpr});
+      var cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; cv.setAttribute("aria-label", "Página " + p + " de " + doc.numPages);
+      await pg.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise; if (!fechado) pags.appendChild(cv);
+    }
+  })().catch(function () { /* a página que falhar fica por desenhar */ });
 }
 
 /* ---------- lista ---------- */
@@ -248,28 +293,101 @@ function fscLigarRes() {
   };
 }
 
-/* ---------- certificado de frequência (PDF, pdf-lib) ---------- */
+/* ---------- certificado de formação (PDF, pdf-lib) ----------
+   Opção A escolhida pelo dono a 15/12/2026 («O primeiro... usa a minha rubrica»): faixa azul-escura à esquerda com a marca,
+   o selo e o código de verificação; à direita o nome, o curso, um quadro com 6 dados, a entidade formadora e a rubrica do gerente.
+   A rubrica e a área vêm de msb_fs_certificado_extra (a rubrica só o administrador lê diretamente). Sem elas, o certificado sai na mesma. */
+async function fsCertImg(doc, url) {
+  try { var b = new Uint8Array(await (await fetch(url)).arrayBuffer()); return await doc.embedPng(b); } catch (e) { return null; }
+}
+/* verso: o resumo do curso (lição «Resumo»), um bloco por módulo num percurso; páginas novas se não couber */
+function fsCertVerso(doc, res, r, k) {
+  var W = 841.89, H = 595.28, L = 232, x0 = L + 60, xr = W - 56, cw = xr - x0, pg, y;
+  var txt = function (t, x, yy, s, f, c) { pg.drawText(k.safe(t), {x: x, y: yy, size: s, font: f, color: c}); };
+  var parte = function (t, f, s, max) { var pal = k.safe(t).split(/\s+/), ls = [], l = "";
+    pal.forEach(function (p) { var n = l ? l + " " + p : p; if (f.widthOfTextAtSize(n, s) > max && l) { ls.push(l); l = p; } else l = n; }); if (l) ls.push(l); return ls; };
+  var nova = function () {
+    pg = doc.addPage([W, H]);
+    pg.drawRectangle({x: 0, y: 0, width: L, height: H, color: k.NAVY}); pg.drawRectangle({x: L, y: 0, width: 5, height: H, color: k.AZ});
+    if (k.marca) pg.drawImage(k.marca, {x: 44, y: H - 78, width: 130, height: 130 * k.marca.height / k.marca.width});
+    txt(k.esp("CONTEÚDO"), 44, H - 190, 17, k.B, k.BR); txt("da formação", 44, H - 222, 24, k.TI, k.AZC);
+    pg.drawLine({start: {x: 44, y: H - 246}, end: {x: 104, y: H - 246}, thickness: 2, color: k.AZ});
+    txt(k.esp("CÓDIGO DE VERIFICAÇÃO"), 44, 74, 6.5, k.B, k.AZM); txt(r.codigo || "—", 44, 58, 12, k.B, k.BR);
+    txt(k.esp("RESUMO DO CURSO"), x0, H - 92, 8.5, k.B, k.CINZ);
+    var st = k.cabe(r.titulo, k.B, 18, cw); txt(r.titulo, x0, H - 120, st, k.B, k.AZ);
+    pg.drawLine({start: {x: x0, y: H - 136}, end: {x: xr, y: H - 136}, thickness: 0.7, color: k.LINHA});
+    y = H - 166;
+  };
+  nova();
+  res.forEach(function (sec) {
+    if (sec.titulo) { if (y < 90) nova(); txt(sec.titulo, x0, y, 11.5, k.B, k.NAVY); y -= 20; }
+    sec.linhas.forEach(function (t) {
+      var limpo = String(t).replace(/^\s*[•·\-]\s*/, ""), ls = parte(limpo, k.F, 10.5, cw - 18);
+      if (y - ls.length * 14 < 70) nova();
+      pg.drawCircle({x: x0 + 4, y: y + 3.5, size: 2.2, color: k.AZ});
+      ls.forEach(function (l) { txt(l, x0 + 18, y, 10.5, k.F, k.TXT); y -= 14; }); y -= 6;
+    });
+    y -= 8;
+  });
+}
 async function fsCertificado(r, nome) {
   await carregarPdfLib();
-  var P = window.PDFLib, doc = await P.PDFDocument.create(), F = await doc.embedFont(P.StandardFonts.Helvetica), B = await doc.embedFont(P.StandardFonts.HelveticaBold);
-  var W = 841.89, H = 595.28, pg = doc.addPage([W, H]), az = P.rgb(0.102, 0.388, 0.91), esc3 = P.rgb(0.043, 0.239, 0.569), cinz = P.rgb(0.39, 0.45, 0.55), preto = P.rgb(0.08, 0.13, 0.24);
+  var ex = {}; try { ex = (await fsRpc("msb_fs_certificado_extra", {p_registo: r.id})) || {}; } catch (e) { /* sem rubrica nem área: segue */ }
+  var P = window.PDFLib, doc = await P.PDFDocument.create();
+  var F = await doc.embedFont(P.StandardFonts.Helvetica), B = await doc.embedFont(P.StandardFonts.HelveticaBold),
+      TB = await doc.embedFont(P.StandardFonts.TimesRomanBold), TI = await doc.embedFont(P.StandardFonts.TimesRomanItalic);
+  var cor = function (h) { return P.rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255); };
+  var NAVY = cor("#0B1F44"), AZ = cor("#1A63E8"), CINZ = cor("#64748B"), TXT = cor("#1E293B"), LINHA = cor("#D6DEEA"), CLARO = cor("#EEF3FB"), BR = cor("#FFFFFF"),
+      AZC = cor("#9DB8EE"), AZM = cor("#8FA3C7");
+  var W = 841.89, H = 595.28, pg = doc.addPage([W, H]), L = 232;
   var safe = function (t) { return String(t == null ? "" : t).replace(/[^\x20-\x7E\xA0-\xFF–—‘’“”•…€]/g, "?"); };
-  var centro = function (t, y, s, f, c) { t = safe(t); pg.drawText(t, {x: (W - (f || F).widthOfTextAtSize(t, s)) / 2, y: y, size: s, font: f || F, color: c || preto}); };
-  pg.drawRectangle({x: 24, y: 24, width: W - 48, height: H - 48, borderColor: az, borderWidth: 2});
-  pg.drawRectangle({x: 32, y: 32, width: W - 64, height: H - 64, borderColor: P.rgb(0.85, 0.89, 0.96), borderWidth: 0.8});
-  centro("CERTIFICADO DE FREQUÊNCIA", H - 110, 26, B, esc3);
-  centro("Certifica-se que", H - 165, 13, F, cinz);
-  centro(nome || "—", H - 205, 28, B);
-  centro("concluiu com aproveitamento a formação", H - 245, 13, F, cinz);
-  var t = safe(r.titulo), s = 20; while (B.widthOfTextAtSize(t, s) > W - 140 && s > 12) s -= 1;
-  centro(t, H - 285, s, B, az);
-  centro("Duração: " + FS_REGRAS.horasTxt(r.horas) + "   ·   Concluída a " + fsData(r.data) + (r.nota != null ? "   ·   Classificação: " + r.nota + " %" : ""), H - 325, 12.5);
-  if (r.validade) centro("Válida até " + fsData(r.validade), H - 347, 11, F, cinz);
-  centro("Formação interna, ministrada na app mystationbox", H - 395, 11, F, cinz);
-  centro(FS_EMPRESA[r.estacao] || "", H - 413, 11, B);
-  pg.drawLine({start: {x: 60, y: 92}, end: {x: W - 60, y: 92}, thickness: 0.5, color: P.rgb(0.85, 0.88, 0.93)});
-  pg.drawText(safe("Código de verificação: " + (r.codigo || "—") + "  ·  Registo n.º " + r.id), {x: 60, y: 72, size: 9, font: F, color: cinz});
-  try { await marcaPdf(doc, pg, F, B, W - 160, 70, 8); } catch (e) { /* sem marca: segue */ }
+  var esp = function (t) { return safe(t).split("").join(" "); };
+  var txt = function (t, x, y, s, f, c, al) { t = safe(t); var w = f.widthOfTextAtSize(t, s); pg.drawText(t, {x: al === "c" ? x - w / 2 : x, y: y, size: s, font: f, color: c}); };
+  var cabe = function (t, f, s, max) { t = safe(t); while (f.widthOfTextAtSize(t, s) > max && s > 10) s -= 0.5; return s; };
+  var hoje = new Date().toLocaleDateString("pt-PT", {timeZone: "Europe/Lisbon"});
+  // faixa da esquerda
+  pg.drawRectangle({x: 0, y: 0, width: L, height: H, color: NAVY});
+  pg.drawRectangle({x: L, y: 0, width: 5, height: H, color: AZ});
+  var marca = await fsCertImg(doc, "marca_clara.png"), icone = await fsCertImg(doc, "icone-192.png");
+  if (marca) pg.drawImage(marca, {x: 44, y: H - 78, width: 130, height: 130 * marca.height / marca.width}); else txt("mystationbox", 44, H - 70, 16, B, BR);
+  txt(esp("CERTIFICADO"), 44, H - 190, 17, B, BR);
+  txt("de formação", 44, H - 222, 24, TI, AZC);
+  pg.drawLine({start: {x: 44, y: H - 246}, end: {x: 104, y: H - 246}, thickness: 2, color: AZ});
+  txt("Frequência com aproveitamento", 44, H - 268, 10, F, cor("#C7D4EE"));
+  pg.drawCircle({x: 116, y: 150, size: 46, borderColor: AZC, borderWidth: 1.6});
+  pg.drawCircle({x: 116, y: 150, size: 41, borderColor: AZC, borderWidth: 0.6});
+  if (icone) pg.drawImage(icone, {x: 103, y: 142, width: 26, height: 26});
+  txt(esp("VERIFICADO"), 116, 124, 5.8, B, AZC, "c");
+  txt(esp("CÓDIGO DE VERIFICAÇÃO"), 44, 74, 6.5, B, AZM);
+  txt(r.codigo || "—", 44, 58, 12, B, BR);
+  txt("Registo n.º " + r.id + "  ·  Emitido a " + hoje, 44, 42, 7.5, F, AZM);
+  // conteúdo
+  var x0 = L + 60, xr = W - 56, cw = xr - x0, n = nome || "—";
+  txt(esp("CERTIFICA-SE QUE"), x0, H - 92, 8.5, B, CINZ);
+  txt(n, x0, H - 140, cabe(n, TB, 40, cw), TB, NAVY);
+  pg.drawLine({start: {x: x0, y: H - 156}, end: {x: xr, y: H - 156}, thickness: 0.7, color: LINHA});
+  txt("concluiu com aproveitamento a ação de formação", x0, H - 184, 12, F, CINZ);
+  txt(r.titulo, x0, H - 216, cabe(r.titulo, B, 21, cw), B, AZ);
+  var cel = [["ÁREA", ex.area || "Formação interna"], ["MODALIDADE", "Interna · e-learning"], ["DURAÇÃO", FS_REGRAS.horasTxt(r.horas)],
+             ["CONCLUÍDA A", fsData(r.data)], ["CLASSIFICAÇÃO", r.nota != null ? r.nota + " %" : "—"], ["VÁLIDA ATÉ", r.validade ? fsData(r.validade) : "Sem prazo"]];
+  var gy = H - 262, ch = 46, cl = cw / 3;
+  pg.drawRectangle({x: x0, y: gy - ch * 2, width: cw, height: ch * 2, color: CLARO});
+  cel.forEach(function (c, i) { var cx = x0 + (i % 3) * cl + 16, cy = gy - Math.floor(i / 3) * ch;
+    txt(esp(c[0]), cx, cy - 18, 6.8, B, CINZ); txt(c[1], cx, cy - 35, cabe(c[1], B, 12, cl - 24), B, TXT); });
+  pg.drawLine({start: {x: x0, y: gy - ch}, end: {x: xr, y: gy - ch}, thickness: 0.6, color: BR});
+  [1, 2].forEach(function (k) { pg.drawLine({start: {x: x0 + k * cl, y: gy - ch * 2 + 8}, end: {x: x0 + k * cl, y: gy - 8}, thickness: 0.6, color: BR}); });
+  var emp = (FS_EMPRESA[r.estacao] || "").split(" · "), by = 118;
+  txt(esp("ENTIDADE FORMADORA"), x0, by + 40, 6.8, B, CINZ);
+  txt(emp[0] || "", x0, by + 22, 11.5, B, TXT); txt(emp[1] || "", x0, by + 7, 10, F, CINZ);
+  var sx = xr - 190;
+  if (ex.assinatura) { var rub = await fsCertImg(doc, ex.assinatura);
+    if (rub) { var rh = 48, rw = rh * rub.width / rub.height; if (rw > 180) { rw = 180; rh = rw * rub.height / rub.width; }
+      pg.drawImage(rub, {x: (sx + xr) / 2 - rw / 2, y: by + 12, width: rw, height: rh}); } }
+  pg.drawLine({start: {x: sx, y: by + 14}, end: {x: xr, y: by + 14}, thickness: 0.8, color: TXT});
+  txt("A Gerência", (sx + xr) / 2, by, 10, F, CINZ, "c");
+  var res = (ex.resumo || []).filter(function (x) { return x && x.linhas && x.linhas.length; });
+  txt("Formação ministrada e avaliada na plataforma mystationbox. A autenticidade confirma-se com o código de verificação." + (res.length ? " Conteúdo no verso." : ""), x0, 44, 7.5, F, CINZ);
+  if (res.length) fsCertVerso(doc, res, r, {F: F, B: B, TI: TI, NAVY: NAVY, AZ: AZ, AZC: AZC, AZM: AZM, CINZ: CINZ, TXT: TXT, LINHA: LINHA, BR: BR, marca: marca, safe: safe, esp: esp, cabe: cabe});
   ptfDescarregar(new Blob([await doc.save()], {type: "application/pdf"}), "certificado-" + String(r.titulo).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) + ".pdf");
 }
 

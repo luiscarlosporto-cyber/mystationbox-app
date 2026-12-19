@@ -48,7 +48,8 @@ async function tstColab() {
   try { var ps = await sb.rpc("msb_tab_stock_posso", {p_estacao: est}); if (ps.error || !ps.data) { box.innerHTML = ""; return; } await tstLer(est); }
   catch (e) { box.innerHTML = ""; return; }
   if (est !== EST) return;
-  box.innerHTML = TST.P.map(tstCartao).join("");
+  /* depois de enviada, a contagem sai do Início (dono, 15/12/2026: «depois de feito, sair»); a correção fica na Agenda das tabaqueiras */
+  box.innerHTML = TST.P.filter(function (p) { return !p.respondido_em; }).map(tstCartao).join("");
   box.querySelectorAll("[data-tst-mais],[data-tst-menos]").forEach(function (b) {
     b.onclick = function () { var i = document.getElementById("tstq" + (b.dataset.tstMais || b.dataset.tstMenos)); i.value = Math.max(0, Math.min(999, (+i.value || 0) + (b.dataset.tstMais ? 1 : -1))); tstSomar(i.dataset.p); };
   });

@@ -19,7 +19,35 @@
     return X.P.filter(function (l) { return !l.espelho; }).map(function (l) {   // quem segue outra pessoa não conta para a cobertura
       var g = X.G[l.colaborador_id] || {}, c = X.C[l.colaborador_id] || {}, ant = X.ANT[l.colaborador_id] || [];
       return {nome: c.curto || "", escala: l.escala, abate: abate(l.colaborador_id), dias: X.dias.map(function (d) { return g[d] || ""; }), ant: ant.map(function (a) { return a[1]; }), fdsAnt: X.FDS[l.colaborador_id] || ""};
-    });
+    }).concat(X.ADM ? [{nome: ADM_NOME, escala: false, abate: 0, dias: X.dias.map(function (d) { return X.ADM[d] || ""; }), ant: [], fdsAnt: ""}] : []);   // os turnos do administrador contam na cobertura do dia, como «só alguns turnos»
+  }
+  /* Turnos do administrador (dono, 19/12/2026: «uma linha para colocar turnos no Luís Carlos, administrador, só para visão admin»).
+     Tabela própria msb_horario_admin (só o administrador lê e grava): não entra no Ponto, Fecho do mês, Fraude, envios nem Picaponto. */
+  var ADM_NOME = "Luís Carlos";
+  function nAlt() { return Object.keys(X.ALT).length + Object.keys(X.ALTA || {}).length; }
+  function linhaAdm(t) {
+    var tA = 0;
+    return "<tr class='hor-adm'><td class='l' title='Só o administrador vê esta linha'>" + esc(ADM_NOME) + "<small>administrador · só o admin vê</small></td>" + X.dias.map(function (d) {
+      var v = X.ADM[d] || ""; if (TRAB[v]) tA++;
+      return "<td class='" + t(d).cl + (X.ALTA[d] != null ? " alt" : "") + "'" + (X.ed ? " data-adm='" + d + "' tabindex='0' role='button' aria-label='" + esc(ADM_NOME) + " dia " + d + "'" : "") + ">" + esc(v) + "</td>";
+    }).join("") + "<td class='n'>" + tA + "</td></tr>";
+  }
+  function pôrAdm(d, k) {
+    if (k) X.ADM[d] = k; else delete X.ADM[d];
+    if (k === (X.ADMO[d] || "")) delete X.ALTA[d]; else X.ALTA[d] = k;
+  }
+  function escolherAdm(td) {
+    var f = $("#horPop"); if (f) f.remove();
+    var d = +td.dataset.adm, m = document.createElement("div"); m.id = "horPop";
+    m.innerHTML = "<b>Turno · " + esc(ADM_NOME) + " · dia " + d + "</b><div>" + ["M", "T"].concat(X.mt ? ["MT"] : []).map(function (k) { return "<button data-k='" + k + "'>" + k + "</button>"; }).join("") + (X.ADM[d] ? "<button data-k=''>Limpar</button>" : "") + "</div>";
+    m.onclick = function (e) { var b = e.target.closest("button"); if (!b) return; m.remove(); pôrAdm(d, b.dataset.k); ajustar(); };
+    mostrarPop(m, td);
+  }
+  function mostrarPop(m, td) {
+    $("#vApp").appendChild(m);
+    var r = td.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left - w / 2)) + "px"; m.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + "px";
+    m.querySelector("button").focus();
   }
   function celulas() {
     var t = function (d) { var iso = X.M + "-" + String(d).padStart(2, "0"), w = new Date(iso + "T12:00:00").getDay(); return {w: w, cl: (X.fer[iso] ? "fer " : (w === 0 || w === 6) ? "fds " : "") + (iso === hoje() ? "hj" : "")}; };
@@ -27,13 +55,21 @@
     var h = "<div class='sc' id='horSc'><table class='hor" + (X.ed ? " aeditar" : "") + "'><thead><tr><th class='l'>Colaborador</th>" + X.dias.map(function (d) { var k = t(d); return "<th class='" + k.cl + "'>" + d + "<small>" + SEM[k.w] + "</small></th>"; }).join("") + "<th>Turnos</th></tr></thead><tbody>";
     X.P.forEach(function (l) {
       var c = X.C[l.colaborador_id] || {}, g = X.G[l.colaborador_id] || {}, tur = 0, fixo = !!l.espelho;
-      h += "<tr" + (c.curto === eu ? " class='eu'" : "") + "><td class='l' title='" + esc(c.nome || "") + "'>" + esc(c.curto || "") + (fixo && X.ed ? "<small>segue " + esc((X.C[l.espelho] || {}).curto || "") + "</small>" : "") + "</td>" + X.dias.map(function (d) {
+      var og = X.OG && X.OG[l.colaborador_id];
+      h += "<tr" + (c.curto === eu ? " class='eu'" : "") + "><td class='l' title='" + esc(c.nome || "") + "'>" + esc(c.curto || "") + (og ? chipEst(EST) : "") + (fixo && X.ed ? "<small>segue " + esc((X.C[l.espelho] || {}).curto || "") + "</small>" : "") + "</td>" + X.dias.map(function (d) {
         var v = g[d] || ""; if (v === "M" || v === "T" || v === "MT") tur++;
         var mudou = X.ALT[l.colaborador_id + "|" + d] != null, fx = (X.FX[l.colaborador_id] || {})[d], es = (X.EM[l.colaborador_id] || {})[d], sg = (X.SUG || {})[l.colaborador_id + "|" + d];
         if (!v && foraDe(l.colaborador_id, d)) return "<td class='" + t(d).cl + " fora' title='Ainda não estava ou já saiu'>·</td>";
-        return "<td class='" + t(d).cl + (mudou ? " alt" : "") + (sg ? " sug" : "") + (fx ? " fx" : "") + ((EX[l.colaborador_id] || []).indexOf(d) >= 0 ? " ex" : "") + "'" + (es ? " title='" + esc(TIPOS[es.tipo][0] + (es.nota ? ": " + es.nota : "")) + "'" : fx ? " title='Turno fixado'" : "") + (X.ed ? " data-c='" + l.colaborador_id + "' data-d='" + d + "' tabindex='0' role='button' aria-label='" + esc(c.curto || "") + " dia " + d + "'" : "") + ">" + v + (es && TIPOS[es.tipo][2] ? "<small>" + TIPOS[es.tipo][2] + "</small>" : "") + (sg ? "<span class='sg'>→ " + esc(sg.para) + "</span>" : "") + "</td>";
+        return "<td class='" + t(d).cl + (mudou ? " alt" : "") + (sg ? " sug" : "") + (og && eConflito(l.colaborador_id, d) ? " hor-conf" : "") + (fx ? " fx" : "") + ((EX[l.colaborador_id] || []).indexOf(d) >= 0 ? " ex" : "") + "'" + (es ? " title='" + esc(TIPOS[es.tipo][0] + (es.nota ? ": " + es.nota : "")) + "'" : fx ? " title='Turno fixado'" : "") + (X.ed ? " data-c='" + l.colaborador_id + "' data-d='" + d + "' tabindex='0' role='button' aria-label='" + esc(c.curto || "") + " dia " + d + "'" : "") + ">" + v + (es && TIPOS[es.tipo][2] ? "<small>" + TIPOS[es.tipo][2] + "</small>" : "") + (sg ? "<span class='sg'>→ " + esc(sg.para) + "</span>" : "") + "</td>";
       }).join("") + "<td class='n'>" + tur + "</td></tr>";
+      if (og) {   // a mesma pessoa na outra estação: só para ver (muda-se no horário dessa estação)
+        var tO = 0, iO = MSB_NAV.estInfo(og.est);
+        h += "<tr class='hor-outra' style='color:" + iO.c + "'><td class='l' title='Horário de " + esc(iO.n) + ": muda-se lá'>" + esc(c.curto || "") + chipEst(og.est) + "<small>só para ver</small></td>" + X.dias.map(function (d) {
+          var v = og.d[d] || ""; if (TRAB[v]) tO++;
+          return "<td class='" + t(d).cl + (eConflito(l.colaborador_id, d) ? " hor-conf" : "") + "'>" + esc(v) + "</td>"; }).join("") + "<td class='n'>" + tO + "</td></tr>";
+      }
     });
+    if (X.ADM) h += linhaAdm(t);
     return h + "</tbody></table></div>";
   }
   function opRegras() { return {y: +X.M.slice(0, 4), m: +X.M.slice(5), fer: X.fer, mt: X.mt, semMT: X.semMT}; }
@@ -44,7 +80,19 @@
     X.P.forEach(function (l) { if (l.espelho && M[l.espelho]) M[l.colaborador_id] = M[l.espelho].filter(function (d) { return (X.G[l.colaborador_id] || {})[d] === (X.G[l.espelho] || {})[d]; }); });
     return M;
   }
-  function verif() { return HOR.verificar(linhas(), opRegras()); }
+  function verif() { var r = HOR.verificar(linhas(), opRegras()); conflitos().forEach(function (k) { r.erros.push({msg: k.msg}); }); return r; }
+  /* Quem trabalha nas duas estações (dono, 19/12/2026: «uma linha Carlos Penafiel, Carlos Santo Tirso»): o administrador vê por baixo
+     a linha da outra estação, só para ver; turno nas duas no mesmo dia é conflito (vermelho, erro e não se aprova). Os colaboradores
+     nunca a veem: só se lê para o administrador (X.OG). */
+  var TRAB = {M: 1, T: 1, MT: 1};
+  function conflitos() {
+    var L = []; if (!X || !X.OG) return L;
+    Object.keys(X.OG).forEach(function (id) { var o = X.OG[id], g = X.G[id] || {};
+      X.dias.forEach(function (d) { if (TRAB[g[d]] && TRAB[o.d[d]]) L.push({id: +id, d: d, msg: ((X.C[id] || {}).curto || "") + " já está em " + MSB_NAV.estInfo(o.est).n + " a " + String(d).padStart(2, "0") + "/" + X.M.slice(5) + " (" + o.d[d] + ")"}); }); });
+    return L;
+  }
+  function eConflito(id, d) { var o = X.OG && X.OG[id]; return !!(o && TRAB[(X.G[id] || {})[d]] && TRAB[o.d[d]]); }
+  function chipEst(e) { var i = MSB_NAV.estInfo(e); return " <span class='hor-chip' style='background:" + i.c + "'>" + esc(i.s) + "</span>"; }
   function errosNovos() { return verif().erros.filter(function (e) { return (X.ER0 || []).indexOf(e.msg) < 0; }); }
   /* Depois de uma mudança à mão (dono, 19/11/2026): só muda a célula tocada. Se ficar um erro, a app sugere mudanças (a laranja) e espera pelo ✔ */
   function inviavel() {
@@ -82,7 +130,7 @@
     return h + "</div>";
   }
   function pintar() {
-    var box = $("#v-hor"), n = Object.keys(X.ALT).length, b = "<div class='bar'><button class='btn' id='horAnt' aria-label='Mês anterior'>‹</button><input type='month' id='horMes' value='" + X.M + "'><button class='btn' id='horSeg' aria-label='Mês seguinte'>›</button>" +
+    var box = $("#v-hor"), n = nAlt(), b = "<div class='bar'><button class='btn' id='horAnt' aria-label='Mês anterior'>‹</button><input type='month' id='horMes' value='" + X.M + "'><button class='btn' id='horSeg' aria-label='Mês seguinte'>›</button>" +
       "<span class='tag " + (X.apr ? "t-ok'>Aprovado" : X.estado === "simulacao" ? "t-at'>Em preparação" : "t-ok'>Horário real") + "</span>";
     /* ecrã simples (dono, 19/11/2026): Propor horário · Aprovar · Exportar; o resto em ⋯ */
     if (ADMIN && X.P.length) b += (n ? "<button class='btn p' id='horGrava'" + (X.calc ? " disabled" : "") + ">Gravar " + n + "</button><button class='btn' id='horFim'>Desfazer</button>" : "") +
@@ -105,7 +153,7 @@
     e("#sugTodas", function () { Object.keys(X.SUG).forEach(aceitarSug); pintar(); }); e("#sugNada", function () { X.SUG = {}; pintar(); }); e("#horIni", voltarInicial); e("#horDefIni", definirInicial); e("#horGrava", gravar); e("#horSelo", selar); e("#horTira", tirarSelo); e("#horEnv", abrirEnvio); if (X.envio) ligarEnvio(); e("#horXls", excel); e("#horPdf", pdf); e("#horNovo", criar);
     var sc = $("#horSc"); if (sc) {
       var alvo = sc.querySelector("th.hj"); if (alvo && X.rolar) { sc.scrollLeft = Math.max(0, alvo.offsetLeft - 140); X.rolar = false; }
-      if (X.ed) { sc.onclick = function (ev) { var t = ev.target.closest("td[data-c]"); if (t) escolher(t); }; sc.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { var t = ev.target.closest("td[data-c]"); if (t) { ev.preventDefault(); escolher(t); } } }; }
+      if (X.ed) { sc.onclick = function (ev) { var t = ev.target.closest("td[data-c]"), a = ev.target.closest("td[data-adm]"); if (t) escolher(t); else if (a) escolherAdm(a); }; sc.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { var t = ev.target.closest("td[data-c]"), a = ev.target.closest("td[data-adm]"); if (t) { ev.preventDefault(); escolher(t); } else if (a) { ev.preventDefault(); escolherAdm(a); } } }; }
     }
   }
   /* 👥 Equipa do mês (dono, 19/11/2026): acrescentar ou retirar pessoas; férias e baixa a partir do nome */
@@ -152,7 +200,7 @@
     var id = X.pess, ult = $("#pesAte").value, c = X.C[id] || {};
     if (!ult) return msbAviso("Erro: escolha o último dia.");
     if (ult < hojeISO(-1)) return msbAviso("Erro: os dias que já passaram ficam como estão; o último dia tem de ser ontem ou depois.");
-    if (Object.keys(X.ALT).length) return msbAviso("Erro: grave ou desfaça as alterações primeiro.");
+    if (nAlt()) return msbAviso("Erro: grave ou desfaça as alterações primeiro.");
     if (!await msbConfirma(c.curto + " deixa de estar no horário depois de " + dmy(ult) + ". Os turnos marcados depois desse dia são apagados (fica o registo). Continuar?", "Retirar")) return;
     try {
       var r = await sb.from("msb_colab_lojas").update({ate: ult}).eq("colaborador_id", id).eq("estacao", EST); if (r.error) throw r.error;
@@ -182,7 +230,7 @@
     } catch (x) { msbAviso("Erro: " + falhou(x)); }
   }
   function sair(seg) {
-    if (!X || !Object.keys(X.ALT).length) return seg();
+    if (!X || !nAlt()) return seg();
     msbConfirma("Há alterações por gravar. Sair sem gravar?", "Sair sem gravar").then(function (ok) { if (ok) { ADIAR[EST + X.M] = 1; seg(); } });
   }
   function escolher(td) {
@@ -197,10 +245,7 @@
       if (b.dataset.f) { pôr(id, d, atual, true); pintar(); }   // fica como está: não é preciso ajustar nada
       else if (b.dataset.s) definir(id, d, atual, false); else definir(id, d, b.dataset.k, !!b.dataset.k);
     };
-    $("#vApp").appendChild(m);
-    var r = td.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left - w / 2)) + "px"; m.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + "px";
-    m.querySelector("button").focus();
+    mostrarPop(m, td);
   }
   function pôr(i, d, k, fx) {
     var g = X.G[i] = X.G[i] || {}, F = X.FX[i] = X.FX[i] || {}, ori = (X.ORI[i] || {})[d] || "", oriF = !!(X.FXO[i] || {})[d], ch = i + "|" + d;
@@ -345,7 +390,8 @@
       var g = X.G[l.colaborador_id] || {}, fx = X.FX[l.colaborador_id] || {}, fixos = {}, fu = 0, a = AC[l.colaborador_id] || {M: 0, T: 0};
       X.dias.forEach(function (d) {
         var c = g[d], iso = X.M + "-" + String(d).padStart(2, "0");
-        if (!c && foraDe(l.colaborador_id, d)) { fixos[d] = "FG"; return; }   // ainda não tinha entrado ou já saiu: a escala não lhe dá turnos (no ecrã fica vazio)
+        if (!c && foraDe(l.colaborador_id, d)) { fixos[d] = "FG"; return; }
+        if (!c && X.OG && X.OG[l.colaborador_id] && TRAB[X.OG[l.colaborador_id].d[d]]) { fixos[d] = "FG"; return; }   // está na outra estação nesse dia   // ainda não tinha entrado ou já saiu: a escala não lhe dá turnos (no ecrã fica vazio)
         if (!c) return;
         if (fx[d] || /^(F|FD|B|FJ|FI)$/.test(c) || iso < hj) fixos[d] = c;
         var w = new Date(iso + "T12:00:00").getDay(); if (HOR.DESC[c] && w > 0 && w < 6 && !X.fer[iso]) fu++;
@@ -353,7 +399,9 @@
       return {id: l.colaborador_id, fixos: fixos, ant: (X.ANT[l.colaborador_id] || []).slice(-6).map(function (x) { return x[1]; }), fdsAnt: X.FDS[l.colaborador_id] || "", meta: base - fu - abate(l.colaborador_id), off: {M: a.M - minM, T: a.T - minT}, reforco: l.codigo === X.reforco, atual: auto ? Object.assign({}, g) : null};
     });
     var oM = {}, oT = {}, fora = 0;
-    X.P.forEach(function (l) { if (l.escala || l.espelho) return; X.dias.forEach(function (d) { var c = (X.G[l.colaborador_id] || {})[d]; if (c === "M" || c === "MT") { oM[d] = (oM[d] || 0) + 1; fora++; } if (c === "T" || c === "MT") { oT[d] = (oT[d] || 0) + 1; fora++; } }); });
+    var conta = function (c, d) { if (c === "M" || c === "MT") { oM[d] = (oM[d] || 0) + 1; fora++; } if (c === "T" || c === "MT") { oT[d] = (oT[d] || 0) + 1; fora++; } };
+    X.P.forEach(function (l) { if (l.escala || l.espelho) return; X.dias.forEach(function (d) { conta((X.G[l.colaborador_id] || {})[d], d); }); });
+    if (X.ADM) X.dias.forEach(function (d) { conta(X.ADM[d], d); });   // os turnos do administrador também cobrem o dia
     var sem = X.mt && !X.semMT ? HOR.semanasMT(ano, mes, X.dias.length, X.fer) : [];
     HORG.alvos(P, 2 * X.dias.length + sem.length - fora);
     return {P: P, op: {y: ano, m: mes, fer: X.fer, mtSemanas: sem, outrosM: oM, outrosT: oT}};
@@ -392,7 +440,12 @@
       var a = k.split("|"), dia = X.M + "-" + String(a[1]).padStart(2, "0");
       if (X.ALT[k]) P.push({estacao: est, dia: dia, colaborador_id: +a[0], codigo: X.ALT[k], fixo: !!(X.FX[a[0]] || {})[a[1]], atualizado_em: new Date().toISOString(), atualizado_por: EU && EU.id}); else D.push({dia: dia, c: +a[0]});
     });
+    var PA = [], DA = [];
+    Object.keys(X.ALTA || {}).forEach(function (d) { var dia = X.M + "-" + String(d).padStart(2, "0"); if (X.ALTA[d]) PA.push({estacao: est, dia: dia, codigo: X.ALTA[d], atualizado_em: new Date().toISOString()}); else DA.push(dia); });
     try {
+      if (PA.length) { var ra = await sb.from("msb_horario_admin").upsert(PA, {onConflict: "estacao,dia"}); if (ra.error) throw ra.error; }
+      if (DA.length) { var da = await sb.from("msb_horario_admin").delete().eq("estacao", est).in("dia", DA); if (da.error) throw da.error; }
+      if (!P.length && !D.length) { msbAviso("Horário gravado"); X.ALTA = {}; return abrir(X.M); }   // só a linha do administrador: os funcionários não a veem, não há nada a reenviar
       if (!X.INI) {   // primeira gravação de um mês sem inicial: o que lá estava, ou esta versão se estava vazio
         var ini = await sb.from("msb_horario_inicial").insert({estacao: est, mes: X.M, dias: jaHa ? fotografia(X.ORI, X.FXO) : fotografia(X.G, X.FX), criado_por: EU && EU.id});
         if (ini.error) throw ini.error;
@@ -400,7 +453,7 @@
       if (P.length) { var r = await sb.from("msb_horario_dias").upsert(P, {onConflict: "estacao,dia,colaborador_id"}); if (r.error) throw r.error; }
       for (var i = 0; i < D.length; i++) { var q = await sb.from("msb_horario_dias").delete().eq("estacao", est).eq("dia", D[i].dia).eq("colaborador_id", D[i].c); if (q.error) throw q.error; }
       await sb.from("msb_horario_meses").update({atualizado_em: new Date().toISOString(), origem: "Editado na app"}).eq("estacao", est).eq("mes", X.M);
-      delete ADIAR[est + X.M]; msbAviso("Horário gravado"); X.ALT = {}; abrir(X.M);
+      delete ADIAR[est + X.M]; msbAviso("Horário gravado"); X.ALT = {}; X.ALTA = {}; abrir(X.M);
     } catch (e) { msbAviso("Erro: " + falhou(e)); }
   }
   function fotografia(G, F) {
@@ -424,7 +477,8 @@
   }
   async function selar() {
     var n = verif().erros.length;
-    if (Object.keys(X.ALT).length) return msbAviso("Erro: grave as alterações antes de aprovar.");
+    if (nAlt()) return msbAviso("Erro: grave as alterações antes de aprovar.");
+    var cf = conflitos(); if (cf.length) return msbAviso("Erro: " + cf[0].msg + (cf.length > 1 ? " (e mais " + (cf.length - 1) + ")" : "") + ". Resolva antes de aprovar.");
     if (!await msbConfirma("Aprovar o horário de " + nomeMes(X.M) + "? Os funcionários passam a vê-lo na app." + (n ? " Atenção: tem " + n + " erro(s) crítico(s) nas regras." : ""), "Aprovar")) return;
     var r = await sb.from("msb_horario_meses").update({estado: "real", aprovado_em: new Date().toISOString(), aprovado_por: quemSou()}).eq("estacao", EST).eq("mes", X.M);
     if (r.error) return msbAviso("Erro: " + falhou(r.error)); abrir(X.M);
@@ -437,7 +491,7 @@
   /* Envio aos funcionários: fica na app (quem tem conta vê o que está selado) e segue o PDF, por email pelo OCTAN AI ou partilhado pelo telemóvel */
   function linhasEnvio() { return X.P.filter(function (l) { return Object.keys(X.G[l.colaborador_id] || {}).length; }); }
   async function abrirEnvio() {
-    if (Object.keys(X.ALT).length) return msbAviso("Erro: grava as alterações antes de enviar.");
+    if (nAlt()) return msbAviso("Erro: grava as alterações antes de enviar.");
     var ids = linhasEnvio().map(function (l) { return l.colaborador_id; }), c = await sb.from("msb_colab_contactos").select("colaborador_id,email").in("colaborador_id", ids), u = await sb.from("msb_horario_envios").select("estado,para,erro,criado").eq("estacao", EST).eq("mes", X.M).order("id", {ascending: false}).limit(1);
     if (c.error || u.error) return msbAviso("Erro: " + falhou(c.error || u.error));
     X.MAIL = {}; (c.data || []).forEach(function (x) { X.MAIL[x.colaborador_id] = x.email; });
@@ -591,13 +645,26 @@
       var existe = !!R[3].data && (ADMIN || R[3].data.estado === "real"), P = existe ? R[1].data.filter(function (l) { return G[l.colaborador_id] || ((C[l.colaborador_id] || {}).ativo && (!l.desde || l.desde < fim) && (!l.ate || l.ate >= M + "-01")); }) : [];
       X = {M: M, OUT: OUT, dias: dias, fer: feriados(ano), G: G, ORI: ORI, ANT: ANT, FX: FX, FXO: FXO, reforco: cfg.reforco, INI: R[5].data, LJ: R[1].data, ER0: [], inv: "", ESP: [], EM: {}, esp: !!(X && X.esp && X.M === M), espF: novoEspF(), FDS: FDS, C: C, P: P, ALT: {}, ed: !!ADMIN, menu: "", SUG: {}, pess: null, add: null, rolar: true, apr: existe ? R[3].data.aprovado_em : null, env: existe ? R[3].data.enviado_em : null, atu: existe ? R[3].data.atualizado_em : null, envio: false, MAIL: {}, ultEnv: null, estado: existe ? R[3].data.estado : "simulacao", semMT: existe && R[3].data.sem_mt, mt: !!cfg.mt, leg: cfg.legenda || []};
       var nEsp = 0;
+      if (ADMIN) {   // linha da outra estação de quem está nas duas (só o administrador a lê e vê)
+        var ids = X.P.map(function (l) { return l.colaborador_id; }).filter(function (i) { return OUT[i]; });
+        if (ids.length) {
+          var ro = await sb.from("msb_horario_dias").select("estacao,dia,colaborador_id,codigo").neq("estacao", est).in("colaborador_id", ids).gte("dia", M + "-01").lt("dia", fim);
+          if (est !== EST || M !== MES) return;
+          if (!ro.error) { X.OG = {}; ids.forEach(function (i) { X.OG[i] = {est: OUT[i][0], d: {}}; }); (ro.data || []).forEach(function (x) { var o = X.OG[x.colaborador_id]; if (o && x.estacao === o.est) o.d[+x.dia.slice(8)] = x.codigo; }); }
+        }
+      }
+      if (ADMIN) {   // turnos do administrador (só ele os lê: RLS)
+        var ra = await sb.from("msb_horario_admin").select("dia,codigo").eq("estacao", est).gte("dia", M + "-01").lt("dia", fim);
+        if (est !== EST || M !== MES) return;
+        if (!ra.error) { X.ADM = {}; (ra.data || []).forEach(function (x) { X.ADM[+x.dia.slice(8)] = x.codigo; }); X.ADMO = Object.assign({}, X.ADM); X.ALTA = {}; }
+      }
       if (ADMIN) { await lerEsp(R[1].data.map(function (l) { return l.colaborador_id; })); if (est !== EST || M !== MES) return; X.ER0 = verif().erros.map(function (e) { return e.msg; }); if (!ADIAR[est + M] && !X.apr) nEsp = aplicarEsp(); }
       if (nEsp) ajustar(); else pintar();
     } catch (e) { box.innerHTML = "<div class='aviso'><p>" + esc(falhou(e)) + "</p></div>"; }
   }
   MSB_NAV.horario = function () { abrir(); };
   MSB_NAV.antesLoja = function () {   // mudar de loja com alterações por gravar perdia-as
-    if (PAGINA !== "hor" || !X || !Object.keys(X.ALT).length) return Promise.resolve(true);
+    if (PAGINA !== "hor" || !X || !nAlt()) return Promise.resolve(true);
     return msbConfirma("Há alterações por gravar. Mudar de estação sem gravar?", "Mudar sem gravar");
   };
 })();

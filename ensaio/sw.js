@@ -1,7 +1,7 @@
 // Abrir com o que está guardado (12/12/2026): ao instalar-se, cada versão guarda a app inteira no aparelho e a app abre logo,
 // sem esperar pela rede. A versão nova descarrega-se em segundo plano e só entra quando a página pede («ativar»): sozinha se
 // ninguém estiver a escrever, senão pela faixa «Atualizar». Os dados (Supabase) são de outro endereço: não passam por aqui.
-const CACHE = 'mystationbox-v296';
+const CACHE = 'mystationbox-v317';
 const VERSAO = 'versao_atual.txt';   // só existe aqui: diz à página que versão está a correr no aparelho
 const EXTRA = ['manifest.webmanifest', 'marca_pdf.png', 'icone-64.png', 'icone-192.png'];   // pedidos pelo código, não pela página
 // O ensaio e o próprio sw.js vão sempre à rede (o ensaio muda sem mudar a versão; o sw.js diz qual é a versão publicada).

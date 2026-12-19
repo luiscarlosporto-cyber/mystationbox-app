@@ -256,11 +256,12 @@
     var L = ADMIN ? [["Registar turno", "Caixa do dia", function () { ir("reg"); }]] : [];
     if (ADMIN) L.push(
       ["Carregar documentos", "Qualquer ficheiro: turno, Repsol, TMS, vendas, banco", function () { ir("car"); }],
+      ["Consultar preço", "Ler o código de barras: preço nas duas estações", function () { PRC.abrirCam = true; ir("prc"); }],   // 16/12/2026, dono
       ["Atualizar catálogo do CBOS", "Artigos, preços e códigos de barras (exportCatalog)", function () { ir("art"); }],   // 26/11/2026, dono: função importante, mais visível
       ["Fotografar fatura", "M.Cunha e Vendeiro", function () { ir("dig"); $("#bDigFoto").click(); }],
       ["Pedir vendas", "O OCTAN AI lê no CBOS", function () { ir("avi"); esperar(function () { return $("#pvPasta"); }, function (e) { e.scrollIntoView({block: "center"}); e.focus(); }); }]
     ); else L.push(["Contar stock", "Contagem de domingo", function () { ir("contar"); }]);
-    L.push(["Comunicar avaria", "Fotografia e prioridade, em segundos", function () { ir("avn"); }]);   // 25/11/2026, todas as contas
+    L.push(["Comunicar avaria", ADMIN ? "Criar e enviar logo ao prestador" : "Fotografia e prioridade, em segundos", function () { ir("avn"); }]);   // 25/11/2026, todas as contas
     return L;
   }
   function esperar(teste, feito, n) { var v = teste(); if (v) return feito(v); if ((n || 0) < 60) setTimeout(function () { esperar(teste, feito, (n || 0) + 1); }, 150); }
