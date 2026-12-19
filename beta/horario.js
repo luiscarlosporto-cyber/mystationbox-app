@@ -138,7 +138,7 @@
       (X.apr ? "<button class='btn" + (n ? "" : " p") + "' id='horEnv'>" + (X.env ? "Reenviar aos funcionários" : "Enviar aos funcionários") + "</button>"
         : "<button class='btn' id='horProj'" + (X.calc ? " disabled" : "") + ">✨ Propor horário</button><button class='btn" + (n ? "" : " p") + "' id='horSelo'>✔ Aprovar</button>") +
       "<button class='btn' id='horExp'>⬇ Exportar ▾</button><button class='btn' id='horMais' aria-label='Mais opções'>⋯</button>";
-    if (ADMIN && X.menu === "exp") b += "</div><div class='bar'><button class='btn' id='horPdf'>📄 PDF</button><button class='btn' id='horXls'>📊 Excel do Picaponto</button>";
+    if (ADMIN && X.menu === "exp") b += "</div><div class='bar'><button class='btn' id='horWa'>📲 WhatsApp (grupo da equipa)</button><button class='btn' id='horPdf'>📄 PDF</button><button class='btn' id='horXls'>📊 Excel do Picaponto</button>";
     if (ADMIN && X.menu === "mais") b += "</div><div class='bar'>" + (X.apr ? "<button class='btn' id='horTira'>Tirar a aprovação</button>" : (X.INI ? "<button class='btn' id='horIni'>Voltar ao horário inicial</button>" : "") + "<button class='btn' id='horDefIni'>Guardar como inicial</button>");
     box.innerHTML = b + "</div>" + (ADMIN && X.P.length ? equipa() : "") + (ADMIN && X.apr && X.env && X.atu > X.env ? "<div class='aviso'><p>⚠ Alterado depois de enviado. Os funcionários ainda têm a versão anterior: carrega em Reenviar.</p></div>" : "") + (ADMIN && X.apr && !X.env ? "<div class='aviso'><p>Horário selado. Falta enviar aos funcionários.</p></div>" : "") + (X.envio ? cartaoEnvio() : "") + (X.esp ? cartaoEsp() : "") + inviavel() + (X.P.length ? celulas() + "<p class='rod'>M manhã · T tarde · MT turno M/T · FG folga · F férias · FD feriado · B baixa · FJ falta justificada · FI falta injustificada" + (temAU() ? " · AU ausente" : "") + ". Fundo azul: fim de semana; creme: feriado." + (ADMIN ? " <span class='exl'>M</span> Turno extra." : "") + (X.ESP.length ? " Especiais: Fr formação · A aniversário · O outros."  : "") + (X.ed ? " Toque numa célula para mudar o turno. A app nunca muda outros turnos sozinha: se faltar alguma coisa, sugere (a laranja) e espera pelo seu ✔. ✨ Propor horário refaz o mês, menos o que já passou, o que mudou à mão (sublinhado) e as férias." : "") + "</p>" + (ADMIN ? regras() : "")   /* as regras da escala só o administrador vê (dono, 26/11/2026) */
       : "<div class='vazio'>" + (ADMIN ? "Ainda não há horário de " + nomeMes(X.M) + " nesta estação." : "O horário de " + nomeMes(X.M) + " ainda não está disponível.") + (ADMIN ? "<p><button class='btn p' id='horNovo'>Criar horário do mês</button></p>" : "") + "</div>");
@@ -147,7 +147,7 @@
     $("#horMes").onchange = function () { var v = this.value; if (v) sair(function () { abrir(v); }); };
     var e = function (id, f) { var x = $(id); if (x) x.onclick = f; };
     e("#horFim", function () { sair(function () { abrir(X.M); }); });
-    e("#horExp", function () { X.menu = X.menu === "exp" ? "" : "exp"; pintar(); }); e("#horMais", function () { X.menu = X.menu === "mais" ? "" : "mais"; pintar(); });
+    e("#horWa", whatsapp); e("#horExp", function () { X.menu = X.menu === "exp" ? "" : "exp"; pintar(); }); e("#horMais", function () { X.menu = X.menu === "mais" ? "" : "mais"; pintar(); });
     if (X.esp) ligarEsp(); e("#horProj", propor); ligarEquipa();
     [].forEach.call(document.querySelectorAll("#v-hor [data-sok]"), function (x) { x.onclick = function () { aceitarSug(x.dataset.sok); pintar(); }; });
     [].forEach.call(document.querySelectorAll("#v-hor [data-sno]"), function (x) { x.onclick = function () { delete X.SUG[x.dataset.sno]; pintar(); }; });
@@ -541,6 +541,30 @@
       if (navigator.canShare && navigator.canShare({files: [f]})) { try { await navigator.share({files: [f], title: "Horário de " + nomeMes(X.M)}); } catch (e) { if (e.name === "AbortError") return; throw e; } }
       else { descarregar(blob, ficheiro("pdf")); msbAviso("PDF descarregado: envia-o por WhatsApp ou email."); }
       await marcarEnviado(); pintar();
+    } catch (e) { msbAviso("Erro: " + falhou(e)); }
+  }
+  /* WhatsApp do grupo da empresa (dono, 19/12/2026): imagem do horário (a versão dos funcionários: AU em vez de baixa e faltas, sem a
+     linha da outra estação nem a do administrador) e um texto curto, pelo menu de partilha do telemóvel; escolhe-se o WhatsApp Business
+     e o grupo. Sem partilha (computador sem WhatsApp), descarrega a imagem. */
+  async function whatsapp() {
+    try {
+      var pdfB = await gerarPdf(true);
+      if (!window.pdfjsLib) throw new Error("Leitor de PDF ainda a carregar. Tente de novo.");
+      var doc = await pdfjsLib.getDocument({data: new Uint8Array(await pdfB.arrayBuffer()), isEvalSupported: false}).promise, pg = await doc.getPage(1), vp = pg.getViewport({scale: 2.5});
+      var cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({canvasContext: cx, viewport: vp}).promise;
+      var png = await new Promise(function (ok) { cv.toBlob(ok, "image/png"); }), f = new File([png], ficheiro("png"), {type: "image/png"});
+      var txt = "Horário de " + nomeMes(X.M) + " · " + nomeLoja() + ". Também está na app mystationbox.";
+      var dar = async function () { await navigator.share({files: [f], text: txt}); };
+      if (navigator.canShare && navigator.canShare({files: [f]})) {
+        try { await dar(); } catch (e) {
+          if (e.name === "AbortError") return;
+          if (e.name !== "NotAllowedError") throw e;   // o iPhone só deixa partilhar logo a seguir a um toque: pede outro
+          if (!await msbConfirma("Imagem do horário pronta. Abrir o WhatsApp?", "Partilhar")) return;
+          try { await dar(); } catch (e2) { if (e2.name === "AbortError") return; throw e2; }
+        }
+      } else { descarregar(png, ficheiro("png")); msbAviso("Imagem descarregada: anexe-a no grupo do WhatsApp da equipa."); }
+      await marcarEnviado(); X.menu = ""; pintar();
     } catch (e) { msbAviso("Erro: " + falhou(e)); }
   }
   async function criar() {
