@@ -147,7 +147,7 @@
     $("#horMes").onchange = function () { var v = this.value; if (v) sair(function () { abrir(v); }); };
     var e = function (id, f) { var x = $(id); if (x) x.onclick = f; };
     e("#horFim", function () { sair(function () { abrir(X.M); }); });
-    e("#horWa", whatsapp); e("#horExp", function () { X.menu = X.menu === "exp" ? "" : "exp"; pintar(); }); e("#horMais", function () { X.menu = X.menu === "mais" ? "" : "mais"; pintar(); });
+    e("#horWa", whatsapp); e("#horExp", function () { X.menu = X.menu === "exp" ? "" : "exp"; if (X.menu && window.carregarPdfJsCBOS) carregarPdfJsCBOS().catch(function () {}); pintar(); }); e("#horMais", function () { X.menu = X.menu === "mais" ? "" : "mais"; pintar(); });
     if (X.esp) ligarEsp(); e("#horProj", propor); ligarEquipa();
     [].forEach.call(document.querySelectorAll("#v-hor [data-sok]"), function (x) { x.onclick = function () { aceitarSug(x.dataset.sok); pintar(); }; });
     [].forEach.call(document.querySelectorAll("#v-hor [data-sno]"), function (x) { x.onclick = function () { delete X.SUG[x.dataset.sno]; pintar(); }; });
@@ -549,7 +549,7 @@
   async function whatsapp() {
     try {
       var pdfB = await gerarPdf(true);
-      if (!window.pdfjsLib) throw new Error("Leitor de PDF ainda a carregar. Tente de novo.");
+      await carregarPdfJsCBOS();   // pdf.js vem do cdnjs só quando é preciso (lucro.js); já começa a vir ao abrir «Exportar»
       var doc = await pdfjsLib.getDocument({data: new Uint8Array(await pdfB.arrayBuffer()), isEvalSupported: false}).promise, pg = await doc.getPage(1), vp = pg.getViewport({scale: 2.5});
       var cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
       await pg.render({canvasContext: cx, viewport: vp}).promise;
