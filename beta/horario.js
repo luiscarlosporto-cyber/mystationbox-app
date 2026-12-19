@@ -27,12 +27,19 @@
     var h = "<div class='sc' id='horSc'><table class='hor" + (X.ed ? " aeditar" : "") + "'><thead><tr><th class='l'>Colaborador</th>" + X.dias.map(function (d) { var k = t(d); return "<th class='" + k.cl + "'>" + d + "<small>" + SEM[k.w] + "</small></th>"; }).join("") + "<th>Turnos</th></tr></thead><tbody>";
     X.P.forEach(function (l) {
       var c = X.C[l.colaborador_id] || {}, g = X.G[l.colaborador_id] || {}, tur = 0, fixo = !!l.espelho;
-      h += "<tr" + (c.curto === eu ? " class='eu'" : "") + "><td class='l' title='" + esc(c.nome || "") + "'>" + esc(c.curto || "") + (fixo && X.ed ? "<small>segue " + esc((X.C[l.espelho] || {}).curto || "") + "</small>" : "") + "</td>" + X.dias.map(function (d) {
+      var og = X.OG && X.OG[l.colaborador_id];
+      h += "<tr" + (c.curto === eu ? " class='eu'" : "") + "><td class='l' title='" + esc(c.nome || "") + "'>" + esc(c.curto || "") + (og ? chipEst(EST) : "") + (fixo && X.ed ? "<small>segue " + esc((X.C[l.espelho] || {}).curto || "") + "</small>" : "") + "</td>" + X.dias.map(function (d) {
         var v = g[d] || ""; if (v === "M" || v === "T" || v === "MT") tur++;
         var mudou = X.ALT[l.colaborador_id + "|" + d] != null, fx = (X.FX[l.colaborador_id] || {})[d], es = (X.EM[l.colaborador_id] || {})[d], sg = (X.SUG || {})[l.colaborador_id + "|" + d];
         if (!v && foraDe(l.colaborador_id, d)) return "<td class='" + t(d).cl + " fora' title='Ainda não estava ou já saiu'>·</td>";
-        return "<td class='" + t(d).cl + (mudou ? " alt" : "") + (sg ? " sug" : "") + (fx ? " fx" : "") + ((EX[l.colaborador_id] || []).indexOf(d) >= 0 ? " ex" : "") + "'" + (es ? " title='" + esc(TIPOS[es.tipo][0] + (es.nota ? ": " + es.nota : "")) + "'" : fx ? " title='Turno fixado'" : "") + (X.ed ? " data-c='" + l.colaborador_id + "' data-d='" + d + "' tabindex='0' role='button' aria-label='" + esc(c.curto || "") + " dia " + d + "'" : "") + ">" + v + (es && TIPOS[es.tipo][2] ? "<small>" + TIPOS[es.tipo][2] + "</small>" : "") + (sg ? "<span class='sg'>→ " + esc(sg.para) + "</span>" : "") + "</td>";
+        return "<td class='" + t(d).cl + (mudou ? " alt" : "") + (sg ? " sug" : "") + (og && eConflito(l.colaborador_id, d) ? " hor-conf" : "") + (fx ? " fx" : "") + ((EX[l.colaborador_id] || []).indexOf(d) >= 0 ? " ex" : "") + "'" + (es ? " title='" + esc(TIPOS[es.tipo][0] + (es.nota ? ": " + es.nota : "")) + "'" : fx ? " title='Turno fixado'" : "") + (X.ed ? " data-c='" + l.colaborador_id + "' data-d='" + d + "' tabindex='0' role='button' aria-label='" + esc(c.curto || "") + " dia " + d + "'" : "") + ">" + v + (es && TIPOS[es.tipo][2] ? "<small>" + TIPOS[es.tipo][2] + "</small>" : "") + (sg ? "<span class='sg'>→ " + esc(sg.para) + "</span>" : "") + "</td>";
       }).join("") + "<td class='n'>" + tur + "</td></tr>";
+      if (og) {   // a mesma pessoa na outra estação: só para ver (muda-se no horário dessa estação)
+        var tO = 0, iO = MSB_NAV.estInfo(og.est);
+        h += "<tr class='hor-outra' style='color:" + iO.c + "'><td class='l' title='Horário de " + esc(iO.n) + ": muda-se lá'>" + esc(c.curto || "") + chipEst(og.est) + "<small>só para ver</small></td>" + X.dias.map(function (d) {
+          var v = og.d[d] || ""; if (TRAB[v]) tO++;
+          return "<td class='" + t(d).cl + (eConflito(l.colaborador_id, d) ? " hor-conf" : "") + "'>" + esc(v) + "</td>"; }).join("") + "<td class='n'>" + tO + "</td></tr>";
+      }
     });
     return h + "</tbody></table></div>";
   }
@@ -44,7 +51,19 @@
     X.P.forEach(function (l) { if (l.espelho && M[l.espelho]) M[l.colaborador_id] = M[l.espelho].filter(function (d) { return (X.G[l.colaborador_id] || {})[d] === (X.G[l.espelho] || {})[d]; }); });
     return M;
   }
-  function verif() { return HOR.verificar(linhas(), opRegras()); }
+  function verif() { var r = HOR.verificar(linhas(), opRegras()); conflitos().forEach(function (k) { r.erros.push({msg: k.msg}); }); return r; }
+  /* Quem trabalha nas duas estações (dono, 19/12/2026: «uma linha Carlos Penafiel, Carlos Santo Tirso»): o administrador vê por baixo
+     a linha da outra estação, só para ver; turno nas duas no mesmo dia é conflito (vermelho, erro e não se aprova). Os colaboradores
+     nunca a veem: só se lê para o administrador (X.OG). */
+  var TRAB = {M: 1, T: 1, MT: 1};
+  function conflitos() {
+    var L = []; if (!X || !X.OG) return L;
+    Object.keys(X.OG).forEach(function (id) { var o = X.OG[id], g = X.G[id] || {};
+      X.dias.forEach(function (d) { if (TRAB[g[d]] && TRAB[o.d[d]]) L.push({id: +id, d: d, msg: ((X.C[id] || {}).curto || "") + " já está em " + MSB_NAV.estInfo(o.est).n + " a " + String(d).padStart(2, "0") + "/" + X.M.slice(5) + " (" + o.d[d] + ")"}); }); });
+    return L;
+  }
+  function eConflito(id, d) { var o = X.OG && X.OG[id]; return !!(o && TRAB[(X.G[id] || {})[d]] && TRAB[o.d[d]]); }
+  function chipEst(e) { var i = MSB_NAV.estInfo(e); return " <span class='hor-chip' style='background:" + i.c + "'>" + esc(i.s) + "</span>"; }
   function errosNovos() { return verif().erros.filter(function (e) { return (X.ER0 || []).indexOf(e.msg) < 0; }); }
   /* Depois de uma mudança à mão (dono, 19/11/2026): só muda a célula tocada. Se ficar um erro, a app sugere mudanças (a laranja) e espera pelo ✔ */
   function inviavel() {
@@ -345,7 +364,8 @@
       var g = X.G[l.colaborador_id] || {}, fx = X.FX[l.colaborador_id] || {}, fixos = {}, fu = 0, a = AC[l.colaborador_id] || {M: 0, T: 0};
       X.dias.forEach(function (d) {
         var c = g[d], iso = X.M + "-" + String(d).padStart(2, "0");
-        if (!c && foraDe(l.colaborador_id, d)) { fixos[d] = "FG"; return; }   // ainda não tinha entrado ou já saiu: a escala não lhe dá turnos (no ecrã fica vazio)
+        if (!c && foraDe(l.colaborador_id, d)) { fixos[d] = "FG"; return; }
+        if (!c && X.OG && X.OG[l.colaborador_id] && TRAB[X.OG[l.colaborador_id].d[d]]) { fixos[d] = "FG"; return; }   // está na outra estação nesse dia   // ainda não tinha entrado ou já saiu: a escala não lhe dá turnos (no ecrã fica vazio)
         if (!c) return;
         if (fx[d] || /^(F|FD|B|FJ|FI)$/.test(c) || iso < hj) fixos[d] = c;
         var w = new Date(iso + "T12:00:00").getDay(); if (HOR.DESC[c] && w > 0 && w < 6 && !X.fer[iso]) fu++;
@@ -425,6 +445,7 @@
   async function selar() {
     var n = verif().erros.length;
     if (Object.keys(X.ALT).length) return msbAviso("Erro: grave as alterações antes de aprovar.");
+    var cf = conflitos(); if (cf.length) return msbAviso("Erro: " + cf[0].msg + (cf.length > 1 ? " (e mais " + (cf.length - 1) + ")" : "") + ". Resolva antes de aprovar.");
     if (!await msbConfirma("Aprovar o horário de " + nomeMes(X.M) + "? Os funcionários passam a vê-lo na app." + (n ? " Atenção: tem " + n + " erro(s) crítico(s) nas regras." : ""), "Aprovar")) return;
     var r = await sb.from("msb_horario_meses").update({estado: "real", aprovado_em: new Date().toISOString(), aprovado_por: quemSou()}).eq("estacao", EST).eq("mes", X.M);
     if (r.error) return msbAviso("Erro: " + falhou(r.error)); abrir(X.M);
@@ -591,6 +612,14 @@
       var existe = !!R[3].data && (ADMIN || R[3].data.estado === "real"), P = existe ? R[1].data.filter(function (l) { return G[l.colaborador_id] || ((C[l.colaborador_id] || {}).ativo && (!l.desde || l.desde < fim) && (!l.ate || l.ate >= M + "-01")); }) : [];
       X = {M: M, OUT: OUT, dias: dias, fer: feriados(ano), G: G, ORI: ORI, ANT: ANT, FX: FX, FXO: FXO, reforco: cfg.reforco, INI: R[5].data, LJ: R[1].data, ER0: [], inv: "", ESP: [], EM: {}, esp: !!(X && X.esp && X.M === M), espF: novoEspF(), FDS: FDS, C: C, P: P, ALT: {}, ed: !!ADMIN, menu: "", SUG: {}, pess: null, add: null, rolar: true, apr: existe ? R[3].data.aprovado_em : null, env: existe ? R[3].data.enviado_em : null, atu: existe ? R[3].data.atualizado_em : null, envio: false, MAIL: {}, ultEnv: null, estado: existe ? R[3].data.estado : "simulacao", semMT: existe && R[3].data.sem_mt, mt: !!cfg.mt, leg: cfg.legenda || []};
       var nEsp = 0;
+      if (ADMIN) {   // linha da outra estação de quem está nas duas (só o administrador a lê e vê)
+        var ids = X.P.map(function (l) { return l.colaborador_id; }).filter(function (i) { return OUT[i]; });
+        if (ids.length) {
+          var ro = await sb.from("msb_horario_dias").select("estacao,dia,colaborador_id,codigo").neq("estacao", est).in("colaborador_id", ids).gte("dia", M + "-01").lt("dia", fim);
+          if (est !== EST || M !== MES) return;
+          if (!ro.error) { X.OG = {}; ids.forEach(function (i) { X.OG[i] = {est: OUT[i][0], d: {}}; }); (ro.data || []).forEach(function (x) { var o = X.OG[x.colaborador_id]; if (o && x.estacao === o.est) o.d[+x.dia.slice(8)] = x.codigo; }); }
+        }
+      }
       if (ADMIN) { await lerEsp(R[1].data.map(function (l) { return l.colaborador_id; })); if (est !== EST || M !== MES) return; X.ER0 = verif().erros.map(function (e) { return e.msg; }); if (!ADIAR[est + M] && !X.apr) nEsp = aplicarEsp(); }
       if (nEsp) ajustar(); else pintar();
     } catch (e) { box.innerHTML = "<div class='aviso'><p>" + esc(falhou(e)) + "</p></div>"; }
