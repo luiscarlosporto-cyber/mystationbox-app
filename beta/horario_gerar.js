@@ -7,7 +7,7 @@
   function iso(x) { return x.toISOString().slice(0, 10); }
   function sem(y, m, d) { return dt(y, m, d).getUTCDay(); }
   function estadoDe(c) { return c === "MT" ? "X" : c === "M" || c === "T" ? c : "G"; }
-  /* p = {id, fixos: {dia: código}, ant: [códigos], fdsAnt, alvo, off: {M, T}, reforco, atual: {dia: código}} · atual = o que está no ecrã: mudar custa, para o ajuste mexer só no necessário · op = {y, m, fer, mtSemanas, outrosM: {dia: n}, outrosT: {dia: n}} */
+  /* p = {id, fixos: {dia: código}, ant: [códigos], fdsAnt, alvo, off: {M, T}, saldo (manhãs − tardes que vêm dos meses anteriores), reforco, atual: {dia: código}} · atual = o que está no ecrã: mudar custa, para o ajuste mexer só no necessário · op = {y, m, fer, mtSemanas, outrosM: {dia: n}, outrosT: {dia: n}} */
   function modelo(P, op) {
     var y = op.y, m = op.m, n = new Date(y, m, 0).getDate(), fer = op.fer || {}, R = [], O = [], NUM = 0, BIN = {}, CONT = [];
     var v = function (p, d, s) { return "x" + p + "_" + d + "_" + s; };
@@ -61,7 +61,7 @@
           else { var u = aux(30); le([[v(a, s, k), 1], [v(a, s + 1, k), -1], [u, -1]], 0); le([[v(a, s + 1, k), 1], [v(a, s, k), -1], [u, -1]], 0); }
         });
         var alvo = f1 ? estadoDe(f1) : f2 ? estadoDe(f2) : seq[prev];
-        if (alvo && !f1 && !f2) ge([[v(a, s, alvo), 1], [aux(40), 1]], 1);
+        if (alvo && !f1 && !f2) ge([[v(a, s, alvo), 1], [aux(80), 1]], 1);   // fim de semana MM, TT, FG FG: um de folga a cada 3 (reforçado a 19/12/2026)
         prev = alvo || "";
       });
       if ((ult === "T" || ult === "X") && (p.ant || []).length && !p.fixos[1]) le([[v(a, 1, "M"), 1], [aux(300), -1]], 0);
@@ -80,8 +80,13 @@
         }
         if (d < n - 1) le([[v(a, d, "G"), 1], [v(a, d + 1, "G"), 1], [v(a, d + 2, "G"), 1], [aux(4), -1]], 2);
       });
-      var mm = dias.map(function (d) { return [v(a, d, "M"), 1]; }), tt = dias.map(function (d) { return [v(a, d, "T"), 1]; }), b = aux(0.5), neg = function (L) { return L.map(function (t) { return [t[0], -t[1]]; }); };
-      le(mm.concat(neg(tt)).concat([[b, -1]]), 0); le(tt.concat(neg(mm)).concat([[b, -1]]), 0);
+      /* tantas manhãs como tardes no mês; o que não der fica de saldo e compensa-se no mês seguinte (dono, 19/12/2026) */
+      var mm = dias.map(function (d) { return [v(a, d, "M"), 1]; }), tt = dias.map(function (d) { return [v(a, d, "T"), 1]; }), neg = function (L) { return L.map(function (t) { return [t[0], -t[1]]; }); };
+      eq(mm.concat(neg(tt)).concat([[aux(50), -1], [aux(50), 1]]), -(p.saldo || 0));
+      /* depois da folga começa de manhã e só depois passa às tardes: M…M T…T FG (dono, 19/12/2026) */
+      var ultAnt = (p.ant || []).slice(-1)[0];
+      if (ultAnt !== undefined && estadoDe(ultAnt) === "G" && !p.fixos[1]) le([[v(a, 1, "T"), 1], [aux(50), -1]], 0);
+      dias.forEach(function (d) { if (d > 1 && !(fixo(a, d - 1) === "G" && fixo(a, d) === "T")) le([[v(a, d - 1, "G"), 1], [v(a, d, "T"), 1], [aux(50), -1]], 1); });
       var fe = dias.filter(function (d) { return fer[iso(dt(y, m, d))]; });
       if (fe.length) {
         var hv = []; fe.forEach(function (d) { hv.push([v(a, d, "M"), 1], [v(a, d, "T"), 1]); });

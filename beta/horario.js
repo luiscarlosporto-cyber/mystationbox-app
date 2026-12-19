@@ -18,7 +18,7 @@
   function linhas() {   // para as regras: uma linha por pessoa, com o que está no ecrã
     return X.P.filter(function (l) { return !l.espelho; }).map(function (l) {   // quem segue outra pessoa não conta para a cobertura
       var g = X.G[l.colaborador_id] || {}, c = X.C[l.colaborador_id] || {}, ant = X.ANT[l.colaborador_id] || [];
-      return {nome: c.curto || "", escala: l.escala, abate: abate(l.colaborador_id), dias: X.dias.map(function (d) { return g[d] || ""; }), ant: ant.map(function (a) { return a[1]; }), fdsAnt: X.FDS[l.colaborador_id] || ""};
+      return {nome: c.curto || "", escala: l.escala, abate: abate(l.colaborador_id), dias: X.dias.map(function (d) { return g[d] || ""; }), ant: ant.map(function (a) { return a[1]; }), fdsAnt: X.FDS[l.colaborador_id] || "", saldo: (X.SAL || {})[l.colaborador_id] || 0};
     }).concat(X.ADM ? [{nome: ADM_NOME, escala: false, abate: 0, dias: X.dias.map(function (d) { return X.ADM[d] || ""; }), ant: [], fdsAnt: ""}] : []);   // os turnos do administrador contam na cobertura do dia, como «só alguns turnos»
   }
   /* Turnos do administrador (dono, 19/12/2026: «uma linha para colocar turnos no Luís Carlos, administrador, só para visão admin»).
@@ -84,7 +84,7 @@
   /* Quem trabalha nas duas estações (dono, 19/12/2026: «uma linha Carlos Penafiel, Carlos Santo Tirso»): o administrador vê por baixo
      a linha da outra estação, só para ver; turno nas duas no mesmo dia é conflito (vermelho, erro e não se aprova). Os colaboradores
      nunca a veem: só se lê para o administrador (X.OG). */
-  var TRAB = {M: 1, T: 1, MT: 1};
+  var TRAB = {M: 1, T: 1, MT: 1}, SALDO_DESDE = "2026-12";
   function conflitos() {
     var L = []; if (!X || !X.OG) return L;
     Object.keys(X.OG).forEach(function (id) { var o = X.OG[id], g = X.G[id] || {};
@@ -111,7 +111,8 @@
   function aceitarSug(k) { var g = X.SUG[k], a = k.split("|"); delete X.SUG[k]; if (g) { pôr(+a[0], +a[1], g.para, false); X.P.forEach(function (l) { if (l.espelho === +a[0] && !(X.FX[l.colaborador_id] || {})[+a[1]] && !foraDe(l.colaborador_id, +a[1])) pôr(l.colaborador_id, +a[1], g.para, false); }); } }
   /* As regras escritas, cada uma com ✅ ⚠️ ❌ (dono, 19/11/2026: o administrador pode quebrá-las; a app avisa os erros críticos) */
   var REGRAS = [["Todos os dias uma pessoa de manhã e uma de tarde", /sem manhã|sem tarde/], ["Nunca tarde → manhã no dia seguinte", /T→M/], ["Máximo 5 dias seguidos", /dias seguidos/], ["MT só onde existe", /MT não existe/],
-    ["Só uma pessoa de tarde", /mais de uma pessoa de tarde/], ["Fins de semana: sábado = domingo e a rodar (manhã → tarde → folga)", /sábado|fim de semana/], ["Um MT por semana, nunca em feriado", /MT \(devia|MT em feriado/]];
+    ["Só uma pessoa de tarde", /mais de uma pessoa de tarde/], ["Fins de semana: sábado = domingo e a rodar (manhã → tarde → folga): um de folga a cada 3", /sábado|fim de semana/], ["Um MT por semana, nunca em feriado", /MT \(devia|MT em feriado/],
+    ["Tantas manhãs como tardes; o que não der compensa-se no mês seguinte", /manhãs e \d+ tardes/], ["Depois da folga começa de manhã e só depois passa às tardes", /começa de tarde/]];
   function regras() {
     var r = verif(); X.R = r;
     var linha = function (ic, t, L) { return "<tr><td style='width:28px'>" + ic + "</td><td class='l' style='position:static;box-shadow:none;font-weight:500'>" + esc(t) + "</td><td class='l mut' style='position:static;box-shadow:none;font-weight:400'>" + esc(L.slice(0, 3).join(" · ") + (L.length > 3 ? " · e mais " + (L.length - 3) : "")) + "</td></tr>"; };
@@ -396,7 +397,7 @@
         if (fx[d] || /^(F|FD|B|FJ|FI)$/.test(c) || iso < hj) fixos[d] = c;
         var w = new Date(iso + "T12:00:00").getDay(); if (HOR.DESC[c] && w > 0 && w < 6 && !X.fer[iso]) fu++;
       });
-      return {id: l.colaborador_id, fixos: fixos, ant: (X.ANT[l.colaborador_id] || []).slice(-6).map(function (x) { return x[1]; }), fdsAnt: X.FDS[l.colaborador_id] || "", meta: base - fu - abate(l.colaborador_id), off: {M: a.M - minM, T: a.T - minT}, reforco: l.codigo === X.reforco, atual: auto ? Object.assign({}, g) : null};
+      return {id: l.colaborador_id, fixos: fixos, ant: (X.ANT[l.colaborador_id] || []).slice(-6).map(function (x) { return x[1]; }), fdsAnt: X.FDS[l.colaborador_id] || "", meta: base - fu - abate(l.colaborador_id), off: {M: a.M - minM, T: a.T - minT}, saldo: (X.SAL || {})[l.colaborador_id] || 0, reforco: l.codigo === X.reforco, atual: auto ? Object.assign({}, g) : null};
     });
     var oM = {}, oT = {}, fora = 0;
     var conta = function (c, d) { if (c === "M" || c === "MT") { oM[d] = (oM[d] || 0) + 1; fora++; } if (c === "T" || c === "MT") { oT[d] = (oT[d] || 0) + 1; fora++; } };
@@ -657,6 +658,11 @@
         var ra = await sb.from("msb_horario_admin").select("dia,codigo").eq("estacao", est).gte("dia", M + "-01").lt("dia", fim);
         if (est !== EST || M !== MES) return;
         if (!ra.error) { X.ADM = {}; (ra.data || []).forEach(function (x) { X.ADM[+x.dia.slice(8)] = x.codigo; }); X.ADMO = Object.assign({}, X.ADM); X.ALTA = {}; }
+      }
+      if (ADMIN) {   // saldo de manhãs − tardes desde dezembro de 2026 (a regra começa em janeiro de 2027; dono, 19/12/2026)
+        var rs = M > SALDO_DESDE ? await lerTudo(function () { return sb.from("msb_horario_dias").select("colaborador_id,codigo").eq("estacao", est).gte("dia", SALDO_DESDE + "-01").lt("dia", M + "-01").in("codigo", ["M", "T"]); }, ["estacao", "dia", "colaborador_id"]) : {data: []};
+        if (est !== EST || M !== MES) return;
+        if (!rs.error) { X.SAL = {}; rs.data.forEach(function (x) { X.SAL[x.colaborador_id] = (X.SAL[x.colaborador_id] || 0) + (x.codigo === "M" ? 1 : -1); }); }
       }
       if (ADMIN) { await lerEsp(R[1].data.map(function (l) { return l.colaborador_id; })); if (est !== EST || M !== MES) return; X.ER0 = verif().erros.map(function (e) { return e.msg; }); if (!ADIAR[est + M] && !X.apr) nEsp = aplicarEsp(); }
       if (nEsp) ajustar(); else pintar();
