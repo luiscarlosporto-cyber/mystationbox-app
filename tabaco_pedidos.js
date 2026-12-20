@@ -121,7 +121,7 @@ async function tabpAvisoContagem(d) {
   var ct = rc.data && rc.data[0]; if (rc.error || !ct || !ct.enviada_em) return;
   var r = await sb.from("orders").select("id,status,created_at,operator,lines").eq("company_id", EST).eq("status", "pendente").order("created_at", {ascending: false}).limit(40);
   if (r.error) return;
-  var vendas = (r.data || []).filter(function (o) { return /^Vendas/.test(o.operator || "") && tabpDia(ct.enviada_em) >= tabpDia(o.created_at); });
+  var vendas = (r.data || []).filter(function (o) { return /^Vendas/.test(o.operator || "") && tabpDia(ct.enviada_em) === tabpDia(o.created_at); });   // só a contagem desse dia (dono, 20/12/2026)
   if (!vendas.length) { var a0 = d.getElementById("msbTabCont"); if (a0) a0.remove(); return; }
   var ids = {}; vendas.forEach(function (o) { (o.lines || []).forEach(function (l) { ids[l.id] = 1; }); });
   var rp = await sb.from("products").select("id,barcode,volume_barcode,volume_size").in("id", Object.keys(ids));

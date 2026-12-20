@@ -161,6 +161,11 @@ async function notifAbrirLink(url, est) {
     if (ADMIN) setTimeout(function () { var s = document.getElementById("tagStockSec"); if (s) s.scrollIntoView({behavior: "smooth"}); }, 900);
     return true;
   }
+  if (/^#contar\b/.test(hs) && window.ir) {   // contagem de stock enviada (20/12/2026): Stock › Contar
+    await notifIrEst(est);
+    try { if (/#contar/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
+    ir("contar"); return true;
+  }
   if (/^#fs-ext/.test(hs) && window.ir) {   // extintores (28/11/2026): ecrã Segurança, para todos
     try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* fica o # */ }
     if (est) await notifIrEst(est);
