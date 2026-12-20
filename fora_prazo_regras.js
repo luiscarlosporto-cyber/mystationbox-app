@@ -28,7 +28,7 @@
     var doc = await P.PDFDocument.create(), F = await doc.embedFont(P.StandardFonts.Helvetica), B = await doc.embedFont(P.StandardFonts.HelveticaBold);
     var mm = function (v) { return v * 72 / 25.4; }, W = 210, H = 297, e = EMPRESA[d.estacao] || {nome: d.estacao, posto: "", nif: ""};
     var azul = P.rgb(0.039, 0.239, 0.569), cinz = P.rgb(0.42, 0.45, 0.5), esc0 = P.rgb(0.1, 0.13, 0.17), claro = P.rgb(0.953, 0.957, 0.965), linha = P.rgb(0.85, 0.87, 0.9), verm = P.rgb(0.75, 0.1, 0.1);
-    var limpa = function (s) { return String(s == null ? "" : s).replace(/[  ]/g, " ").replace(/[^\x20-\x7E\xA0-\xFF€]/g, ""); };
+    var limpa = function (s) { return String(s == null ? "" : s).replace(/[\u00a0\u202f]/g, " ").replace(/[^\x20-\x7E\xA0-\xFF€]/g, ""); };
     var pg, y, nPag = 0;
     var txt = function (s, x, yy, o) { o = o || {}; var f = o.b ? B : F, sz = o.t || 8.5, t = limpa(s);
       if (o.max) while (t.length > 3 && f.widthOfTextAtSize(t, sz) > mm(o.max)) t = t.slice(0, -2) + ".";
@@ -86,5 +86,15 @@
     }
     return doc.save();
   }
-  raiz.FORA_PRAZO = {MARGEM: MARGEM, TAXAS: TAXAS, EMPRESA: EMPRESA, custo: custo, ivaSugerido: ivaSugerido, totais: totais, euros: euros, pdf: pdf};
+  /* assunto e texto do email à contabilidade (o servidor usa estes; d como em pdf(), mais nome_assin) */
+  function email(d) {
+    var e = EMPRESA[d.estacao] || {nome: "", posto: ""}, t = totais(d.linhas, d.margem), tot = d.total_c != null ? d.total_c : t.c;
+    return {
+      assunto: "Artigos fora de prazo " + d.numero + " · " + e.nome,
+      texto: "Bom dia,\n\nSegue em anexo o documento de artigos fora de prazo n.º " + d.numero + ", de " + dmy(d.dia) + ", da " + e.posto + ": " +
+        t.n + " artigo" + (t.n > 1 ? "s" : "") + ", " + t.un + " unidades, custo total sem IVA de " + euros(tot) + " €.\n\nCumprimentos,\n" + (d.nome_assin ? d.nome_assin + "\n" : "") + e.nome,
+      ficheiro: "Fora_de_prazo_" + d.numero + ".pdf",
+    };
+  }
+  raiz.FORA_PRAZO = {MARGEM: MARGEM, TAXAS: TAXAS, EMPRESA: EMPRESA, custo: custo, ivaSugerido: ivaSugerido, totais: totais, euros: euros, pdf: pdf, email: email};
 })(typeof globalThis !== "undefined" ? globalThis : window);

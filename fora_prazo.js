@@ -5,7 +5,7 @@
  * (FP-ST-2026-001) e o servidor recalcula o total (msb_fora_prazo_gravar); o documento não se apaga, anula-se com motivo.
  * PDF com a assinatura do mapa de kms (msb_kms_config). Regras e PDF em fora_prazo_regras.js. */
 "use strict";
-var FPZ = {est: null, linhas: [], dia: null, res: null, msg: "", pedido: 0, temp: null, docs: [], iva: {}, assin: null, nomeAssin: "", gravando: false};
+var FPZ = {est: null, envios: {}, emailContab: "", linhas: [], dia: null, res: null, msg: "", pedido: 0, temp: null, docs: [], iva: {}, assin: null, nomeAssin: "", gravando: false};
 
 function fpzChave() { return "msb_fpz_" + EST; }
 function fpzGuardar() { try { localStorage.setItem(fpzChave(), JSON.stringify({linhas: FPZ.linhas, dia: FPZ.dia})); } catch (e) { /* sem armazenamento: fica só em memória */ } }
@@ -39,11 +39,14 @@ async function fpzCarregarDados() {
     var q = await Promise.all([
       sb.from("msb_fora_prazo").select("id,numero,dia,margem,linhas,total_c,criado_por_nome,criado_em,anulado_em,anulado_motivo").eq("estacao", EST).order("id", {ascending: false}).limit(50),
       sb.from("msb_artigo_iva").select("poscode,taxa").eq("estacao", EST),
-      sb.from("msb_kms_config").select("dados,assinatura").eq("id", 1).maybeSingle()]);
+      sb.from("msb_kms_config").select("dados,assinatura").eq("id", 1).maybeSingle(),
+      sb.from("msb_fora_prazo_envios").select("fora_prazo_id,para,estado,erro,criado_em").eq("estacao", EST).order("id", {ascending: false}).limit(200)]);
     if (q[0].error) throw q[0].error;
     FPZ.docs = q[0].data || [];
     FPZ.iva = {}; (q[1].data || []).forEach(function (x) { FPZ.iva[x.poscode] = x.taxa; });
     FPZ.assin = q[2].data && q[2].data.assinatura || null; FPZ.nomeAssin = q[2].data && q[2].data.dados && q[2].data.dados.nome || "";
+    FPZ.emailContab = q[2].data && q[2].data.dados && q[2].data.dados.email_contab || "";
+    FPZ.envios = {}; (q[3].data || []).forEach(function (x) { (FPZ.envios[x.fora_prazo_id] = FPZ.envios[x.fora_prazo_id] || []).push(x); });
   } catch (e) { var d = $("#fpzDocs"); if (d) d.innerHTML = "<span class='bad'>⚠ " + esc(falhou(e)) + "</span>"; return; }
   fpzDesenharDocs();
 }
@@ -106,7 +109,7 @@ function fpzMudou() { fpzGuardar(); fpzDesenhar(); }
 function fpzDesenhar() {
   var box = $("#fpzLista"); if (!box) return;
   var t = FORA_PRAZO.totais(FPZ.linhas);
-  if (!FPZ.linhas.length) { box.innerHTML = "<h3 style='margin:0 0 6px'>Lista</h3><div class='mut'>Ainda não há artigos. Leia o primeiro código.</div>"; return; }
+  if (!FPZ.linhas.length) { box.innerHTML = "<h3 style='margin:0 0 6px'>Lista</h3><div class='mut'>Ainda não há artigos. Leia o primeiro código.</div><div id='fpzMsg'></div>"; return; }
   box.innerHTML = "<h3 style='margin:0 0 6px'>Lista (" + t.n + " artigo" + (t.n > 1 ? "s" : "") + ")</h3>" +
     FPZ.linhas.map(function (l, k) {
       var cu = FORA_PRAZO.custo(l.pvp_c, l.iva, 1), ct = FORA_PRAZO.custo(l.pvp_c, l.iva, l.qtd);
@@ -148,7 +151,7 @@ async function fpzGravar() {
   var doc = r.data;
   FPZ.linhas = []; FPZ.dia = new Date().toLocaleDateString("sv-SE"); fpzGuardar();
   await fpzCarregarDados(); fpzDesenhar();
-  $("#fpzMsg").innerHTML = "<span class='ok'>✔ Gravado com o n.º " + esc(doc.numero) + ".</span>";
+  var m = $("#fpzMsg"); if (m) m.innerHTML = "<span class='ok'>✔ Gravado com o n.º " + esc(doc.numero) + ". O PDF está em «Documentos feitos».</span>";
   fpzPdf(doc, true);
 }
 
@@ -160,11 +163,13 @@ function fpzDesenharDocs() {
     var un = d.linhas.reduce(function (s, l) { return s + l.qtd; }, 0);
     return "<div style='border-top:1px solid var(--linha,#e5e7eb);padding:10px 0'><div style='display:flex;justify-content:space-between;gap:8px'><b>" + esc(d.numero) + "</b><b>" + fmt(d.total_c) + " €</b></div>" +
       "<div class='mut' style='font-size:13px'>" + d.dia.split("-").reverse().join("/") + " · " + d.linhas.length + " artigos, " + un + " un. · " + esc(d.criado_por_nome || "") + "</div>" +
-      (d.anulado_em ? "<div class='bad' style='font-size:13px'>❌ Anulado: " + esc(d.anulado_motivo || "") + "</div>" : "") +
+      (d.anulado_em ? "<div class='bad' style='font-size:13px'>❌ Anulado: " + esc(d.anulado_motivo || "") + "</div>" : fpzEnvioTxt(d.id)) +
       "<div class='bar' style='margin-top:6px'><button class='btn mini fpz-pdf' data-k='" + k + "'>📄 PDF</button>" +
+      (d.anulado_em ? "" : "<button class='btn mini fpz-env' data-k='" + k + "'>📧 " + (fpzEnviado(d.id) ? "Enviar outra vez" : "Enviar à contabilidade") + "</button>") +
       (d.anulado_em ? "" : "<button class='lk risco fpz-anular' data-k='" + k + "'>Anular</button>") + "</div></div>";
   }).join("");
   box.querySelectorAll(".fpz-pdf").forEach(function (b) { b.onclick = function () { fpzPdf(FPZ.docs[+b.dataset.k], true); }; });
+  box.querySelectorAll(".fpz-env").forEach(function (b) { b.onclick = function () { fpzEnviar(FPZ.docs[+b.dataset.k], b); }; });
   box.querySelectorAll(".fpz-anular").forEach(function (b) { b.onclick = async function () {
     var d = FPZ.docs[+b.dataset.k], m = await msbPergunta("Anular o documento " + d.numero + "? Fica guardado, marcado como anulado. Motivo:", "", "Anular");
     if (m == null) return;
@@ -174,6 +179,26 @@ function fpzDesenharDocs() {
   }; });
 }
 
+function fpzEnviado(id) { return (FPZ.envios[id] || []).filter(function (e) { return e.estado === "enviado"; })[0]; }
+function fpzEnvioTxt(id) {
+  var ok = fpzEnviado(id), ult = (FPZ.envios[id] || [])[0];
+  var q = function (t) { return new Date(t).toLocaleString("pt-PT", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}).replace(",", ""); };
+  return (ok ? "<div class='ok' style='font-size:13px'>✅ Enviado à contabilidade a " + q(ok.criado_em) + " (" + esc(ok.para) + ")</div>" : "") +
+    (ult && ult.estado === "falhou" ? "<div class='bad' style='font-size:13px'>❌ Último envio falhou (" + q(ult.criado_em) + "): " + esc(ult.erro || "") + "</div>" : "");
+}
+async function fpzEnviar(d, b) {
+  var para = FPZ.emailContab || "a contabilidade";
+  if (!await msbConfirma((fpzEnviado(d.id) ? "Este documento já foi enviado. Enviar outra vez " : "Enviar ") + "o " + d.numero + " (" + fmt(d.total_c) + " €) para " + para + ", com cópia para si?", "Enviar")) return;
+  b.disabled = true; b.textContent = "A enviar…";
+  var erro = null;
+  try {
+    var r = await sb.functions.invoke("msb-fora-prazo-email", {body: {id: d.id}});
+    if (r.error) { try { erro = (await r.error.context.json()).erro; } catch (e) { erro = falhou(r.error); } }
+    else if (!(r.data && r.data.ok)) erro = (r.data && r.data.erro) || "Resposta inesperada do servidor.";
+  } catch (e) { erro = falhou(e); }
+  await fpzCarregarDados();
+  if (erro) msbErro(erro); else if (window.msbAviso) msbAviso("✔ Enviado para " + para + ".");
+}
 var fpzMarca = null;
 async function fpzPdf(d, partilhar) {
   try {
