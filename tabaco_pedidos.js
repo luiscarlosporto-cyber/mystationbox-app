@@ -3,12 +3,12 @@
  * Regras em tabaco_juntar.js. Antes de mexer, lê a encomenda outra vez da base de dados; só grava se continuar por aprovar.
  * Se o módulo de stock tiver alterações por gravar nessa encomenda, não mexe (avisa). Depois pede ao módulo para recarregar. */
 "use strict";
-var TABP = {cat: {}, est: null, regra: null, maq: {}};
+var TABP = {cat: {}, est: null, regra: null, maq: {}, desc: {}};
 
 /* categoria, nome e volume dos artigos do stock, por código CBOS; e a regra da máquina da estação aberta */
 async function tabpArtigos(cods) {
   if (TABP.est !== EST) {
-    TABP.est = EST; TABP.maq = {};
+    TABP.est = EST; TABP.maq = {}; TABP.desc = {};
     var c = await sb.from("msb_config").select("maquina").eq("estacao", EST).maybeSingle();
     TABP.regra = c.data && c.data.maquina && Array.isArray(c.data.maquina.categorias) ? c.data.maquina : null;
   }
@@ -19,15 +19,16 @@ async function tabpArtigos(cods) {
   }
   var ids = cods.map(function (c) { return TABP.cat[c] && TABP.cat[c].id; }).filter(function (id) { return id && !(id in TABP.maq); });
   if (ids.length) {
-    var m = await sb.from("product_company").select("product_id,maquina").eq("company_id", EST).in("product_id", ids);
+    var m = await sb.from("product_company").select("product_id,maquina,descontinuado_em").eq("company_id", EST).in("product_id", ids);
     ids.forEach(function (id) { TABP.maq[id] = false; });
-    (m.data || []).forEach(function (x) { TABP.maq[x.product_id] = !!x.maquina; });
+    (m.data || []).forEach(function (x) { TABP.maq[x.product_id] = !!x.maquina; TABP.desc[x.product_id] = !!x.descontinuado_em; });
   }
   return TABP.cat;
 }
 function tabpMaquina(poscode) { var p = TABP.cat[poscode]; return !!p && TABACO.naMaquina(TABP.regra, p.category, poscode, TABP.maq[p.id]); }
 /* grupo da encomenda de tabaco; null se não for tabaco ou se for da máquina (nunca entra na encomenda) */
-function tabpGrupo(poscode) { var p = TABP.cat[poscode]; return p && !tabpMaquina(poscode) ? TABACO.grupo(p.category) : null; }
+/* descontinuado (21/12/2026, dono: «já não admite compras, só vendas»): também nunca entra na encomenda */
+function tabpGrupo(poscode) { var p = TABP.cat[poscode]; return p && !tabpMaquina(poscode) && !(TABP.desc || {})[p.id] ? TABACO.grupo(p.category) : null; }
 function tabpFrame() { try { var f = $("#nexFrame"); return f && f.contentWindow; } catch (e) { return null; } }
 function tabpModuloOcupado() { var w = tabpFrame(); try { return !!(w && w.eval("typeof ordDirty !== 'undefined' && ordDirty")); } catch (e) { return false; } }
 function tabpRecarregarModulo() { var w = tabpFrame(); try { if (w && w.eval("typeof loadOrders")) w.eval("loadOrders()"); } catch (e) { if (typeof NEX_EST !== "undefined") NEX_EST = null; } }
